@@ -1,4 +1,4 @@
-// src/App.tsx
+import { useEffect } from 'react'; // 🔥 Додано useEffect
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
@@ -9,7 +9,23 @@ import { ProductDetail } from './pages/ProductDetail';
 import { Admin } from './pages/Admin';
 import { ScrollToTop } from './layouts/ScrollToTop';
 
+// 🔥 Імпортуємо сервіс синхронізації
+import { signalRService } from './services/api/signalr.service';
+
 function App() {
+  // 🔥 Запускаємо SignalR при старті додатка
+  useEffect(() => {
+    const startSync = async () => {
+      try {
+        await signalRService.startConnection();
+      } catch (err) {
+        console.error("Помилка ініціалізації SignalR:", err);
+      }
+    };
+
+    startSync();
+  }, []);
+
   return (
     <Router>
       <ScrollToTop />
@@ -22,8 +38,10 @@ function App() {
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/product/:id" element={<ProductDetail />} />
         </Route>
+        
         {/* Адмін маршрут без хедера та футера */}
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/*" element={<Admin />} /> 
+        {/* Додано '*' для підтримки вкладених маршрутів адмінки, якщо вони є */}
       </Routes>
     </Router>
   );

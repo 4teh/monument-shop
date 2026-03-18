@@ -1,60 +1,71 @@
 // src/services/api/categories.api.ts
-import { mockApi } from './mockClient';
+import { apiClient } from './api.client';
 import type { Category } from '@/types/models';
 
-const KEY = 'api_monument_categories';
+const ENDPOINT = '/categories';
 
-// 🔥 1. Канал для синхронізації між вкладками
+// 🔥 Канал для синхронізації між вкладками
 const categoriesChannel = new BroadcastChannel('categories_sync_channel');
 
-// 🔥 2. Кеш у пам'яті
+// 🔥 Кеш у пам'яті
 let cachedCategories: Category[] | null = null;
 
+// Слухаємо оновлення з інших вкладок (коли там щось змінили)
 categoriesChannel.onmessage = (event) => {
   cachedCategories = event.data;
   window.dispatchEvent(new Event('categoriesUpdated'));
 };
 
+// Функція для миттєвого доступу до кешу
 export const getCategoriesCached = (): Category[] | null => cachedCategories;
 
+// GET: Отримати всі категорії
 export const getCategoriesAsync = async (): Promise<Category[]> => {
-  // Миттєва віддача з кешу!
-  if (cachedCategories) return cachedCategories;
-
-  const data = await mockApi.get<Category[]>(KEY, []);
-  
-  // Якщо база порожня, створюємо системну категорію "Не обрано"
-  if (data.length === 0) {
-    const sysCat: Category = { id: 'uncategorized', name: '❓ Не обрано', icon: '', isVisible: true, isSystem: true };
-    await mockApi.post(KEY, [sysCat]);
-    cachedCategories = [sysCat];
-    return [sysCat];
-  }
+  // Звертаємося до ASP.NET: GET /api/categories
+  const data = await apiClient.get<any, Category[]>(ENDPOINT);
   
   cachedCategories = data;
+  
+  // ❌ ВИДАЛЕНО: categoriesChannel.postMessage(cachedCategories);
+  // Отримання даних не повинно спамити подіями оновлення.
+  
   return data;
 };
 
-export const saveCategoriesAsync = async (categories: Category[]): Promise<void> => {
-  await mockApi.post(KEY, categories);
+// POST: Додати нову категорію
+export const addCategoryAsync = async (category: Omit<Category, 'id'>): Promise<Category> => {
+  const newCategory = await apiClient.post<any, Category>(ENDPOINT, category);
   
-  cachedCategories = categories;
-  window.dispatchEvent(new Event('categoriesUpdated'));
-  categoriesChannel.postMessage(categories);
+  // ✅ Тут подія потрібна, бо ми фізично змінили базу
+  if (cachedCategories) {
+    cachedCategories = [...cachedCategories, newCategory];
+    window.dispatchEvent(new Event('categoriesUpdated'));
+    categoriesChannel.postMessage(cachedCategories);
+  }
+  
+  return newCategory;
 };
 
-export const addCategoryAsync = async (category: Omit<Category, 'id'>): Promise<void> => {
-  const categories = await getCategoriesAsync();
-  const newCategory = { ...category, id: `cat-${Date.now()}` } as Category;
-  await saveCategoriesAsync([...categories, newCategory]);
-};
-
+// PUT: Оновити категорію
 export const updateCategoryAsync = async (id: string, updates: Partial<Category>): Promise<void> => {
-  const categories = await getCategoriesAsync();
-  await saveCategoriesAsync(categories.map(c => c.id === id ? { ...c, ...updates } : c));
+  await apiClient.put(`${ENDPOINT}/${id}`, updates);
+  
+  // ✅ Подія для синхронізації змін
+  if (cachedCategories) {
+    cachedCategories = cachedCategories.map(c => c.id === id ? { ...c, ...updates } : c);
+    window.dispatchEvent(new Event('categoriesUpdated'));
+    categoriesChannel.postMessage(cachedCategories);
+  }
 };
 
+// DELETE: Видалити категорію
 export const deleteCategoryAsync = async (id: string): Promise<void> => {
-  const categories = await getCategoriesAsync();
-  await saveCategoriesAsync(categories.filter(c => c.id !== id));
+  await apiClient.delete(`${ENDPOINT}/${id}`);
+  
+  // ✅ Подія для видалення з усіх вкладок
+  if (cachedCategories) {
+    cachedCategories = cachedCategories.filter(c => c.id !== id);
+    window.dispatchEvent(new Event('categoriesUpdated'));
+    categoriesChannel.postMessage(cachedCategories);
+  }
 };

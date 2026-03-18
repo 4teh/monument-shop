@@ -1,28 +1,32 @@
+// src/services/api/api.client.ts
 import axios from 'axios';
 
-// Базовий URL твого ASP.NET сервера (зазвичай https://localhost:5001 або 7xxx)
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
+const BASE_URL = 'https://localhost:5001/api';
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  // Дозволяє передавати кукі/токени між різними портами (localhost:3000 -> localhost:5001)
-  withCredentials: true, 
 });
 
-// Інтерцептор для обробки помилок з бекенду
+// Інтерцептор для додавання токена
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Інтерцептор для обробки помилок (напр. 401)
 apiClient.interceptors.response.use(
-  (response) => response.data, // Відразу повертаємо дані, щоб не писати response.data всюди
+  (response) => response.data,
   (error) => {
-    console.error('API Error:', error.response?.status, error.response?.data);
-    
     if (error.response?.status === 401) {
-      // Тут можна додати логіку редиректу на сторінку логіну
-      console.warn('Неавторизовано! Потрібен логін.');
+      localStorage.removeItem('auth_token');
+      window.location.href = '/login';
     }
-    
     return Promise.reject(error);
   }
 );

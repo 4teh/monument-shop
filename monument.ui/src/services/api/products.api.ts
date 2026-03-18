@@ -1,16 +1,14 @@
 // src/services/api/products.api.ts
-import { mockApi } from './mockClient';
+import { apiClient } from './api.client';
 import type { Product } from '@/types/models';
 
-const KEY = 'api_monument_products';
+const ENDPOINT = '/products';
 
-// 🔥 1. Канал для синхронізації товарів між вкладками
+// 🔥 Канал для синхронізації матеріалів між вкладками
 const productsChannel = new BroadcastChannel('products_sync_channel');
-
-// 🔥 2. Кеш у пам'яті
 let cachedProducts: Product[] | null = null;
 
-// Слухаємо оновлення з інших вкладок
+// Слухаємо оновлення з інших вкладок (коли там щось створили/видалили)
 productsChannel.onmessage = (event) => {
   cachedProducts = event.data;
   window.dispatchEvent(new Event('productsUpdated'));
@@ -19,42 +17,61 @@ productsChannel.onmessage = (event) => {
 // Функція для миттєвого отримання кешу
 export const getProductsCached = (): Product[] | null => cachedProducts;
 
-export const getProductsAsync = async (): Promise<Product[]> => {
-  if (cachedProducts) return cachedProducts; // Віддаємо кеш миттєво
-
-  const data = await mockApi.get<Product[]>(KEY, []);
-  cachedProducts = data;
+// Отримати всі продукти
+export const getProductsAsync = async (categoryId?: string): Promise<Product[]> => {
+  const url = categoryId ? `${ENDPOINT}?categoryId=${categoryId}` : ENDPOINT;
+  
+  // 1. Просто робимо запит до API
+  const data = await apiClient.get<any, Product[]>(url);
+  
+  // 2. Оновлюємо локальний кеш лише для внутрішнього користування
+  if (!categoryId) {
+    cachedProducts = data;
+    // ❌ ТУТ НЕ ПОВИННО БУТИ postMessage або dispatchEvent!
+    // Запит на отримання даних не є подією "зміни даних".
+  }
+  
   return data;
 };
 
-// Централізована функція збереження, яка оновлює кеш
-export const saveProductsAsync = async (products: Product[]): Promise<void> => {
-  try {
-    await mockApi.post(KEY, products);
-    cachedProducts = products;
+export const getProductByIdAsync = async (id: string): Promise<Product> => {
+  return apiClient.get(`${ENDPOINT}/${id}`);
+};
+
+// Створити новий продукт
+export const addProductAsync = async (product: Omit<Product, 'id'>): Promise<Product> => {
+  const newProduct = await apiClient.post<any, Product>(ENDPOINT, product);
+  
+  // ✅ ТУТ подія потрібна, бо дані ЗМІНИЛИСЯ
+  if (cachedProducts) {
+    cachedProducts = [...cachedProducts, newProduct];
     window.dispatchEvent(new Event('productsUpdated'));
-    productsChannel.postMessage(products);
-  } catch (error: any) {
-    // 🔥 Якщо пам'ять браузера переповнена
-    if (error.name === 'QuotaExceededError' || error.message.includes('quota')) {
-      alert("❌ Помилка: Немає вільного місця в браузері! \n\nЗображення занадто важкі. Спробуйте завантажити фото меншого розміру або очистіть старі товари.");
-    }
-    throw error;
+    productsChannel.postMessage(cachedProducts);
+  }
+  
+  return newProduct;
+};
+
+// Оновити продукт
+export const updateProductAsync = async (id: string, updates: Partial<Product>): Promise<void> => {
+  await apiClient.put(`${ENDPOINT}/${id}`, updates);
+  
+  // ✅ ТУТ подія потрібна, бо дані ЗМІНИЛИСЯ
+  if (cachedProducts) {
+    cachedProducts = cachedProducts.map(p => p.id === id ? { ...p, ...updates } : p);
+    window.dispatchEvent(new Event('productsUpdated'));
+    productsChannel.postMessage(cachedProducts);
   }
 };
 
-export const addProductAsync = async (product: Omit<Product, 'id'>): Promise<void> => {
-  const products = await getProductsAsync();
-  const newProduct = { ...product, id: `prod-${Date.now()}` } as Product;
-  await saveProductsAsync([...products, newProduct]);
-};
-
-export const updateProductAsync = async (id: string, updates: Partial<Product>): Promise<void> => {
-  const products = await getProductsAsync();
-  await saveProductsAsync(products.map(p => p.id === id ? { ...p, ...updates } : p));
-};
-
+// Видалити продукт
 export const deleteProductAsync = async (id: string): Promise<void> => {
-  const products = await getProductsAsync();
-  await saveProductsAsync(products.filter(p => p.id !== id));
+  await apiClient.delete(`${ENDPOINT}/${id}`);
+  
+  // ✅ ТУТ подія потрібна, бо дані ЗМІНИЛИСЯ
+  if (cachedProducts) {
+    cachedProducts = cachedProducts.filter(p => p.id !== id);
+    window.dispatchEvent(new Event('productsUpdated'));
+    productsChannel.postMessage(cachedProducts);
+  }
 };

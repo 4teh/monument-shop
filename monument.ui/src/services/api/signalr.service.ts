@@ -1,48 +1,48 @@
 // src/services/api/signalr.service.ts
-import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import type { SiteSettings } from '@/types/models';
+import * as signalR from "@microsoft/signalr";
 
-class SignalRService {
-  private connection: HubConnection | null = null;
-  // Заглушка для URL твого майбутнього ASP.NET Core бекенду
-  private hubUrl = 'https://localhost:5001/hubs/settings'; 
+class DataSyncService {
+  private connection: signalR.HubConnection | null = null;
 
+  // 🔥 Повертаємо назву startConnection, яку очікує ваш код
   public async startConnection() {
-    // Якщо з'єднання вже є, не створюємо нове
     if (this.connection?.state === 'Connected') return;
 
-    try {
-      this.connection = new HubConnectionBuilder()
-        .withUrl(this.hubUrl)
-        .configureLogging(LogLevel.Information)
-        .withAutomaticReconnect() // 🔥 Магія: сам перепідключиться, якщо пропаде інтернет
-        .build();
+    this.connection = new signalR.HubConnectionBuilder()
+      .withUrl("https://localhost:5001/hubs/datasync", {
+        // Додаємо токен, якщо він є в localStorage
+        accessTokenFactory: () => localStorage.getItem('auth_token') || ""
+      })
+      .withAutomaticReconnect()
+      .build();
 
+    // Підписки на події сервера
+    this.connection.on("ProductChanged", (_id, _action) => this.notify("productsUpdated"));
+    this.connection.on("OrderChanged", (_id, _action) => this.notify("ordersUpdated"));
+    this.connection.on("CategoryChanged", (_id, _action) => this.notify("categoriesUpdated"));
+    this.connection.on("MaterialChanged", (_id, _action) => this.notify("materialsUpdated"));
+    this.connection.on("SettingsChanged", () => this.notify("settingsUpdated"));
+
+    try {
       await this.connection.start();
-      console.log('🔌 SignalR: З\'єднання встановлено!');
-    } catch (error) {
-      console.error('❌ SignalR: Помилка підключення:', error);
-      // Оскільки бекенду ще немає, помилка буде очікуваною.
+      console.log("📡 SignalR Connected");
+    } catch (err) {
+      console.error("SignalR Connection Error: ", err);
     }
   }
 
-  // Функція для підписки на оновлення налаштувань
-  public onSettingsUpdated(callback: (newSettings: SiteSettings) => void) {
-    if (!this.connection) return;
-
-    // 'ReceiveSettingsUpdate' - це назва методу, яку ти потім пропишеш у C# коді
-    this.connection.on('ReceiveSettingsUpdate', (settings: SiteSettings) => {
-      console.log('📡 SignalR: Отримано нові налаштування з сервера!', settings);
-      callback(settings);
-    });
+  // Методи для сумісності з useRealTimeSettings
+  public onSettingsUpdated(callback: (settings: any) => void) {
+    this.connection?.on("SettingsChanged", callback);
   }
 
-  // Відписка, щоб не було витоку пам'яті
   public offSettingsUpdated() {
-    if (!this.connection) return;
-    this.connection.off('ReceiveSettingsUpdate');
+    this.connection?.off("SettingsChanged");
+  }
+
+  private notify(eventName: string) {
+    window.dispatchEvent(new Event(eventName));
   }
 }
 
-// Експортуємо єдиний екземпляр (Singleton)
-export const signalRService = new SignalRService();
+export const signalRService = new DataSyncService();
