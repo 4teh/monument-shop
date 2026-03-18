@@ -1,0 +1,33 @@
+# --- [ ВАЖЛИВО: Видаліть *.sln з минулого файлу ] ---
+
+# Логи та системне сміття
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+.DS_Store
+Thumbs.db
+
+# --- [ БЕКЕНД: Monument.api ] ---
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+
+# --- [ ФРОНТЕНД: monument.ui ] ---
+monument.ui/node_modules/
+monument.ui/dist/
+monument.ui/build/
+monument.ui/.eslintcache
+
+# Конфіденційні дані (паролі, ключі)
+.env
+.env.local
+*.user
+/Monument.api/appsettings.Development.json
+
+# Налаштування редакторів
+.vscode/*
+!.vscode/extensions.json
+.idea/
