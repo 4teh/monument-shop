@@ -24,7 +24,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<List<Material>>> GetAll()
         {
             var materials = await _mongoDb.Materials
-                .Find(_ => true)
+                .Find(FilterDefinition<Material>.Empty)
                 .ToListAsync();
             return Ok(materials);
         }
@@ -87,5 +87,4 @@ namespace Monument.api.Controllers
             return NoContent();
         }
     }
-
 }

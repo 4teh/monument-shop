@@ -184,7 +184,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<List<UserProfile>>> GetAllUsers()
         {
             var users = await _mongoDb.Users
-                .Find(_ => true)
+                .Find(FilterDefinition<User>.Empty)
                 .ToListAsync();
 
             var profiles = users.Select(u => new UserProfile

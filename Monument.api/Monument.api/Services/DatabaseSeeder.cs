@@ -1,4 +1,5 @@
-﻿using Monument.api.Models;
+﻿using MongoDB.Driver;
+using Monument.api.Models;
 
 namespace Monument.api.Services
 {
@@ -24,7 +25,7 @@ namespace Monument.api.Services
 
         private async Task SeedUsersAsync()
         {
-            var count = await _mongoDb.Users.CountDocumentsAsync(_ => true);
+            var count = await _mongoDb.Users.CountDocumentsAsync(Builders<User>.Filter.Empty);
             if (count > 0)
             {
                 _logger.LogInformation("Users already exist, skipping seed");
@@ -47,7 +48,7 @@ namespace Monument.api.Services
 
         private async Task SeedCategoriesAsync()
         {
-            var count = await _mongoDb.Categories.CountDocumentsAsync(_ => true);
+            var count = await _mongoDb.Categories.CountDocumentsAsync(Builders<Category>.Filter.Empty);
             if (count > 0)
             {
                 _logger.LogInformation("Categories already exist, skipping seed");
@@ -107,7 +108,7 @@ namespace Monument.api.Services
 
         private async Task SeedMaterialsAsync()
         {
-            var count = await _mongoDb.Materials.CountDocumentsAsync(_ => true);
+            var count = await _mongoDb.Materials.CountDocumentsAsync(Builders<Material>.Filter.Empty);
             if (count > 0)
             {
                 _logger.LogInformation("Materials already exist, skipping seed");
@@ -164,7 +165,7 @@ namespace Monument.api.Services
 
         private async Task SeedSettingsAsync()
         {
-            var count = await _mongoDb.SiteSettings.CountDocumentsAsync(_ => true);
+            var count = await _mongoDb.SiteSettings.CountDocumentsAsync(Builders<SiteSettings>.Filter.Empty);
             if (count > 0)
             {
                 _logger.LogInformation("Settings already exist, skipping seed");

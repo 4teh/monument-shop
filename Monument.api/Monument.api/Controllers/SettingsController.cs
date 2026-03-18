@@ -24,7 +24,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<SiteSettings>> Get()
         {
             var settings = await _mongoDb.SiteSettings
-                .Find(_ => true)
+                .Find(Builders<SiteSettings>.Filter.Empty)
                 .FirstOrDefaultAsync();
 
             if (settings == null)
@@ -50,7 +50,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<SiteSettings>> Update([FromBody] SiteSettings settings)
         {
             var existingSettings = await _mongoDb.SiteSettings
-                .Find(_ => true)
+                .Find(Builders<SiteSettings>.Filter.Empty)
                 .FirstOrDefaultAsync();
 
             if (existingSettings == null)
@@ -79,7 +79,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<SiteSettings>> UpdateContact([FromBody] ContactInfoRequest request)
         {
             var settings = await _mongoDb.SiteSettings
-                .Find(_ => true)
+                .Find(Builders<SiteSettings>.Filter.Empty)
                 .FirstOrDefaultAsync();
 
             if (settings == null)
@@ -110,7 +110,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<SiteSettings>> UpdateAbout([FromBody] AboutInfoRequest request)
         {
             var settings = await _mongoDb.SiteSettings
-                .Find(_ => true)
+                .Find(Builders<SiteSettings>.Filter.Empty)
                 .FirstOrDefaultAsync();
 
             if (settings == null)
@@ -137,7 +137,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<SiteSettings>> UpdateDelivery([FromBody] DeliveryInfoRequest request)
         {
             var settings = await _mongoDb.SiteSettings
-                .Find(_ => true)
+                .Find(Builders<SiteSettings>.Filter.Empty)
                 .FirstOrDefaultAsync();
 
             if (settings == null)

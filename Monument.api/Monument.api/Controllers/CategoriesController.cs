@@ -25,7 +25,7 @@ namespace Monument.api.Controllers
         public async Task<ActionResult<List<Category>>> GetAll()
         {
             var categories = await _mongoDb.Categories
-                .Find(_ => true)
+                .Find(FilterDefinition<Category>.Empty)
                 .ToListAsync();
             return Ok(categories);
         }
@@ -102,5 +102,4 @@ namespace Monument.api.Controllers
             return NoContent();
         }
     }
-
 }
