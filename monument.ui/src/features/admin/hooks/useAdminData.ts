@@ -8,7 +8,8 @@ import type { Product, Category, Material, Order } from '@/types/models';
 import { 
   getProductsAsync, updateProductAsync, deleteProductAsync, addProductAsync,
   getCategoriesAsync, addCategoryAsync, updateCategoryAsync, deleteCategoryAsync,
-  getOrdersAsync, updateOrderStatusAsync, deleteOrderAsync 
+  getOrdersAsync, updateOrderStatusAsync, deleteOrderAsync, 
+  updateOrderAsync
 } from '@/services/api'; 
 
 import { 
@@ -173,22 +174,35 @@ export const useAdminCategoriesLogic = () => {
     }
   };
 
-  const editCategory = async (id: string, updates: Partial<Category>) => {
-    setIsLoading(true);
-    try {
-      await updateCategoryAsync(id, updates);
-      await refreshData();
-    } catch (error) {
-      alert("Помилка оновлення.");
-      setIsLoading(false);
-    }
+  const editCategory = async (id: string, categoryData: Category) => {
+  setIsLoading(true);
+  try {
+    // Тепер тут передається повний Category, а не Partial
+    await updateCategoryAsync(id, categoryData);
+    await refreshData();
+  } catch (error) {
+    console.error("Помилка оновлення категорії:", error);
+    alert("Помилка оновлення. Спробуйте ще раз.");
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+ const toggleVisibility = async (id: string) => {
+  // 1. Знаходимо поточну категорію в масиві
+  const category = categories.find(c => c.id === id);
+  if (!category) return;
+
+  // 2. Створюємо ПОВНУ копію об'єкта, змінюючи лише іконку/видимість
+  // Це гарантує, що Name, Icon та інші поля не затруться на бекенді
+  const updatedCategory = { 
+    ...category, 
+    isVisible: !category.isVisible 
   };
 
-  const toggleVisibility = async (id: string) => {
-    const category = categories.find(c => c.id === id);
-    if (!category) return;
-    await editCategory(id, { isVisible: !category.isVisible });
-  };
+  // 3. Відправляємо на сервер ПОВНИЙ об'єкт
+  await editCategory(id, updatedCategory);
+};
 
   // Повертаємо також products
   return { categories, products, isLoading, removeCategory, createCategory, editCategory, toggleVisibility };
@@ -247,11 +261,13 @@ export const useAdminOrdersLogic = () => {
   // 🔥 ДОДАНО: Функція для повного оновлення замовлення (дати, нотатки, статус)
   const updateOrder = async (updatedOrder: Order) => {
     try {
-      const allOrders = await getOrdersAsync();
-      const updatedOrdersList = allOrders.map(o => o.id === updatedOrder.id ? updatedOrder : o);
-      // Зберігаємо через API сервіс (який сам сповістить SignalR / BroadcastChannel)
-      await import('@/services/api/orders.api').then(m => m.saveOrdersAsync(updatedOrdersList));
+      // 1. Просто викликаємо API для оновлення одного запису в MongoDB
+      await updateOrderAsync(updatedOrder);
+
+      // 2. Сервіс сам оновить кеш і сповістить систему (SignalR/BroadcastChannel),
+      // тому UI оновиться автоматично.
     } catch (error) {
+      console.error("Помилка оновлення замовлення:", error);
       alert("Не вдалося оновити замовлення.");
       throw error;
     }
