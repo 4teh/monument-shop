@@ -56,51 +56,21 @@ namespace Monument.api.Services
             }
 
             var categories = new List<Category>
-        {
-            new()
             {
-                Id = Guid.NewGuid(),
-                Name = "Не обрано",
-                Icon = "category",
-                IsVisible = false,
-                IsSystem = true
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Вертикальні пам'ятники",
-                Icon = "monument",
-                IsVisible = true
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Горизонтальні пам'ятники",
-                Icon = "horizontal_monument",
-                IsVisible = true
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Комплекси",
-                Icon = "complex",
-                IsVisible = true
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Хрести",
-                Icon = "cross",
-                IsVisible = true
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Дитячі пам'ятники",
-                Icon = "child",
-                IsVisible = true
-            }
-        };
+                new() { Id = Guid.NewGuid(), Name = "Не обрано", Icon = "category", IsVisible = false, IsSystem = true },
+                new() { Id = Guid.NewGuid(), Name = "Одинарні пам'ятники", Icon = "single_monument", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Подвійні пам'ятники", Icon = "double_monument", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Гранітні огорожі", Icon = "fence", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Елітні пам'ятники", Icon = "premium", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Гранітні хрести на могилу", Icon = "cross", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Індивідуальні пам'ятники", Icon = "custom", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Дитячі пам'ятники", Icon = "child", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Надгробні плити", Icon = "slab", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Пам'ятники для військових", Icon = "military", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Гранітні столи і лавки", Icon = "table_bench", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Ангели на пам'ятник", Icon = "angel", IsVisible = true },
+                new() { Id = Guid.NewGuid(), Name = "Гранітні вази", Icon = "vase", IsVisible = true }
+            };
 
             await _mongoDb.Categories.InsertManyAsync(categories);
             _logger.LogInformation("Seeded {Count} categories", categories.Count);
@@ -116,48 +86,72 @@ namespace Monument.api.Services
             }
 
             var materials = new List<Material>
-        {
-            new()
             {
-                Id = Guid.NewGuid(),
-                Name = "Граніт Габро",
-                Description = "Чорний граніт найвищої якості",
-                ImageUrl = "/images/materials/gabro.jpg",
-                IconUrl = "/icons/materials/gabro.svg"
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Граніт Лезниківський",
-                Description = "Сірий граніт з червоними вкрапленнями",
-                ImageUrl = "/images/materials/leznikivskiy.jpg",
-                IconUrl = "/icons/materials/leznikivskiy.svg"
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Граніт Покостівський",
-                Description = "Червоно-коричневий граніт",
-                ImageUrl = "/images/materials/pokostivskiy.jpg",
-                IconUrl = "/icons/materials/pokostivskiy.svg"
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Мармур білий",
-                Description = "Натуральний білий мармур",
-                ImageUrl = "/images/materials/marble-white.jpg",
-                IconUrl = "/icons/materials/marble-white.svg"
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Лабрадорит",
-                Description = "Чорний камінь з синіми переливами",
-                ImageUrl = "/images/materials/labradorite.jpg",
-                IconUrl = "/icons/materials/labradorite.svg"
-            }
-        };
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Базальт",
+                    Description = "Глибокий чорний камінь із виразною текстурою, створює строгий і елегантний вигляд композиції",
+                    ImageUrl = "/images/materials/basalt.jpg",
+                    IconUrl = "/icons/materials/basalt.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Габро",
+                    Description = "Насичений темний камінь із контрастними вкрапленнями, додає пам’ятнику солідності та довговічності",
+                    ImageUrl = "/images/materials/gabro.jpg",
+                    IconUrl = "/icons/materials/gabro.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Лабрадорит",
+                    Description = "Ефектний камінь із синім переливом, привертає увагу та підкреслює унікальність виробу",
+                    ImageUrl = "/images/materials/labradorite.jpg",
+                    IconUrl = "/icons/materials/labradorite.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Покостовський граніт",
+                    Description = "Витриманий сірий камінь із природною текстурою, поєднує стриманість, міцність і надійність",
+                    ImageUrl = "/images/materials/pokostivskiy.jpg",
+                    IconUrl = "/icons/materials/pokostivskiy.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Кишинський граніт",
+                    Description = "Теплий червоний відтінок із м’якими вкрапленнями, додає виробу виразності та благородного вигляду",
+                    ImageUrl = "/images/materials/kyshynskiy.jpg",
+                    IconUrl = "/icons/materials/kyshynskiy.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Жадківський граніт",
+                    Description = "Насичений червоний камінь із глибоким тоном, підкреслює статусність і емоційну вагу композиції",
+                    ImageUrl = "/images/materials/zhadkivskiy.jpg",
+                    IconUrl = "/icons/materials/zhadkivskiy.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Лезниківський граніт",
+                    Description = "Однорідний червоний камінь із природною глибиною, виглядає стримано, але дорого та естетично",
+                    ImageUrl = "/images/materials/leznikivskiy.jpg",
+                    IconUrl = "/icons/materials/leznikivskiy.svg"
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Човновський граніт",
+                    Description = "Зелений камінь із контрастними вкрапленнями, створює оригінальний вигляд і виділяється серед класики",
+                    ImageUrl = "/images/materials/chovnovskiy.jpg",
+                    IconUrl = "/icons/materials/chovnovskiy.svg"
+                }
+            };
 
             await _mongoDb.Materials.InsertManyAsync(materials);
             _logger.LogInformation("Seeded {Count} materials", materials.Count);
@@ -182,55 +176,28 @@ namespace Monument.api.Services
                 WorkingHoursWeekend = "Сб: 10:00 - 16:00, Нд: вихідний",
                 AboutHistory = "Наша компанія працює на ринку виробництва пам'ятників з 2000 року. За цей час ми виготовили тисячі якісних виробів.",
                 AboutValues = new List<AboutValue>
-            {
-                new()
                 {
-                    Icon = "quality",
-                    Title = "Якість",
-                    Description = "Використовуємо лише найкращі матеріали"
+                    new() { Icon = "quality", Title = "Якість", Description = "Використовуємо лише найкращі матеріали" },
+                    new() { Icon = "experience", Title = "Досвід", Description = "Понад 5 років на ринку" },
+                    new() { Icon = "warranty", Title = "Гарантія", Description = "Надаємо гарантію на всі вироби" }
                 },
-                new()
-                {
-                    Icon = "experience",
-                    Title = "Досвід",
-                    Description = "Понад 20 років на ринку"
-                },
-                new()
-                {
-                    Icon = "warranty",
-                    Title = "Гарантія",
-                    Description = "Надаємо гарантію на всі вироби"
-                }
-            },
                 AboutStats = new List<AboutStat>
-            {
-                new() { Value = "5000+", Label = "Виготовлено пам'ятників" },
-                new() { Value = "20+", Label = "Років досвіду" },
-                new() { Value = "100%", Label = "Задоволених клієнтів" }
-            },
-                DeliveryMethods = new List<DeliveryMethod>
-            {
-                new()
                 {
-                    Icon = "truck",
-                    Title = "Доставка по Україні",
-                    Description = "Відправляємо замовлення в усі регіони",
-                    Features = "Упаковка, страхування, монтаж"
+                    new() { Value = "1000+", Label = "Виготовлено пам'ятників" },
+                    new() { Value = "5+", Label = "Років досвіду" },
+                    new() { Value = "100%", Label = "Задоволених клієнтів" }
                 },
-                new()
+                DeliveryMethods = new List<DeliveryMethod>
                 {
-                    Icon = "store",
-                    Title = "Самовивіз",
-                    Description = "Забрати можна з нашого офісу",
-                    Features = "Безкоштовно, консультація"
-                }
-            },
+                    new() { Icon = "truck", Title = "Доставка по Україні", Description = "Доставляємо та встановлюємо на території Західної України", Features = "Упаковка, страхування, монтаж" },
+                    new() { Icon = "store", Title = "Самовивіз", Description = "Забрати можна з нашого офісу", Features = "Безкоштовно, консультація" }
+                },
                 DeliveryRates = new List<DeliveryRate>
-            {
-                new() { Region = "Київ і область", Price = "500 грн", Time = "1-2 дні" },
-                new() { Region = "Західна Україна", Price = "800 грн", Time = "2-3 дні" },
-                new() { Region = "Східна Україна", Price = "1000 грн", Time = "3-5 днів" }
-            },
+                {
+                    new() { Region = "Київ і область", Price = "500 грн", Time = "1-2 дні" },
+                    new() { Region = "Західна Україна", Price = "800 грн", Time = "2-3 дні" },
+                    new() { Region = "Східна Україна", Price = "1000 грн", Time = "3-5 днів" }
+                },
                 DeliveryNote = "Вартість доставки може змінюватись залежно від габаритів виробу"
             };
 
