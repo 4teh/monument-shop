@@ -1,85 +1,63 @@
 // src/services/api/settings.api.ts
-import { mockApi } from './mockClient';
+import { apiClient } from './api.client';
 import type { SiteSettings } from '@/types/models';
 
-const KEY = 'api_monument_settings';
+const ENDPOINT = '/settings';
 
-// 🔥 1. Створюємо канал
+// Канал для синхронізації між вкладками
 const settingsChannel = new BroadcastChannel('settings_sync_channel');
-
-const DEFAULT_SETTINGS: SiteSettings = {
-  phone: '+38 (099) 123-45-67',
-  email: 'info@granite-master.ua',
-  address: 'м. Київ, вул. Приклад, будинок 1, офіс 10',
-  workingHoursWeekdays: 'Пн-Пт: 09:00 - 18:00',
-  workingHoursWeekend: 'Сб: 10:00 - 16:00',
-  aboutHistory: "Компанія \"Граніт-Майстер\" була заснована у 2010 році як маленька майстерня з великою мрією - створювати пам'ятники, які зберігатимуть світлу пам'ять та любов до близьких людей.\n\nЗа 16 років ми виросли в одного з провідних виробників монументальних виробів в Україні, обслуговуючи тисячі задоволених клієнтів.\n\nСьогодні наша команда з 50+ фахівців щодня працює над створенням унікальних творів мистецтва з найкращого граніту та мармуру.",
-  aboutValues: [
-    { icon: '🎯', title: 'Якість', description: 'Використовуємо лише найкращі матеріали від надійних постачальників' },
-    { icon: '💼', title: 'Професіоналізм', description: 'Наша команда складається з досвідчених майстрів та художників' },
-    { icon: '💚', title: 'Відповідальність', description: 'Ми розуміємо важливість кожного замовлення для наших клієнтів' },
-  ],
-  aboutStats: [
-    { value: '3000+', label: 'Завершених проектів' },
-    { value: '50+', label: 'Членів команди' },
-    { value: '16', label: 'Років досвіду' },
-  ],
-  // Доставка
-  deliveryMethods: [
-    {
-      icon: '🚚',
-      title: 'Доставка по Україні',
-      description: 'Ми доставляємо замовлення до вашого міста будь-де в Україні.',
-      features: 'Страхування вантажу\nВідстеження замовлення в реальному часі\nПрямі доставки без посередників'
-    },
-    {
-      icon: '🏗️',
-      title: 'Монтаж на місці',
-      description: 'Професійний монтаж, виконаний нашими спеціалістами.',
-      features: 'Кваліфіковані монтажники\nГарантія на монтаж 5 років\nПідготовка місця за необхідності'
-    }
-  ],
-  deliveryRates: [
-    { region: 'м. Київ та область', price: '2 000 ₴', time: '1-2 дні' },
-    { region: 'Центральна Україна', price: '5 000 ₴', time: '3-5 днів' },
-    { region: 'Західна і Східна Україна', price: '8 000 ₴', time: '5-7 днів' },
-    { region: 'Інші регіони', price: 'договірна', time: 'індивідуально' },
-  ],
-  deliveryNote: "Вартість доставки залежить від розміру, ваги пам'ятника, відстані доставки та складності монтажу. Точна ціна розраховується після обговорення всіх деталей вашого замовлення. Ми пропонуємо найкращі ціни та умови на ринку!"
-};
 
 // Кеш
 let cachedSettings: SiteSettings | null = null;
 
-// 🔥 2. Прослуховувач каналу. ВІН ПОВИНЕН БУТИ ТУТ!
-// Коли інша вкладка зберігає дані, ми ловимо їх тут.
+// Синхронізація з іншими вкладками
 settingsChannel.onmessage = (event) => {
-  console.log('🔄 Синхронізація з іншою вкладкою...', event.data);
-  // Оновлюємо кеш для поточної вкладки
   cachedSettings = event.data;
-  // Кажемо всім React-компонентам у цій вкладці перемалюватись
   window.dispatchEvent(new Event('settingsUpdated'));
 };
 
 export const getSettingsCached = (): SiteSettings | null => cachedSettings;
 
+// GET: Отримати налаштування з сервера
 export const getSettingsAsync = async (): Promise<SiteSettings> => {
-  if (cachedSettings) return cachedSettings;
-
-  const data = await mockApi.get<SiteSettings | null>(KEY, null);
-  cachedSettings = data ? { ...DEFAULT_SETTINGS, ...data } : DEFAULT_SETTINGS;
-  return cachedSettings;
+  // Сервер (ASP.NET) сам відповідає за повернення дефолтних налаштувань, якщо база порожня
+  const data = await apiClient.get<any, SiteSettings>(ENDPOINT);
+  
+  cachedSettings = data;
+  return data;
 };
 
+// PUT: Повне оновлення налаштувань
 export const saveSettingsAsync = async (settings: SiteSettings): Promise<void> => {
-  await mockApi.post(KEY, settings);
+  await apiClient.put(ENDPOINT, settings);
   
-  // Оновлюємо кеш у вкладці, де натиснули "Зберегти"
   cachedSettings = settings; 
-  
-  // Сповіщаємо компоненти в цій самій вкладці
   window.dispatchEvent(new Event('settingsUpdated'));
-
-  // 🔥 3. ВІДПРАВЛЯЄМО ПОВІДОМЛЕННЯ В ІНШІ ВКЛАДКИ
   settingsChannel.postMessage(settings);
 };
+
+// --- ЧАСТКОВІ ОНОВЛЕННЯ (PATCH) ---
+
+export const updateContactSettingsAsync = async (contactData: Partial<SiteSettings>): Promise<void> => {
+  await apiClient.patch(`${ENDPOINT}/contact`, contactData);
+  await refreshLocalSettings(contactData);
+};
+
+export const updateAboutSettingsAsync = async (aboutData: Partial<SiteSettings>): Promise<void> => {
+  await apiClient.patch(`${ENDPOINT}/about`, aboutData);
+  await refreshLocalSettings(aboutData);
+};
+
+export const updateDeliverySettingsAsync = async (deliveryData: Partial<SiteSettings>): Promise<void> => {
+  await apiClient.patch(`${ENDPOINT}/delivery`, deliveryData);
+  await refreshLocalSettings(deliveryData);
+};
+
+// Внутрішня функція для оновлення кешу
+async function refreshLocalSettings(updates: Partial<SiteSettings>) {
+  if (cachedSettings) {
+    cachedSettings = { ...cachedSettings, ...updates };
+    window.dispatchEvent(new Event('settingsUpdated'));
+    settingsChannel.postMessage(cachedSettings);
+  }
+}
