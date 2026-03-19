@@ -7,12 +7,15 @@ import { AdminStatistics } from '../features/admin/components/AdminStatistics';
 import { AdminCategories } from '../features/admin/components/AdminCategories';
 import { AdminMaterials } from '../features/admin/components/AdminMaterials';
 import { AdminSettings } from '../features/admin/components/AdminSettings';
+import { Navigate } from 'react-router-dom';
 
 type TabType = 'statistics' | 'products' | 'orders' | 'categories' | 'materials' | 'settings';
 
 export const Admin: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('statistics');
   const navigate = useNavigate(); // 🔥 Ініціалізуємо хук навігації
+  const token = localStorage.getItem('auth_token');
+    if (!token) { return <Navigate to="/login" replace />; }
 
   const tabs = [
     { id: 'statistics' as TabType, label: '📊 Статистика', icon: '📊' },
@@ -25,7 +28,7 @@ export const Admin: React.FC = () => {
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-
+      
       <main className="flex-grow">
         <section className="mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-8">
           
