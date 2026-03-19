@@ -43,8 +43,8 @@ namespace Monument.api.Controllers
             return Ok(category);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<Category>> Create([FromBody] Category category)
         {
             if (category.Id == Guid.Empty)
@@ -58,8 +58,8 @@ namespace Monument.api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = category.Id }, category);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<Category>> Update(Guid id, [FromBody] Category category)
         {
             var filter = Builders<Category>.Filter.Eq(c => c.Id, id);
@@ -76,8 +76,8 @@ namespace Monument.api.Controllers
             return Ok(category);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete(Guid id)
         {
             // Перевірка чи категорія не є системною

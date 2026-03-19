@@ -1,4 +1,3 @@
-// src/pages/ProductDetail.tsx
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { OrderModal } from '@/features/ordering/OrderModal';
@@ -6,8 +5,9 @@ import { OrderSuccessModal } from '@/features/ordering/OrderSuccessModal';
 import { Spinner } from '@/components/shared/Spinner';
 import type { Product, Category } from '@/types/models';
 
-import { getProductsAsync, getProductsCached } from '@/services/api/products.api';
-import { getCategoriesAsync } from '@/services/api/categories.api';
+// 🔥 Використовуємо цільовий метод getProductByIdAsync замість завантаження всього списку
+import { getProductByIdAsync, getProductsCached } from '@/services/api/products.api';
+import { getCategoriesAsync, getCategoriesCached } from '@/services/api/categories.api';
 
 export const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -17,43 +17,49 @@ export const ProductDetail: React.FC = () => {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  // 🔥 Одразу перевіряємо, чи є цей товар у нашому кеші
+  // 1. Ініціалізація з кешу
   const [product, setProduct] = useState<Product | null>(() => {
-    const cachedProducts = getProductsCached();
-    return cachedProducts ? cachedProducts.find(p => p.id === id) || null : null;
+    const cached = getProductsCached();
+    return cached ? cached.find(p => p.id === id) || null : null;
   });
   
-  const [category, setCategory] = useState<Category | null>(null);
+  const [category, setCategory] = useState<Category | null>(() => {
+    const cachedCats = getCategoriesCached();
+    return (cachedCats && product) ? cachedCats.find(c => c.id === product.categoryId) || null : null;
+  });
   
-  // Якщо товар вже є в кеші, миттєво показуємо сторінку без спіннера
   const [isLoading, setIsLoading] = useState(!product);
 
   useEffect(() => {
-    // 🔥 window.scrollTo(0, 0) ВИДАЛЕНО! Це тепер робить компонент ScrollToTop
-    
-    const fetchProductDetails = async () => {
+    const fetchDetails = async () => {
+      if (!id) return;
+      
+      // Якщо продукту немає в кеші, показуємо спіннер
       if (!product) setIsLoading(true);
+
       try {
-        const [productsData, categoriesData] = await Promise.all([
-          getProductsAsync(),
+        // 🔥 Отримуємо ТІЛЬКИ цей товар та категорії паралельно
+        const [foundProduct, categoriesData] = await Promise.all([
+          getProductByIdAsync(id),
           getCategoriesAsync()
         ]);
-        
-        const foundProduct = productsData.find(p => p.id === id);
+
         if (foundProduct) {
           setProduct(foundProduct);
           const foundCategory = categoriesData.find(c => c.id === foundProduct.categoryId);
           setCategory(foundCategory || null);
         }
       } catch (error) {
-        console.error("Помилка завантаження товару", error);
+        console.error("Помилка завантаження детальної інформації", error);
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchProductDetails();
-  }, [id, product]);
+    fetchDetails();
+    // ❌ ВИДАЛЕНО 'product' з залежностей!
+    // Тепер ефект спрацює лише якщо зміниться ID в адресному рядку.
+  }, [id]);
 
   if (isLoading) {
     return <div className="py-20"><Spinner text="Завантаження інформації про товар..." /></div>;
