@@ -4,53 +4,68 @@ import type { Category } from '@/types/models';
 
 const ENDPOINT = '/categories';
 
-// 🔥 Канал для синхронізації між вкладками
+// ============================================================================
+// 1. СИНХРОНІЗАЦІЯ МІЖ ВКЛАДКАМИ (BroadcastChannel)
+// ============================================================================
+// Мета: Забезпечити миттєве оновлення UI у всіх відкритих вкладках браузера.
+// Якщо адміністратор змінить назву категорії в одній вкладці, 
+// випадаючі списки в інших вкладках оновляться автоматично.
+
 const categoriesChannel = new BroadcastChannel('categories_sync_channel');
 
-// 🔥 Кеш у пам'яті
+// Локальний кеш у пам'яті. Зберігає останній стан категорій для Optimistic UI.
+// Дозволяє компонентам рендеритись миттєво, не чекаючи мережевих запитів.
 let cachedCategories: Category[] | null = null;
 
-// Слухаємо оновлення з інших вкладок (коли там щось змінили)
+// Слухач повідомлень з інших вкладок. Спрацьовує ТІЛЬКИ на зовнішні події.
 categoriesChannel.onmessage = (event) => {
-  cachedCategories = event.data;
-  window.dispatchEvent(new Event('categoriesUpdated'));
+  cachedCategories = event.data; // Приймаємо актуальний масив
+  window.dispatchEvent(new Event('categoriesUpdated')); // Сповіщаємо React-компоненти
 };
 
-// Функція для миттєвого доступу до кешу
+// Повертає поточний кеш для синхронної ініціалізації (наприклад, у useState)
 export const getCategoriesCached = (): Category[] | null => cachedCategories;
 
-// GET: Отримати всі категорії
+
+// ============================================================================
+// 2. HTTP-ЗАПИТИ ДО БЕКЕНДУ (CRUD Операції)
+// ============================================================================
+
+// GET: Отримати весь список категорій з бази даних
 export const getCategoriesAsync = async (): Promise<Category[]> => {
-  // Звертаємося до ASP.NET: GET /api/categories
   const data = await apiClient.get<any, Category[]>(ENDPOINT);
   
+  // Пояснення: Ми зберігаємо дані в кеш, але НЕ викликаємо dispatchEvent.
+  // Запит на отримання даних не є мутацією, тому він не має провокувати 
+  // ланцюгову реакцію оновлень у компонентах (щоб уникнути нескінченних циклів).
   cachedCategories = data;
-  
-  // ❌ ВИДАЛЕНО: categoriesChannel.postMessage(cachedCategories);
-  // Отримання даних не повинно спамити подіями оновлення.
   
   return data;
 };
 
 // POST: Додати нову категорію
 export const addCategoryAsync = async (category: Omit<Category, 'id'>): Promise<Category> => {
+  // Відправляємо дані на сервер. ASP.NET + MongoDB згенерують ID і повернуть об'єкт.
   const newCategory = await apiClient.post<any, Category>(ENDPOINT, category);
   
-  // ✅ Тут подія потрібна, бо ми фізично змінили базу
+  // Пояснення: База даних змінилася, тому ми примусово оновлюємо UI.
   if (cachedCategories) {
-    cachedCategories = [...cachedCategories, newCategory];
-    window.dispatchEvent(new Event('categoriesUpdated'));
-    categoriesChannel.postMessage(cachedCategories);
+    cachedCategories = [...cachedCategories, newCategory]; // Додаємо нову категорію в кеш
+    window.dispatchEvent(new Event('categoriesUpdated'));  // Оновлюємо поточну вкладку
+    categoriesChannel.postMessage(cachedCategories);       // Оновлюємо інші вкладки
   }
   
   return newCategory;
 };
 
-// PUT: Оновити категорію
+// PUT: Оновити існуючу категорію
+// Важливо: Оскільки зараз бекенд очікує повний об'єкт (ReplaceOneAsync), 
+// з фронтенду краще передавати повну сутність, щоб не затерти існуючі поля null-ами.
 export const updateCategoryAsync = async (id: string, updates: Partial<Category>): Promise<void> => {
+  // Відправляємо зміни на сервер
   await apiClient.put(`${ENDPOINT}/${id}`, updates);
   
-  // ✅ Подія для синхронізації змін
+  // Пояснення: Оновлюємо конкретний об'єкт у локальному кеші та сповіщаємо систему
   if (cachedCategories) {
     cachedCategories = cachedCategories.map(c => c.id === id ? { ...c, ...updates } : c);
     window.dispatchEvent(new Event('categoriesUpdated'));
@@ -58,11 +73,12 @@ export const updateCategoryAsync = async (id: string, updates: Partial<Category>
   }
 };
 
-// DELETE: Видалити категорію
+// DELETE: Видалити категорію за ID
 export const deleteCategoryAsync = async (id: string): Promise<void> => {
+  // Кажемо бекенду видалити документ з колекції
   await apiClient.delete(`${ENDPOINT}/${id}`);
   
-  // ✅ Подія для видалення з усіх вкладок
+  // Пояснення: Фільтруємо кеш, прибираючи видалений елемент, і оновлюємо UI
   if (cachedCategories) {
     cachedCategories = cachedCategories.filter(c => c.id !== id);
     window.dispatchEvent(new Event('categoriesUpdated'));

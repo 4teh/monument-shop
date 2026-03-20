@@ -55,27 +55,40 @@ export const AdminCategories: React.FC = () => {
 
   // МИТТЄВЕ ЗБЕРЕЖЕННЯ ФОРМИ
   const handleSave = () => {
-    if (!formData.name.trim()) {
-      alert("Введіть назву категорії!");
-      return;
+  if (!formData.name.trim()) {
+    alert("Введіть назву категорії!");
+    return;
+  }
+
+  setIsSaving(true);
+
+  let apiCall: Promise<void>;
+
+  if (editingId) {
+    // 1. Шукаємо існуючу категорію, щоб не загубити її поточні isVisible, icon тощо
+    const existingCategory = categories.find(c => c.id === editingId);
+    
+    if (existingCategory) {
+      // 2. Відправляємо ПОВНИЙ об'єкт із новим іменем
+      apiCall = editCategory(editingId, { ...existingCategory, name: formData.name });
+    } else {
+      apiCall = Promise.reject("Категорію не знайдено");
     }
+  } else {
+    // Для нової категорії створюємо повний набір полів згідно з Omit<Category, 'id'>
+    apiCall = createCategory({ name: formData.name, icon: '', isVisible: true });
+  }
 
-    setIsSaving(true);
+  apiCall.catch((err) => {
+    console.error("Помилка фонового збереження:", err);
+    alert("Не вдалося зберегти зміни.");
+  }).finally(() => {
+    setTimeout(() => setIsSaving(false), 1000);
+  });
 
-    const apiCall = editingId 
-      ? editCategory(editingId, { name: formData.name })
-      : createCategory({ name: formData.name, icon: '', isVisible: true });
-
-    apiCall.catch((err) => {
-      console.error("Помилка фонового збереження:", err);
-      alert("Не вдалося зберегти зміни.");
-    }).finally(() => {
-      setTimeout(() => setIsSaving(false), 1000);
-    });
-
-    setEditingId(null);
-    setShowForm(false);
-    setFormData(EMPTY_CATEGORY);
+  setEditingId(null);
+  setShowForm(false);
+  setFormData(EMPTY_CATEGORY); // переконайтеся, що EMPTY_CATEGORY має правильну структуру
   };
 
   const handleEditClick = (cat: Category) => {
