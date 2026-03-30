@@ -58,3 +58,10 @@ export interface SiteSettings {
   deliveryRates: { region: string; price: string; time: string }[];
   deliveryNote: string;
 }
+
+export interface ContactMessagePayload {
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+}

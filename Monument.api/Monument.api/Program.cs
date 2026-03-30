@@ -88,7 +88,7 @@ builder.Services.AddCors(options =>
                 "http://localhost:5173",
                 "http://localhost:5174"
             )
-            .AllowAnyMethod()
+            .AllowAnyMethod() 
             .AllowAnyHeader()
             .AllowCredentials(); // Для SignalR
     });

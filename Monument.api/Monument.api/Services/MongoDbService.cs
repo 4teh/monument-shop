@@ -31,5 +31,8 @@ namespace Monument.api.Services
 
         public IMongoCollection<User> Users =>
             _database.GetCollection<User>("Users");
+
+        public IMongoCollection<ContactMessage> ContactMessages =>
+            _database.GetCollection<ContactMessage>("ContactMessages");
     }
 }

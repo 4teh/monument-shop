@@ -210,4 +210,35 @@ namespace Monument.api.Models
         [BsonElement("time")]
         public string Time { get; set; } = string.Empty;
     }
+
+    public class ContactMessage
+    {
+        [BsonId]
+        [BsonRepresentation(BsonType.String)]
+        public Guid Id { get; set; } = Guid.NewGuid();
+
+        [BsonElement("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [BsonElement("email")]
+        public string Email { get; set; } = string.Empty;
+
+        [BsonElement("phone")]
+        public string Phone { get; set; } = string.Empty;
+
+        [BsonElement("message")]
+        public string Message { get; set; } = string.Empty;
+
+        [BsonElement("createdAt")]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [BsonElement("isRead")]
+        public bool IsRead { get; set; } = false;
+
+        [BsonElement("repliedAt")]
+        public DateTime? RepliedAt { get; set; }
+
+        [BsonElement("notes")]
+        public string? Notes { get; set; }
+    }
 }
