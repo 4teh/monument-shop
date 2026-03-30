@@ -76,7 +76,7 @@ export const AdminOrders: React.FC = () => {
     if (s === '1' || s === 'inprogress' || s === 'in_progress') return 'InProgress';
     if (s === '2' || s === 'completed') return 'Completed';
     if (s === '3' || s === 'cancelled') return 'Cancelled';
-    return 'Pending'; 
+    return 'Pending';
   };
 
   const handleSaveOrder = () => {
@@ -273,6 +273,10 @@ export const AdminOrders: React.FC = () => {
 
                   const statusInfo = getStatusInfo(order.status);
                   const normalizedStatus = getNormalizedStatusForSelect(order.status);
+                  
+                  // 🔥 НОВА ЛОГІКА: Перевірка чи замовлення вже закрите (виконане/скасоване)
+                  const isFinished = normalizedStatus === 'Completed';
+                  const isCancelled = normalizedStatus === 'Cancelled';
 
                   return (
                     <TableRow key={order.id}>
@@ -296,15 +300,15 @@ export const AdminOrders: React.FC = () => {
                         {order.totalPrice.toLocaleString('uk-UA')}
                       </TableCell>
                       
-                      {/* 🔥 ОНОВЛЕНО: Відображення дедлайну враховує статус замовлення */}
                       <TableCell className="whitespace-nowrap">
-                        {normalizedStatus === 'Completed' ? (
-                          <Badge variant="gray" className="normal-case px-2.5 py-1.5 text-[11px] bg-gray-100 text-gray-500">
-                            🏁 Готово
+                        {/* 🔥 НОВА ЛОГІКА ВІДОБРАЖЕННЯ ДЕДЛАЙНУ */}
+                        {isFinished ? (
+                          <Badge variant="green" className="normal-case px-2.5 py-1.5 text-[11px]">
+                            ✅ Виконано
                           </Badge>
-                        ) : normalizedStatus === 'Cancelled' ? (
-                          <Badge variant="gray" className="normal-case px-2.5 py-1.5 text-[11px] bg-gray-100 text-gray-500">
-                            ➖ Неактуально
+                        ) : isCancelled ? (
+                          <Badge variant="gray" className="normal-case px-2.5 py-1.5 text-[11px]">
+                            ➖ Не актуально
                           </Badge>
                         ) : daysUntil !== null ? (
                           <Badge variant={daysUntil < 0 ? 'red' : daysUntil <= 3 ? 'orange' : 'green'} className="normal-case px-2.5 py-1.5 text-[11px]">
