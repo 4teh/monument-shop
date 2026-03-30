@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { PageHero } from '../components/shared/PageHero';
 import { Spinner } from '@/components/shared/Spinner';
 import { useSettings } from '@/context/SettingsContext';
-import { sendMessageAsync } from '@/services/api/contacts.api';
+import { sendMessageAsync } from '@/services/api/messages.api';
 
 export const Contacts: React.FC = () => {
   const settings = useSettings();
@@ -21,19 +21,21 @@ export const Contacts: React.FC = () => {
 
   // Обробник відправки форми
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+  e.preventDefault(); 
   setIsSubmitting(true);
 
   try {
-    // 2. Викликаємо наш новий API-сервіс, передаючи йому formData
+    // 🔥 Викликаємо реальний API!
     await sendMessageAsync(formData);
     
     setSubmitSuccess(true);
-    setFormData({ name: '', email: '', phone: '', message: '' }); // Очищаємо форму
+    setFormData({ name: '', email: '', phone: '', message: '' }); 
+    
     setTimeout(() => setSubmitSuccess(false), 5000);
-  } catch (error) {
-    console.error("Помилка відправки повідомлення:", error);
-    alert("Виникла помилка при відправці. Спробуйте пізніше або зателефонуйте нам.");
+  } catch (error: any) {
+    // Обробка помилки з бекенда (наприклад, якщо не заповнено Email/Phone)
+    const errorMsg = error.response?.data?.message || "Виникла помилка при відправці. Спробуйте пізніше.";
+    alert(errorMsg);
   } finally {
     setIsSubmitting(false);
   }

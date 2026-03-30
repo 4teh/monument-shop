@@ -59,9 +59,22 @@ export interface SiteSettings {
   deliveryNote: string;
 }
 
-export interface ContactMessagePayload {
+export interface ContactMessage {
+  id: string;
   name: string;
   email: string;
   phone: string;
   message: string;
+  createdAt: string; // ISO 8601 string
+  isRead: boolean;
+  repliedAt?: string | null;
+  notes?: string;
+}
+
+export interface MessageStatistics {
+  totalMessages: number;
+  unreadMessages: number;
+  readMessages: number;
+  repliedMessages: number;
+  unrepliedMessages: number;
 }

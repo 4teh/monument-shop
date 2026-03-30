@@ -63,6 +63,8 @@ class DataSyncService {
     this.connection.on("CategoryChanged", () => this.notify("categoriesUpdated"));
     this.connection.on("MaterialChanged", () => this.notify("materialsUpdated"));
     this.connection.on("SettingsChanged", () => this.notify("settingsUpdated"));
+    this.connection.on("NewContactMessage", () => this.notify("messagesUpdated"));
+    this.connection.on("MessageStatusChanged", () => this.notify("messagesUpdated"));
   }
 
   // ============================================================================
