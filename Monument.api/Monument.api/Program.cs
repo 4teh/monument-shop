@@ -1,12 +1,12 @@
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Monument.api.Configuration;
 using Monument.api.Hubs;
 using Monument.api.Middleware;
 using Monument.api.Services;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +60,8 @@ builder.Services.AddAuthentication(options =>
         }
     };
 });
+
+builder.Services.AddScoped<ImageStorageService>();
 
 builder.Services.AddAuthorization();
 
@@ -115,6 +117,8 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+app.UseStaticFiles();
 
 // Глобальна обробка помилок
 app.UseErrorHandling();

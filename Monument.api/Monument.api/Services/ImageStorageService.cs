@@ -1,6 +1,5 @@
 ﻿using Monument.Api.Controllers;
-
-namespace Monument.Api.Services;
+namespace Monument.api.Services;
 
 /// <summary>
 /// Сервіс для зберігання та управління зображеннями

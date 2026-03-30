@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Monument.Api.Services;
+using Monument.api.Services;
 using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Controllers;

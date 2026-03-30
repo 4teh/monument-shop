@@ -3,13 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { useAdminMaterialsLogic } from '../hooks/useAdminData';
 import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
-import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table'; // 🔥 Імпорт спільних таблиць
+import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
+import { SingleImageUpload } from '@/components/shared/SingleImageUpload';
+import { imagesAPI } from '@/services/api/images.api'; // 🔥 Додали імпорт API
 import type { Material } from '@/types/models';
-import { uploadImageAsync } from '@/services/api/files.api';
-
-// ============================================================================
-// 🛠 МІНІ-КОМПОНЕНТИ ДЛЯ ЧИСТОТИ КОДУ
-// ============================================================================
 
 const FormGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -18,11 +15,7 @@ const FormGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
   </div>
 );
 
-const inputStyle = "border border-gray-300 rounded-lg px-3 py-2 w-full focus:outline-none focus:border-indigo-500 transition bg-white";
-
-// ============================================================================
-// 🚀 ГОЛОВНИЙ КОМПОНЕНТ
-// ============================================================================
+const inputStyle = "border border-gray-300 rounded-lg px-3 py-2 w-full focus:outline-none focus:border-teal-500 transition bg-white";
 
 const EMPTY_MATERIAL: Omit<Material, 'id'> = {
   name: '',
@@ -31,13 +24,17 @@ const EMPTY_MATERIAL: Omit<Material, 'id'> = {
   description: ''
 };
 
+const BASE_URL = "https://localhost:5001";
+
 export const AdminMaterials: React.FC = () => {
   const { materials, isLoading, removeMaterial, createMaterial, editMaterial } = useAdminMaterialsLogic();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Omit<Material, 'id'>>(EMPTY_MATERIAL);
-  const [isUploading, setIsUploading] = useState(false);
+  
+  // 🔥 Новий стан для локального файлу (до збереження)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [isSaving, setIsSaving] = useState(false);
   const [showSyncStatus, setShowSyncStatus] = useState(false);
@@ -53,45 +50,47 @@ export const AdminMaterials: React.FC = () => {
     return () => window.removeEventListener('materialsUpdated', handleSync);
   }, [isSaving]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      alert("Файл занадто великий! Тимчасовий ліміт для Mock API - 2 МБ.");
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const base64String = await uploadImageAsync(file);
-      setFormData({ ...formData, imageUrl: base64String });
-    } catch (error) {
-      alert("Помилка обробки зображення");
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSave = () => {
+  // 🔥 ОНОВЛЕНИЙ handleSave
+  const handleSave = async () => {
     if (!formData.name.trim()) {
-      alert("Введіть назву матеріалу (наприклад, 'Граніт Габро')!");
+      alert("Введіть назву матеріалу!");
       return;
     }
 
     setIsSaving(true);
-    const apiCall = editingId ? editMaterial(editingId, formData) : createMaterial(formData);
+    let finalImageUrl = formData.imageUrl;
 
-    apiCall.catch((error) => {
-      console.error("Помилка фонового збереження матеріалу:", error);
+    try {
+      // 1. Якщо користувач вибрав новий файл, вантажимо його на сервер
+      if (selectedFile) {
+        const uploadResult = await imagesAPI.uploadMultiple([selectedFile], 'materials');
+        if (uploadResult.images.length > 0) {
+          finalImageUrl = uploadResult.images[0].url; // Беремо новий URL
+        } else {
+          throw new Error("Не вдалося завантажити зображення");
+        }
+      }
+
+      // 2. Зберігаємо сам матеріал (з новим або старим URL)
+      const payload = { ...formData, imageUrl: finalImageUrl };
+      
+      if (editingId) {
+        await editMaterial(editingId, payload);
+      } else {
+        await createMaterial(payload);
+      }
+
+      // Успіх: очищаємо форму
+      setShowForm(false);
+      setEditingId(null);
+      setFormData(EMPTY_MATERIAL);
+      setSelectedFile(null); // Очищаємо вибраний файл
+    } catch (error) {
+      console.error("Помилка збереження:", error);
       alert("Не вдалося зберегти матеріал.");
-    }).finally(() => {
+    } finally {
       setTimeout(() => setIsSaving(false), 800);
-    });
-
-    setShowForm(false);
-    setEditingId(null);
-    setFormData(EMPTY_MATERIAL);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -106,6 +105,7 @@ export const AdminMaterials: React.FC = () => {
   const handleEditClick = (mat: Material) => {
     setFormData(mat);
     setEditingId(mat.id);
+    setSelectedFile(null); // Скидаємо локальний файл при відкритті існуючого
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -114,6 +114,7 @@ export const AdminMaterials: React.FC = () => {
     setShowForm(false);
     setEditingId(null);
     setFormData(EMPTY_MATERIAL);
+    setSelectedFile(null); // Скидаємо локальний файл
     setIsSaving(false);
   };
 
@@ -122,138 +123,112 @@ export const AdminMaterials: React.FC = () => {
   return (
     <div className="space-y-6">
       
-      {/* ШАПКА */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <div className="flex items-center gap-4">
             <h2 className="text-xl font-bold text-gray-800">База матеріалів</h2>
-            <span className={`text-sm font-bold transition-opacity duration-300 ${isSaving ? 'opacity-100 text-indigo-600' : 'opacity-0 text-transparent'}`}>
+            <span className={`text-sm font-bold transition-opacity duration-300 ${isSaving ? 'opacity-100 text-teal-600' : 'opacity-0 text-transparent'}`}>
               ⏳ Збереження...
             </span>
             {showSyncStatus && !isSaving && (
               <span className="text-sm font-bold text-amber-600 animate-pulse">⚡ Синхронізація...</span>
             )}
           </div>
-          <p className="text-gray-500 text-sm font-medium">Керування видами каменю, які доступні для вибору при створенні товарів.</p>
+          <p className="text-gray-500 text-sm font-medium">Керування видами каменю для створення товарів.</p>
         </div>
         
         <Button 
           variant={showForm && !editingId ? 'cancel' : 'primary'}
-          onClick={() => { setShowForm(!showForm); setEditingId(null); setFormData(EMPTY_MATERIAL); setIsSaving(false); }} 
+          onClick={() => { setShowForm(!showForm); setEditingId(null); setFormData(EMPTY_MATERIAL); setSelectedFile(null); setIsSaving(false); }} 
         >
           {showForm && !editingId ? '✕ Скасувати' : '+ Додати матеріал'}
         </Button>
       </div>
 
-      {/* ФОРМА */}
       {(showForm || editingId) && (
-        <div className={`bg-gray-50 rounded-xl p-6 border-2 shadow-sm animate-fade-in transition-colors duration-500 ${isSaving ? 'border-green-400 bg-green-50' : 'border-indigo-300'}`}>
-          <h3 className="text-xl font-bold mb-6 text-gray-800 border-b pb-2 border-indigo-100">
+        <div className={`bg-white rounded-xl p-6 border-2 shadow-lg animate-fade-in transition-colors duration-500 ${isSaving ? 'border-green-300 bg-green-50' : 'border-teal-200'}`}>
+          <h3 className="text-xl font-bold mb-6 text-gray-800 border-b pb-2 border-gray-100">
             {editingId ? '✏️ Редагування матеріалу' : '➕ Новий матеріал'}
           </h3>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            
+            <div className="md:col-span-1">
+              <FormGroup label="Фото каменю">
+                {/* 🔥 Оновлений інтерфейс */}
+                <SingleImageUpload 
+                  imageUrl={formData.imageUrl}
+                  file={selectedFile}
+                  onChangeFile={(file) => setSelectedFile(file)}
+                  onClearUrl={() => setFormData({ ...formData, imageUrl: '' })}
+                  label="Вибрати текстуру"
+                  height="h-40"
+                />
+              </FormGroup>
+            </div>
+
+            <div className="md:col-span-2 space-y-4">
               <FormGroup label="Назва каменю *">
                 <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className={inputStyle} placeholder="Напр. Граніт Габро" />
               </FormGroup>
-
-              <div className="flex gap-4">
-                <div className="w-full">
-                  <FormGroup label="Фото матеріалу">
-                    <div className="flex items-center gap-3 bg-white border border-gray-300 rounded px-2 py-1.5 focus-within:border-indigo-500 transition">
-                        <input 
-                          type="file" accept="image/jpeg, image/png, image/webp" 
-                          onChange={handleImageUpload} disabled={isUploading}
-                          className="block w-full text-sm text-gray-500 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition cursor-pointer disabled:opacity-50"
-                        />
-                        {isUploading && <span className="text-xs text-indigo-500 font-bold animate-pulse whitespace-nowrap">⏳ Вантажимо...</span>}
-                    </div>
-                    {formData.imageUrl && !isUploading && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <img src={formData.imageUrl} alt="Preview" className="w-8 h-8 object-cover rounded border border-gray-200" />
-                          <span className="text-xs text-green-600 font-medium">✓ Фото прикріплено</span>
-                          <button onClick={() => setFormData({...formData, imageUrl: ''})} className="text-xs text-red-500 hover:text-red-700 ml-auto font-bold">✕ Видалити</button>
-                        </div>
-                    )}
-                  </FormGroup>
-                </div>
-              </div>
+              
+              <FormGroup label="Опис матеріалу">
+                <textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className={`${inputStyle} h-20 resize-none`} placeholder="Розкажіть про властивості цього каменю..." />
+              </FormGroup>
             </div>
-            
-            <FormGroup label="Опис матеріалу">
-              <textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className={`${inputStyle} h-[108px] resize-none`} placeholder="Розкажіть про властивості цього каменю: довговічність, текстура, походження..." />
-            </FormGroup>
           </div>
           
-          <div className="flex gap-3 pt-4 border-t border-indigo-100">
-            <Button variant="secondary" onClick={handleSave} disabled={isSaving || isUploading}>
-              ✓ Зберегти миттєво
+          <div className="flex gap-3 pt-4 border-t border-gray-100">
+            <Button variant="secondary" onClick={handleSave} disabled={isSaving}>
+              {isSaving ? 'Вантажимо...' : '✓ Зберегти миттєво'}
             </Button>
-            <Button variant="cancel" onClick={handleCancel}>
+            <Button variant="cancel" onClick={handleCancel} disabled={isSaving}>
               Скасувати
             </Button>
           </div>
         </div>
       )}
 
-      {/* 🔥 ОНОВЛЕНА ТАБЛИЦЯ МАТЕРІАЛІВ */}
+      {/* ТАБЛИЦЯ ЗАЛИШАЄТЬСЯ БЕЗ ЗМІН */}
       {!editingId && !showForm && (
         <TableWrapper>
           <TableHeader>
-            <TableHead className="w-20 text-center">Фото</TableHead>
+            <TableHead className="w-24 text-center">Фото</TableHead>
             <TableHead>Назва</TableHead>
-            <TableHead>Опис</TableHead>
+            <TableHead className="hidden md:table-cell">Опис</TableHead>
             <TableHead className="w-32 text-center">Дії</TableHead>
           </TableHeader>
           
           <TableBody>
             {materials.map((mat) => (
               <TableRow key={mat.id}>
-                
                 <TableCell className="text-center">
-                  <div className="w-12 h-12 mx-auto rounded bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center">
+                  <div className="w-16 h-12 mx-auto rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center">
                     {mat.imageUrl ? (
-                      <img src={mat.imageUrl} alt={mat.name} className="w-full h-full object-cover" />
+                      <img src={mat.imageUrl.startsWith('http') ? mat.imageUrl : `${BASE_URL}${mat.imageUrl}`} alt={mat.name} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-gray-400 text-[10px]">ФОТО</span>
+                      <span className="text-gray-400 text-[10px] font-bold">ФОТО</span>
                     )}
                   </div>
                 </TableCell>
-                
-                <TableCell>
-                  <div className="font-bold text-gray-900 text-base">{mat.name}</div>
-                </TableCell>
-                
-                <TableCell>
-                  <div className="text-gray-600 text-xs line-clamp-2 max-w-md">
-                    {mat.description || <span className="italic text-gray-400">Опис відсутній.</span>}
-                  </div>
-                </TableCell>
-                
+                <TableCell><div className="font-bold text-gray-900 text-base">{mat.name}</div></TableCell>
+                <TableCell className="hidden md:table-cell"><div className="text-gray-600 text-xs line-clamp-2 max-w-md">{mat.description || <span className="italic text-gray-400">Опис відсутній.</span>}</div></TableCell>
                 <TableCell>
                   <div className="flex justify-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleEditClick(mat)} title="Редагувати">
-                      ✎
-                    </Button>
-                    <Button variant="danger" size="sm" onClick={() => handleDelete(mat.id)} title="Видалити">
-                      🗑
-                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleEditClick(mat)} title="Редагувати">✎</Button>
+                    <Button variant="danger" size="sm" onClick={() => handleDelete(mat.id)} title="Видалити">🗑</Button>
                   </div>
                 </TableCell>
-                
               </TableRow>
             ))}
           </TableBody>
         </TableWrapper>
       )}
 
-      {/* Порожній стан */}
       {!editingId && !showForm && materials.length === 0 && (
         <div className="text-center py-16 text-gray-500 bg-gray-50 rounded-xl border border-gray-200">
           <span className="text-4xl block mb-3">🪨</span>
           <p className="text-lg font-bold text-gray-700">База матеріалів порожня.</p>
-          <p className="text-sm mt-1">Додайте перший вид каменю, щоб він став доступним у товарах.</p>
         </div>
       )}
 

@@ -1,77 +1,116 @@
 // src/components/admin/ImageManager.tsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+// Константа для відображення існуючих зображень з сервера
+const BASE_URL = "https://localhost:5001";
 
 interface ImageManagerProps {
-  images: string[];
-  onImagesChange: (images: string[]) => void;
-  // Ми прибираємо залежність від зовнішнього індексу, 
-  // оскільки тепер просто міняємо порядок у масиві
+  images: string[]; // Існуючі URL з бази даних
+  localFiles: File[]; // Нові файли, які додали, але ще не зберегли
+  onImagesChange: (images: string[]) => void; // Колбек зміни існуючих URL (наприклад, видалення або зміна порядку)
+  onLocalFilesChange: (files: File[]) => void; // Колбек зміни масиву нових файлів
 }
 
 export const ImageManager: React.FC<ImageManagerProps> = ({
   images,
+  localFiles,
   onImagesChange,
+  onLocalFilesChange,
 }) => {
-  const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [localPreviews, setLocalPreviews] = useState<string[]>([]);
 
-  const readFileAsDataURL = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (event) => resolve(event.target?.result as string);
-      reader.onerror = (error) => reject(error);
-      reader.readAsDataURL(file);
-    });
-  };
+  // Генеруємо тимчасові прев'ю для локальних файлів
+  useEffect(() => {
+    const urls = localFiles.map(file => URL.createObjectURL(file));
+    setLocalPreviews(urls);
+    
+    // Очищаємо пам'ять браузера при анмаунті
+    return () => urls.forEach(url => URL.revokeObjectURL(url));
+  }, [localFiles]);
 
-  const processFiles = async (files: File[]) => {
-    setUploading(true);
-    const validFiles = files.filter((file) => {
+  const validateFiles = (files: File[]): File[] => {
+    const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+    return files.filter(file => {
       if (!file.type.startsWith('image/')) {
-        alert(`Файл ${file.name} не є зображенням`);
+        alert(`Файл ${file.name} не є зображенням.`);
         return false;
       }
-      if (file.size > 2 * 1024 * 1024) {
-        alert(`Файл ${file.name} завеликий. Максимум 2МБ.`);
+      if (file.size > MAX_SIZE) {
+        alert(`Файл ${file.name} завеликий (макс. 10MB).`);
         return false;
       }
       return true;
     });
-
-    try {
-      const newImageDataUrls = await Promise.all(
-        validFiles.map((file) => readFileAsDataURL(file))
-      );
-      onImagesChange([...images, ...newImageDataUrls]);
-    } catch (error) {
-      console.error(error);
-      alert("Помилка при завантаженні.");
-    } finally {
-      setUploading(false);
-    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.currentTarget.files;
     if (files) {
-      processFiles(Array.from(files));
-      e.target.value = '';
+      const validFiles = validateFiles(Array.from(files));
+      
+      // Перевірка на загальну кількість (10 штук макс)
+      if (images.length + localFiles.length + validFiles.length > 10) {
+        alert("Можна завантажити максимум 10 зображень.");
+        e.target.value = '';
+        return;
+      }
+
+      onLocalFilesChange([...localFiles, ...validFiles]);
+      e.target.value = ''; // Скидаємо інпут
     }
   };
 
-  // 🔥 НОВА ЛОГІКА: Робимо фото головним, пересуваючи його на початок масиву
-  const handleSetPrimary = (index: number) => {
-    if (index === 0) return; // Вже головне
-    const newImages = [...images];
-    const [selectedImage] = newImages.splice(index, 1); // Вирізаємо
-    newImages.unshift(selectedImage); // Ставимо на початок
-    onImagesChange(newImages);
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    
+    if (e.dataTransfer.files) {
+      const validFiles = validateFiles(Array.from(e.dataTransfer.files));
+      if (images.length + localFiles.length + validFiles.length > 10) {
+        alert("Можна завантажити максимум 10 зображень.");
+        return;
+      }
+      onLocalFilesChange([...localFiles, ...validFiles]);
+    }
   };
 
-  const handleDelete = (index: number) => {
+  // Видалення існуючого зображення (URL)
+  const handleDeleteExisting = (index: number) => {
     const newImages = images.filter((_, i) => i !== index);
     onImagesChange(newImages);
   };
+
+  // Видалення локального файлу (ще не завантаженого)
+  const handleDeleteLocal = (index: number) => {
+    const newFiles = localFiles.filter((_, i) => i !== index);
+    onLocalFilesChange(newFiles);
+  };
+
+  // Зробити існуюче зображення головним
+  const handleSetPrimaryExisting = (index: number) => {
+    if (index === 0 && localFiles.length === 0) return;
+    const newImages = [...images];
+    const [selectedImage] = newImages.splice(index, 1);
+    newImages.unshift(selectedImage);
+    onImagesChange(newImages);
+  };
+
+  // Якщо роблять головним ЛОКАЛЬНИЙ файл (трохи складніше: ми просто переміщуємо його на початок масиву localFiles)
+  // Примітка: справжнє визначення головного відбудеться під час збереження
+  const handleSetPrimaryLocal = (index: number) => {
+    const newFiles = [...localFiles];
+    const [selectedFile] = newFiles.splice(index, 1);
+    newFiles.unshift(selectedFile);
+    onLocalFilesChange(newFiles);
+    // Якщо ми вибрали локальне як головне, ми повинні гарантувати, що серверні фото йдуть після нього
+    // (Це можна реалізувати на рівні збереження)
+  };
+
+  const getImageUrl = (url: string) => url.startsWith('http') ? url : `${BASE_URL}${url}`;
+
+  // Об'єднуємо для зручності рендеру
+  const totalItemsCount = images.length + localFiles.length;
 
   return (
     <div className="space-y-4">
@@ -83,63 +122,72 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files) processFiles(Array.from(e.dataTransfer.files)); }}
+          onDrop={handleDrop}
           className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
             dragOver ? 'border-teal-500 bg-teal-50' : 'border-gray-300 bg-gray-50 hover:border-gray-400'
-          } ${uploading ? 'opacity-50 cursor-wait' : ''}`}
+          }`}
+          onClick={() => document.getElementById('gallery-upload')?.click()}
         >
-          <label className="cursor-pointer block w-full h-full">
-            <div className="text-4xl mb-2">{uploading ? '⏳' : '🖼️'}</div>
-            <p className="font-bold text-gray-800">{uploading ? 'Обробка...' : 'Додати фото'}</p>
-            <input type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" disabled={uploading} />
-          </label>
+          <div className="flex flex-col items-center justify-center">
+            <div className="text-4xl mb-2">🖼️</div>
+            <p className="font-bold text-gray-800">Додати фото (до 10 шт.)</p>
+            <p className="text-sm text-gray-500 mt-1">Перетягніть або натисніть тут</p>
+            <input id="gallery-upload" type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
+          </div>
         </div>
       </div>
 
-      {images.length > 0 && (
+      {totalItemsCount > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          {images.map((image, index) => (
+          
+          {/* 1. РЕНДЕР ІСНУЮЧИХ ЗОБРАЖЕНЬ З СЕРВЕРА */}
+          {images.map((url, index) => (
             <div
-              key={index}
+              key={`existing-${index}`}
               className={`relative group rounded-xl overflow-hidden border-2 transition-all ${
-                index === 0 ? 'border-teal-500 shadow-md' : 'border-gray-200'
+                index === 0 && localFiles.length === 0 ? 'border-teal-500 shadow-md' : 'border-gray-200'
               }`}
             >
-              <img src={image} alt="" className="w-full h-32 object-cover" />
-
-              {/* Мітка "Головна" */}
-              {index === 0 && (
+              <img src={getImageUrl(url)} alt="" className="w-full h-32 object-cover" />
+              
+              {index === 0 && localFiles.length === 0 && (
                 <div className="absolute top-2 left-2 bg-teal-500 text-white text-[10px] font-black px-2 py-1 rounded shadow-sm uppercase z-10">
                   Головна
                 </div>
               )}
 
-              {/* 🔥 ПОКРАЩЕНИЙ OVERLAY */}
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                
-                {/* Кнопка видалення: зверху справа, маленька */}
-                <button
-                  type="button"
-                  onClick={() => handleDelete(index)}
-                  className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-lg transition-transform hover:scale-110"
-                  title="Видалити"
-                >
-                  ✕
-                </button>
-
-                {/* Кнопка "Зробити головним": по центру */}
-                {index !== 0 && (
-                  <button
-                    type="button"
-                    onClick={() => handleSetPrimary(index)}
-                    className="bg-white hover:bg-teal-50 text-teal-600 px-3 py-1.5 rounded-lg text-xs font-bold shadow-xl transition-transform hover:scale-105 flex items-center gap-1"
-                  >
+                <button type="button" onClick={() => handleDeleteExisting(index)} className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-lg">✕</button>
+                {(index !== 0 || localFiles.length > 0) && (
+                  <button type="button" onClick={() => handleSetPrimaryExisting(index)} className="bg-white hover:bg-teal-50 text-teal-600 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
                     <span>📌</span> Головна
                   </button>
                 )}
               </div>
             </div>
           ))}
+
+          {/* 2. РЕНДЕР НОВИХ ЛОКАЛЬНИХ ФАЙЛІВ */}
+          {localPreviews.map((previewUrl, index) => (
+            <div
+              key={`local-${index}`}
+              className={`relative group rounded-xl overflow-hidden border-2 transition-all border-amber-300 shadow-sm`}
+            >
+              <img src={previewUrl} alt="" className="w-full h-32 object-cover opacity-90" />
+              
+              <div className="absolute top-2 left-2 bg-amber-400 text-amber-900 text-[9px] font-black px-2 py-1 rounded shadow-sm uppercase z-10">
+                Нове
+              </div>
+
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <button type="button" onClick={() => handleDeleteLocal(index)} className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-lg">✕</button>
+                <button type="button" onClick={() => handleSetPrimaryLocal(index)} className="bg-white hover:bg-teal-50 text-teal-600 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                  <span>📌</span> Вгору
+                </button>
+              </div>
+            </div>
+          ))}
+
         </div>
       )}
     </div>

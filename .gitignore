@@ -11,6 +11,7 @@ Thumbs.db
 # --- [ БЕКЕНД: Monument.api ] ---
 [Bb]in/
 [Oo]bj/
+[Uu]ploads/
 .vs/
 *.user
 *.suo
