@@ -5,7 +5,7 @@ import { OrderTimeline } from './OrderTimeline';
 import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
 import { Badge } from '@/components/shared/Badge';
-import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table'; // 🔥 Імпорт нашої спільної таблиці
+import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
 import type { Order } from '@/types/models';
 
 const TABLE_COLUMNS = [
@@ -38,24 +38,45 @@ export const AdminOrders: React.FC = () => {
     return () => window.removeEventListener('ordersUpdated', handleSync);
   }, [isSaving]);
 
-  const getStatusInfo = (status: Order['status']): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
-    switch (status) {
+  const getStatusInfo = (status: any): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
+    const s = String(status).toLowerCase();
+    switch (s) {
+      case '0':
       case 'pending': return { variant: 'yellow', text: '⏳ Очікує' };
+      case '1':
+      case 'inprogress':
       case 'in_progress': return { variant: 'blue', text: '🔧 В роботі' };
+      case '2':
       case 'completed': return { variant: 'green', text: '✓ Завершено' };
+      case '3':
       case 'cancelled': return { variant: 'red', text: '✕ Скасовано' };
       default: return { variant: 'yellow', text: 'Невідомо' };
     }
   };
 
-  const getStatusColorClass = (status: Order['status']) => {
-    switch (status) {
+  const getStatusColorClass = (status: any) => {
+    const s = String(status).toLowerCase();
+    switch (s) {
+      case '0':
       case 'pending': return 'bg-yellow-50 text-yellow-800 border-yellow-200';
+      case '1':
+      case 'inprogress':
       case 'in_progress': return 'bg-blue-50 text-blue-800 border-blue-200';
+      case '2':
       case 'completed': return 'bg-green-50 text-green-800 border-green-200';
+      case '3':
       case 'cancelled': return 'bg-red-50 text-red-800 border-red-200';
       default: return 'bg-gray-50 text-gray-800 border-gray-200';
     }
+  };
+
+  const getNormalizedStatusForSelect = (status: any): string => {
+    const s = String(status).toLowerCase();
+    if (s === '0' || s === 'pending') return 'Pending';
+    if (s === '1' || s === 'inprogress' || s === 'in_progress') return 'InProgress';
+    if (s === '2' || s === 'completed') return 'Completed';
+    if (s === '3' || s === 'cancelled') return 'Cancelled';
+    return 'Pending'; 
   };
 
   const handleSaveOrder = () => {
@@ -63,12 +84,16 @@ export const AdminOrders: React.FC = () => {
     
     setIsSaving(true);
     updateOrder(editingOrder)
-      .catch(console.error)
+      .then(() => {
+        setEditingOrder(null);
+      })
+      .catch((err) => {
+        console.error(err);
+        alert("Помилка збереження. Перевірте дані.");
+      })
       .finally(() => {
         setTimeout(() => setIsSaving(false), 1000);
       });
-
-    setEditingOrder(null);
   };
 
   const handleDeleteOrder = (id: string) => {
@@ -85,73 +110,61 @@ export const AdminOrders: React.FC = () => {
   return (
     <div className="space-y-6">
       
-      {/* 1. КОМПАКТНА ПАНЕЛЬ KPI ТА КЕРУВАННЯ */}
-<div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
-  
-  {/* Ліва частина: Статистика */}
-  <div className="flex flex-wrap items-center gap-6">
-    
-    {/* Всього замовлень + Індикатори збереження */}
-    <div className="flex items-center gap-3 pr-6 border-r border-gray-200">
-      <span className="text-3xl">📦</span>
-      <div>
-        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Всі замовлення</p>
-        <div className="flex items-center gap-3">
-          <p className="text-xl font-black text-gray-900">{stats.total}</p>
-          
-          {/* Статуси збереження (тепер вони компактно поряд із числом) */}
-          <div className="flex items-center min-h-[20px]">
-            <span className={`text-[10px] font-bold transition-opacity duration-300 ${isSaving ? 'opacity-100 text-teal-600' : 'opacity-0 text-transparent'}`}>
-              ⏳ Збереження...
-            </span>
-            {showSyncStatus && !isSaving && (
-              <span className="text-[10px] font-bold text-amber-600 animate-pulse flex items-center gap-1">
-                ⚡ Синхронізація
-              </span>
-            )}
+      {/* КОМПАКТНА ПАНЕЛЬ KPI */}
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex items-center gap-3 pr-6 border-r border-gray-200">
+            <span className="text-3xl">📦</span>
+            <div>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Всі замовлення</p>
+              <div className="flex items-center gap-3">
+                <p className="text-xl font-black text-gray-900">{stats.total}</p>
+                <div className="flex items-center min-h-[20px]">
+                  <span className={`text-[10px] font-bold transition-opacity duration-300 ${isSaving ? 'opacity-100 text-teal-600' : 'opacity-0 text-transparent'}`}>
+                    ⏳ Збереження...
+                  </span>
+                  {showSyncStatus && !isSaving && (
+                    <span className="text-[10px] font-bold text-amber-600 animate-pulse flex items-center gap-1">
+                      ⚡ Синхронізація
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">✅</span>
+            <div>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Завершено</p>
+              <p className="text-xl font-black text-green-600">{stats.completed}</p>
+            </div>
           </div>
         </div>
+
+        {!editingOrder && (
+          <div className="flex gap-1 bg-gray-50 rounded-lg p-1 border border-gray-200 self-center">
+            <button
+              onClick={() => setViewMode('table')}
+              className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${
+                viewMode === 'table' ? 'bg-white text-indigo-600 shadow-sm border border-gray-200' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              📊 Таблиця
+            </button>
+            <button
+              onClick={() => setViewMode('timeline')}
+              className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${
+                viewMode === 'timeline' ? 'bg-white text-indigo-600 shadow-sm border border-gray-200' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              📅 Календар
+            </button>
+          </div>
+        )}
       </div>
-    </div>
 
-    {/* Завершено */}
-    <div className="flex items-center gap-3">
-      <span className="text-3xl">✅</span>
-      <div>
-        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Завершено</p>
-        <p className="text-xl font-black text-green-600">{stats.completed}</p>
-      </div>
-    </div>
-  </div>
-
-  {/* Права частина: Перемикач режимів (якщо не редагуємо) */}
-  {!editingOrder && (
-    <div className="flex gap-1 bg-gray-50 rounded-lg p-1 border border-gray-200 self-center">
-      <button
-        onClick={() => setViewMode('table')}
-        className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${
-          viewMode === 'table' 
-            ? 'bg-white text-indigo-600 shadow-sm border border-gray-200' 
-            : 'text-gray-500 hover:text-gray-700'
-        }`}
-      >
-        📊 Таблиця
-      </button>
-      <button
-        onClick={() => setViewMode('timeline')}
-        className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${
-          viewMode === 'timeline' 
-            ? 'bg-white text-indigo-600 shadow-sm border border-gray-200' 
-            : 'text-gray-500 hover:text-gray-700'
-        }`}
-      >
-        📅 Календар
-      </button>
-    </div>
-  )}
-</div>
-
-      {/* 2. ФОРМА РЕДАГУВАННЯ ЗАМОВЛЕННЯ */}
+      {/* ФОРМА РЕДАГУВАННЯ ЗАМОВЛЕННЯ */}
       {editingOrder && (
         <div className={`bg-gray-50 rounded-xl p-6 border-2 shadow-sm animate-fade-in transition-colors duration-500 ${isSaving ? 'border-green-400 bg-green-50' : 'border-indigo-200'}`}>
           <div className="flex justify-between items-center mb-6 border-b-2 border-indigo-100 pb-3">
@@ -190,14 +203,14 @@ export const AdminOrders: React.FC = () => {
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">Статус замовлення</label>
                   <select
-                    value={editingOrder.status}
+                    value={getNormalizedStatusForSelect(editingOrder.status)}
                     onChange={(e) => setEditingOrder({ ...editingOrder, status: e.target.value as Order['status'] })}
                     className={`w-full border-2 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold transition ${getStatusColorClass(editingOrder.status)}`}
                   >
-                    <option value="pending">⏳ Очікує</option>
-                    <option value="in_progress">🔧 В роботі</option>
-                    <option value="completed">✓ Завершено</option>
-                    <option value="cancelled">✕ Скасовано</option>
+                    <option value="Pending">⏳ Очікує</option>
+                    <option value="InProgress">🔧 В роботі</option>
+                    <option value="Completed">✓ Завершено</option>
+                    <option value="Cancelled">✕ Скасовано</option>
                   </select>
                 </div>
 
@@ -206,7 +219,10 @@ export const AdminOrders: React.FC = () => {
                   <input
                     type="date"
                     value={editingOrder.completionDate ? editingOrder.completionDate.split('T')[0] : ''}
-                    onChange={(e) => setEditingOrder({ ...editingOrder, completionDate: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
+                    onChange={(e) => setEditingOrder({ 
+                      ...editingOrder, 
+                      completionDate: e.target.value ? new Date(e.target.value).toISOString() : null as any 
+                    })}
                     className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 font-medium text-gray-800"
                   />
                 </div>
@@ -226,7 +242,7 @@ export const AdminOrders: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t-2 border-indigo-100">
             <Button variant="primary" className="w-full sm:w-auto" onClick={handleSaveOrder} disabled={isSaving}>
-              ✓ Зберегти
+              {isSaving ? '⏳ Обробка...' : '✓ Зберегти'}
             </Button>
             <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditingOrder(null)}>
               Скасувати
@@ -235,11 +251,10 @@ export const AdminOrders: React.FC = () => {
         </div>
       )}
 
-      {/* 3. ТАБЛИЦЯ АБО ТАЙМЛАЙН */}
+      {/* ТАБЛИЦЯ АБО ТАЙМЛАЙН */}
       {!editingOrder && (
         <>
           {viewMode === 'table' ? (
-            // 🔥 Використовуємо наш новий shared Table компонент
             <TableWrapper>
               <TableHeader>
                 {TABLE_COLUMNS.map((col) => (
@@ -257,6 +272,7 @@ export const AdminOrders: React.FC = () => {
                     : null;
 
                   const statusInfo = getStatusInfo(order.status);
+                  const normalizedStatus = getNormalizedStatusForSelect(order.status);
 
                   return (
                     <TableRow key={order.id}>
@@ -280,8 +296,17 @@ export const AdminOrders: React.FC = () => {
                         {order.totalPrice.toLocaleString('uk-UA')}
                       </TableCell>
                       
+                      {/* 🔥 ОНОВЛЕНО: Відображення дедлайну враховує статус замовлення */}
                       <TableCell className="whitespace-nowrap">
-                        {daysUntil !== null ? (
+                        {normalizedStatus === 'Completed' ? (
+                          <Badge variant="gray" className="normal-case px-2.5 py-1.5 text-[11px] bg-gray-100 text-gray-500">
+                            🏁 Готово
+                          </Badge>
+                        ) : normalizedStatus === 'Cancelled' ? (
+                          <Badge variant="gray" className="normal-case px-2.5 py-1.5 text-[11px] bg-gray-100 text-gray-500">
+                            ➖ Неактуально
+                          </Badge>
+                        ) : daysUntil !== null ? (
                           <Badge variant={daysUntil < 0 ? 'red' : daysUntil <= 3 ? 'orange' : 'green'} className="normal-case px-2.5 py-1.5 text-[11px]">
                             {daysUntil < 0 ? `⚠️ ПРОСТРОЧЕНО` : `⏳ Залишилось ${daysUntil} дн.`}
                           </Badge>
@@ -315,11 +340,8 @@ export const AdminOrders: React.FC = () => {
               <OrderTimeline 
                 orders={orders} 
                 onOrderClick={(order) => {
-                  // Встановлюємо замовлення для редагування
                   setEditingOrder(order);
-                  // Перемикаємо вигляд на "Таблицю", як ти і просив
                   setViewMode('table'); 
-                  // Плавно скролимо екран вгору до форми
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }} 
               />

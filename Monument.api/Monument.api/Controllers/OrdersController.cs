@@ -72,6 +72,9 @@ namespace Monument.api.Controllers
 
             order.Date = DateTime.UtcNow;
 
+            // Явно встановлюємо початковий статус
+            order.Status = OrderStatus.Pending;
+
             // Перевірка існування продукту
             var product = await _mongoDb.Products
                 .Find(p => p.Id == order.ProductId)
