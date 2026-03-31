@@ -7,27 +7,14 @@ import { Badge } from '@/components/shared/Badge';
 import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
 import type { Product } from '@/types/models';
 
-import { ImageManager } from './ImageManager';
-import { imagesAPI } from '@/services/api/images.api'; // 🔥 Обов'язково імпортуємо API для фото
-
-// ============================================================================
-// 🛠 МІНІ-КОМПОНЕНТИ ДЛЯ ЧИСТОТИ КОДУ
-// ============================================================================
-
-const FormGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div>
-    <label className="block text-sm font-bold text-gray-700 mb-1">{label}</label>
-    {children}
-  </div>
-);
-
-const inputStyle = "border border-gray-300 rounded-lg px-3 py-2 w-full focus:outline-none focus:border-teal-500 transition bg-white";
+import { ImageManager } from './ImageManager'; 
+import { imagesAPI } from '@/services/api/images.api'; 
+import { apiClient } from '@/services/api/api.client';
+import { Input } from '@/components/shared/Input';
 
 const EMPTY_PRODUCT: Omit<Product, 'id'> = {
   name: '', categoryId: '', materialIds: [], price: 0, description: '', fullDescription: '', images: [],
 };
-
-const BASE_URL = "https://localhost:5001";
 
 export const AdminProducts: React.FC = () => {
   const { 
@@ -39,7 +26,6 @@ export const AdminProducts: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Omit<Product, 'id'>>(EMPTY_PRODUCT);
   
-  // 🔥 НОВИЙ СТАН: зберігаємо файли локально до моменту збереження всього товару
   const [localFiles, setLocalFiles] = useState<File[]>([]);
   
   const [isSaving, setIsSaving] = useState(false);
@@ -58,7 +44,6 @@ export const AdminProducts: React.FC = () => {
     return () => window.removeEventListener('productsUpdated', handleSync);
   }, [isSaving]);
 
-  // 🔥 ОНОВЛЕНИЙ handleSave: Завантажує фото ТІЛЬКИ при натисканні "Зберегти"
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.categoryId) {
       alert("Введіть назву та оберіть категорію!");
@@ -66,15 +51,13 @@ export const AdminProducts: React.FC = () => {
     }
 
     setIsSaving(true);
-    let finalImages = [...formData.images]; // Починаємо зі старих URL (які не були видалені)
+    let finalImages = [...formData.images]; 
 
     try {
-      // 1. Якщо є нові файли, відправляємо їх на сервер
       if (localFiles.length > 0) {
         const uploadResult = await imagesAPI.uploadMultiple(localFiles, 'products');
         
         if (uploadResult.images.length > 0) {
-          // Додаємо нові URL-посилання до існуючого масиву картинок
           const newUrls = uploadResult.images.map(img => img.url);
           finalImages = [...finalImages, ...newUrls];
         }
@@ -84,21 +67,18 @@ export const AdminProducts: React.FC = () => {
         }
       }
 
-      // 2. Формуємо фінальний об'єкт товару з оновленим масивом URL
       const payload = { ...formData, images: finalImages };
       
-      // 3. Відправляємо на бекенд (MongoDB)
       if (editingId) {
         await updateProduct(editingId, payload);
       } else {
         await createProduct(payload);
       }
       
-      // Очищаємо всі стани
       setEditingId(null);
       setShowForm(false); 
       setFormData(EMPTY_PRODUCT);
-      setLocalFiles([]); // 🔥 Не забуваємо очистити локальні файли
+      setLocalFiles([]); 
     } catch (err) {
       console.error("Помилка збереження:", err);
       alert("Помилка при збереженні товару.");
@@ -118,7 +98,7 @@ export const AdminProducts: React.FC = () => {
       images: product.images || [],
     });
     setEditingId(product.id);
-    setLocalFiles([]); // 🔥 Скидаємо локальні файли при відкритті існуючого товару
+    setLocalFiles([]); 
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -143,10 +123,15 @@ export const AdminProducts: React.FC = () => {
     }
   };
 
+  // 🔥 Отримуємо URL прямо з налаштувань Axios (відрізаємо кінцівку /api)
   const getImageUrl = (url: string) => {
     if (!url) return '';
-    if (url.startsWith('http')) return url;
-    return `${BASE_URL}${url}`;
+    if (url.startsWith('http') || url.startsWith('data:')) return url;
+    
+    const baseUrl = (apiClient.defaults.baseURL || '').replace(/\/api\/?$/, '');
+    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+    
+    return `${baseUrl}${cleanUrl}`;
   };
 
   if (isLoading && products.length === 0) return <Spinner text="Оновлення каталогу товарів..." />;
@@ -174,7 +159,7 @@ export const AdminProducts: React.FC = () => {
             setShowForm(!showForm); 
             setEditingId(null); 
             setFormData(EMPTY_PRODUCT); 
-            setLocalFiles([]); // Очищення при закритті форми
+            setLocalFiles([]); 
             setIsSaving(false); 
           }}
         >
@@ -191,30 +176,47 @@ export const AdminProducts: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
             <div className="space-y-5">
               
-              <FormGroup label="Назва *">
-                <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className={inputStyle} placeholder="Назва пам'ятника..." />
-              </FormGroup>
+              <Input 
+                label="Назва *"
+                type="text"
+                value={formData.name} 
+                onChange={e => setFormData({...formData, name: e.target.value})} 
+                placeholder="Назва пам'ятника..." 
+              />
               
               <div className="flex gap-4">
                 <div className="w-1/2">
-                  <FormGroup label="Категорія *">
-                    <select value={formData.categoryId} onChange={e => setFormData({...formData, categoryId: e.target.value})} className={inputStyle}>
-                      <option value="" disabled>Оберіть...</option>
-                      <option value="uncategorized">❓ Не обрано (Системна)</option>
-                      {displayCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-                    </select>
-                  </FormGroup>
+                  <Input 
+                    as="select"
+                    label="Категорія *"
+                    value={formData.categoryId} 
+                    onChange={e => setFormData({...formData, categoryId: e.target.value})} 
+                  >
+                    <option value="" disabled>Оберіть...</option>
+                    <option value="uncategorized">❓ Не обрано (Системна)</option>
+                    {displayCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                  </Input>
                 </div>
                 <div className="w-1/2">
-                  <FormGroup label="Ціна (₴)">
-                    <input type="number" min="0" value={formData.price || ''} onChange={e => setFormData({...formData, price: Number(e.target.value)})} className={`${inputStyle} font-bold text-teal-700`} />
-                  </FormGroup>
+                  <Input 
+                    type="number"
+                    label="Ціна (₴)"
+                    min="0" 
+                    value={formData.price || ''} 
+                    onChange={e => setFormData({...formData, price: Number(e.target.value)})} 
+                    className="font-bold text-teal-700" 
+                  />
                 </div>
               </div>
 
-              <FormGroup label="Короткий опис">
-                <textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className={`${inputStyle} h-24 resize-none`} placeholder="Короткий технічний опис..." />
-              </FormGroup>
+              <Input 
+                as="textarea"
+                label="Короткий опис"
+                value={formData.description} 
+                onChange={e => setFormData({...formData, description: e.target.value})} 
+                className="h-52 resize-y" 
+                placeholder="Короткий технічний опис..." 
+              />
 
               <div className="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm">
                 <label className="block text-sm font-bold text-gray-900 mb-3">🪨 Склад матеріалів</label>
@@ -230,7 +232,6 @@ export const AdminProducts: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-               {/* 🔥 Оновлений ImageManager: передаємо обидва масиви */}
                <ImageManager 
                  images={formData.images} 
                  localFiles={localFiles}

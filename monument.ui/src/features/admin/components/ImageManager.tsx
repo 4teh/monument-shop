@@ -1,5 +1,6 @@
 // src/components/admin/ImageManager.tsx
 import React, { useState, useEffect } from 'react';
+import { imagesAPI } from '@/services/api/images.api'; // 🔥 Додали імпорт API
 
 // Константа для відображення існуючих зображень з сервера
 const BASE_URL = "https://localhost:5001";
@@ -75,10 +76,24 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     }
   };
 
-  // Видалення існуючого зображення (URL)
-  const handleDeleteExisting = (index: number) => {
+  // 🔥 ОНОВЛЕНО: Видалення існуючого зображення на бекенді
+  const handleDeleteExisting = async (index: number) => {
+    if (!window.confirm("Видалити це зображення назавжди з сервера?")) return;
+
+    const urlToDelete = images[index];
+
+    // Оптимістично оновлюємо UI (одразу прибираємо картинку з екрану)
     const newImages = images.filter((_, i) => i !== index);
     onImagesChange(newImages);
+
+    try {
+      // Відправляємо запит на бекенд для фізичного видалення
+      await imagesAPI.delete(urlToDelete);
+    } catch (error) {
+      console.error("Помилка при видаленні зображення з сервера:", error);
+      // Примітка: навіть якщо запит впаде, ми вже видалили його з масиву `formData.images`
+      // Тому після збереження товару це зображення більше не буде прив'язане до нього.
+    }
   };
 
   // Видалення локального файлу (ще не завантаженого)
@@ -96,15 +111,11 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     onImagesChange(newImages);
   };
 
-  // Якщо роблять головним ЛОКАЛЬНИЙ файл (трохи складніше: ми просто переміщуємо його на початок масиву localFiles)
-  // Примітка: справжнє визначення головного відбудеться під час збереження
   const handleSetPrimaryLocal = (index: number) => {
     const newFiles = [...localFiles];
     const [selectedFile] = newFiles.splice(index, 1);
     newFiles.unshift(selectedFile);
     onLocalFilesChange(newFiles);
-    // Якщо ми вибрали локальне як головне, ми повинні гарантувати, що серверні фото йдуть після нього
-    // (Це можна реалізувати на рівні збереження)
   };
 
   const getImageUrl = (url: string) => url.startsWith('http') ? url : `${BASE_URL}${url}`;
@@ -157,7 +168,9 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
               )}
 
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                {/* 🔥 Оновлена кнопка видалення */}
                 <button type="button" onClick={() => handleDeleteExisting(index)} className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-lg">✕</button>
+                
                 {(index !== 0 || localFiles.length > 0) && (
                   <button type="button" onClick={() => handleSetPrimaryExisting(index)} className="bg-white hover:bg-teal-50 text-teal-600 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
                     <span>📌</span> Головна
