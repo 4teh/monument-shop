@@ -9,7 +9,6 @@ import { Spinner } from '@/components/shared/Spinner';
 import type { Product, Category } from '@/types/models';
 
 import { getProductsAsync, getProductsCached } from '@/services/api/products.api';
-// 🔥 ДОДАНО: імпорт getCategoriesCached для миттєвого завантаження
 import { getCategoriesAsync, getCategoriesCached } from '@/services/api/categories.api'; 
 
 export const Home: React.FC = () => {
@@ -19,14 +18,11 @@ export const Home: React.FC = () => {
   const showHero = location.state?.showHero !== false;
 
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
-  // 🔥 ЗМІНЕНО: Категорії тепер теж беруться з кешу, щоб уникнути затримок
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []); 
   
-  // 🔥 ЗМІНЕНО: Спіннер показується тільки якщо немає хоча б одного з кешів
   const [isLoading, setIsLoading] = useState<boolean>(!getProductsCached() || !getCategoriesCached());
 
   useEffect(() => {
-    // 🔥 ДОДАНО: параметр quiet для "тихого" оновлення в фоні
     const fetchCatalog = async (quiet = false) => {
       if (!quiet && (!getProductsCached() || !getCategoriesCached())) {
         setIsLoading(true);
@@ -48,7 +44,6 @@ export const Home: React.FC = () => {
 
     fetchCatalog(false);
 
-    // 🔥 ЗМІНЕНО: Тепер ми слухаємо події і від товарів, і від категорій!
     const handleSync = () => fetchCatalog(true);
     
     window.addEventListener('productsUpdated', handleSync);
@@ -78,35 +73,19 @@ export const Home: React.FC = () => {
 
   return (
     <>
-      {showHero && (
-        <PageHero 
-          title={<>Граніт<span className="text-slate-300">-</span>Майстер</>}
-          description="Створення пам'ятників з повагою та турботою"
-          subtitle="Каталог високоякісних виробів з граніту та мармуру"
-          className="min-h-[50vh] sm:h-[50vh] lg:h-[60vh]"
-          showDecorations={true}
-        >
-          <a
-            href="#catalog"
-            className="inline-block bg-teal-500 hover:bg-teal-600 active:bg-teal-700 text-white font-semibold py-2 sm:py-3 px-5 sm:px-8 text-sm sm:text-base rounded-lg shadow-lg transition transform hover:scale-105 active:scale-95"
-          >
-            ↓ Переглянути каталог
-          </a>
-        </PageHero>
-      )}
+      <PageHero 
+        description="Виготовлення високоякісних пам'ятників з натурального граніту та мармуру."
+      />
 
-      <section id="catalog" className={`mx-auto max-w-container w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[50vh] ${!showHero ? 'pt-8 sm:pt-12' : ''}`}>
-        
-        {showHero && (
-          <div className="mb-6 sm:mb-8 text-center sm:text-left">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 text-gray-900">
-              Наш каталог
-            </h2>
-            <p className="text-sm sm:text-base text-gray-600">
-              Оберіть пам'ятник, який запам'ятається навіки
-            </p>
-          </div>
-        )}
+      <section id="catalog" className={`mx-auto max-w-container w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 min-h-[50vh]`}>
+        <div className="mb-8 sm:mb-12 text-center">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold mb-4 text-gray-900 tracking-tight">
+            Каталог <span className="text-[#B08A3C]">пам'ятників</span>
+          </h1>
+          <p className="text-sm sm:text-base text-gray-500 font-sans max-w-2xl mx-auto">
+            Оберіть гідний монумент, який збереже світлу пам'ять на віки
+          </p>
+        </div>
 
         {isLoading ? (
           <div className="py-12 flex justify-center">

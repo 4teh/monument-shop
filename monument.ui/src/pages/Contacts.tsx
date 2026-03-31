@@ -45,7 +45,6 @@ export const Contacts: React.FC = () => {
     <div className="flex flex-col min-h-screen bg-white">
       <main className="flex-grow">
         <PageHero 
-          title="Контакти" 
           description="Зв'яжіться з нами - ми готові допомогти"
         />
 
