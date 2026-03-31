@@ -162,7 +162,7 @@ export const AdminMaterials: React.FC = () => {
                   onChangeFile={(file) => setSelectedFile(file)}
                   onClearUrl={() => setFormData({ ...formData, imageUrl: '' })}
                   label="Вибрати текстуру"
-                  height="h-40"
+                  height="w-full aspect-square"
                 />
               </FormGroup>
             </div>
