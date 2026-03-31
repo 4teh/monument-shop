@@ -146,13 +146,6 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
             <Button type="button" variant="danger" size="sm" onClick={handleDelete} className="shadow-lg">
               ✕ Видалити
             </Button>
-            <button 
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-white text-xs font-medium hover:underline"
-            >
-              Замінити
-            </button>
           </div>
         </div>
       ) : (
