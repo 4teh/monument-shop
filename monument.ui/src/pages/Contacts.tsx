@@ -57,7 +57,7 @@ export const Contacts: React.FC = () => {
         ) : (
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
             <form onSubmit={handleSubmit} className="space-y-6">
-              <Input label="Ваше ім'я" name="name" required value={formData.name} onChange={handleChange} placeholder="Петро Іванов" />
+              <Input label="Ваше ім'я" name="name" required value={formData.name} onChange={handleChange} placeholder="Як ми можемо до вас звертатися?" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <Input label="Email" name="email" type="email" required value={formData.email} onChange={handleChange} placeholder="example@mail.com" />
                 <Input label="Телефон" name="phone" type="tel" required value={formData.phone} onChange={handleChange} placeholder="+38 (0__) ___ __ __" />

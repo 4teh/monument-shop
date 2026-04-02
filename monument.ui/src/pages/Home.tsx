@@ -1,6 +1,6 @@
 // src/pages/Home.tsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { PageHero } from '../components/shared/PageHero'; // 🔥 Повернули імпорт PageHero
+import { PageHero } from '../components/shared/PageHero'; 
 import { ProductGrid } from '../features/catalog/components/ProductGrid';
 import { Spinner } from '@/components/shared/Spinner';
 import type { Product, Category } from '@/types/models';
@@ -15,8 +15,23 @@ const SearchIcon = () => (
 );
 
 export const Home: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>(''); 
+  // 🔥 1. Читаємо збережені значення при завантаженні сторінки (або ставимо дефолтні)
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    () => sessionStorage.getItem('catalogCategory') || 'all'
+  );
+  const [searchQuery, setSearchQuery] = useState<string>(
+    () => sessionStorage.getItem('catalogSearch') || ''
+  ); 
+  
+  // 🔥 2. Автоматично зберігаємо категорію в пам'ять при кожній її зміні
+  useEffect(() => {
+    sessionStorage.setItem('catalogCategory', selectedCategory);
+  }, [selectedCategory]);
+
+  // 🔥 3. Автоматично зберігаємо текст пошуку при кожному вводі
+  useEffect(() => {
+    sessionStorage.setItem('catalogSearch', searchQuery);
+  }, [searchQuery]);
   
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []); 
@@ -78,7 +93,7 @@ export const Home: React.FC = () => {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFB]">
-      {/* 🔥 Повернули PageHero */}
+      
       <PageHero 
         description="Оберіть гідний монумент з натурального граніту та мармуру." 
       />
@@ -93,7 +108,6 @@ export const Home: React.FC = () => {
           ) : (
             <div className="animate-fade-in">
               
-              {/* Блок управління: Спочатку Категорії, потім Пошук */}
               <div className="mb-10 flex flex-col items-center gap-6">
                 
                 {/* 1. Фільтр категорій */}
