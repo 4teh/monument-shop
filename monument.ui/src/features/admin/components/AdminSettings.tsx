@@ -1,6 +1,11 @@
 // src/features/admin/components/AdminSettings.tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { getSettingsAsync, saveSettingsAsync } from '@/services/api/settings.api';
+import { 
+  getSettingsAsync, 
+  updateContactSettingsAsync, 
+  updateAboutSettingsAsync, 
+  updateDeliverySettingsAsync 
+} from '@/services/api/settings.api';
 import { Spinner } from '@/components/shared/Spinner';
 import type { SiteSettings } from '@/types/models';
 
@@ -20,11 +25,39 @@ export const AdminSettings: React.FC = () => {
     });
   }, []);
 
+  // 🔥 Оновлена функція збереження: використовує PATCH-запити для кожної секції
   const saveChanges = async (currentSettings: SiteSettings) => {
     setIsSaving(true);
-    await saveSettingsAsync(currentSettings);
-    lastSavedSettings.current = JSON.stringify(currentSettings);
-    setTimeout(() => setIsSaving(false), 800); 
+    
+    try {
+      if (activeSection === 'contacts') {
+        await updateContactSettingsAsync({
+          phone: currentSettings.phone,
+          email: currentSettings.email,
+          address: currentSettings.address,
+          workingHoursWeekdays: currentSettings.workingHoursWeekdays,
+          workingHoursWeekend: currentSettings.workingHoursWeekend,
+        });
+      } else if (activeSection === 'about') {
+        await updateAboutSettingsAsync({
+          aboutHistory: currentSettings.aboutHistory,
+          aboutValues: currentSettings.aboutValues,
+          aboutStats: currentSettings.aboutStats,
+        });
+      } else if (activeSection === 'delivery') {
+        await updateDeliverySettingsAsync({
+          deliveryMethods: currentSettings.deliveryMethods,
+          deliveryRates: currentSettings.deliveryRates,
+          deliveryNote: currentSettings.deliveryNote,
+        });
+      }
+      
+      lastSavedSettings.current = JSON.stringify(currentSettings);
+    } catch (error) {
+      console.error("Помилка під час збереження налаштувань:", error);
+    } finally {
+      setTimeout(() => setIsSaving(false), 800); 
+    }
   };
 
   const handleBlur = () => {
@@ -119,7 +152,6 @@ export const AdminSettings: React.FC = () => {
 
       <div className="bg-white rounded-xl p-6 border-2 border-gray-100 shadow-sm">
         
-        {/* ... СЕКЦІЇ 'contacts' ТА 'about' ЗАЛИШАЮТЬСЯ БЕЗ ЗМІН ... */}
         {activeSection === 'contacts' && (
            <div className="space-y-6 animate-fade-in">
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -191,10 +223,8 @@ export const AdminSettings: React.FC = () => {
           </div>
         )}
 
-        {/* СЕКЦІЯ: ДОСТАВКА */}
         {activeSection === 'delivery' && (
           <div className="space-y-8 animate-fade-in">
-            {/* Способи доставки */}
             <div>
               <div className="flex justify-between items-center border-b pb-2 mb-4">
                 <h3 className="text-lg font-bold text-gray-900">🚚 Способи доставки та послуги</h3>
@@ -215,7 +245,6 @@ export const AdminSettings: React.FC = () => {
               </div>
             </div>
 
-            {/* Тарифи */}
             <div>
               <div className="flex justify-between items-center border-b pb-2 mb-4">
                 <h3 className="text-lg font-bold text-gray-900">💰 Вартість доставки</h3>
@@ -233,7 +262,6 @@ export const AdminSettings: React.FC = () => {
               </div>
             </div>
 
-            {/* Важлива примітка */}
             <div>
               <h3 className="text-lg font-bold text-gray-900 border-b pb-2 mb-4">💡 Важлива примітка</h3>
               <textarea 
