@@ -1,4 +1,4 @@
-// src/components/common/ScrollToTop.tsx
+// src/layouts/ScrollToTop.tsx
 import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 

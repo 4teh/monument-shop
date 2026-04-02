@@ -1,4 +1,4 @@
-// src/components/common/Header.tsx
+// src/layouts/Header.tsx
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSettings } from '@/context/SettingsContext';

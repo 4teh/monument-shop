@@ -9,6 +9,7 @@ import { ProductDetail } from './pages/ProductDetail';
 import { Admin } from './pages/Admin';
 import { ScrollToTop } from './layouts/ScrollToTop';
 import { Login } from './pages/Login';
+import { MapSharedLayout } from './layouts/MapSharedLayout';
 
 // 🔥 Імпортуємо сервіс синхронізації
 import { signalRService } from './services/api/signalr.service';
@@ -35,9 +36,11 @@ function App() {
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
-          <Route path="/delivery" element={<Delivery />} />
-          <Route path="/contacts" element={<Contacts />} />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route element={<MapSharedLayout />}>
+            <Route path="/delivery" element={<Delivery />} />
+            <Route path="/contacts" element={<Contacts />} />
+          </Route>
         </Route>
         
         {/* Адмін маршрут без хедера та футера */}
