@@ -1,6 +1,5 @@
 // src/pages/Home.tsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
 import { PageHero } from '../components/shared/PageHero';
 import { SearchAndFilter } from '../features/catalog/SearchAndFilter';
 import { ProductGrid } from '../features/catalog/components/ProductGrid';
@@ -14,9 +13,6 @@ import { getCategoriesAsync, getCategoriesCached } from '@/services/api/categori
 export const Home: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   
-  const location = useLocation();
-  const showHero = location.state?.showHero !== false;
-
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []); 
   

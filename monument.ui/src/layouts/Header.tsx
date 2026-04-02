@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSettings } from '@/context/SettingsContext';
+import { Button } from '@/components/shared/Button';
 
 // ============================================================================
 // ТОНКІ ЛІНІЙНІ ІКОНКИ (18-22px, strokeWidth=1.5)
@@ -120,9 +121,9 @@ export const Header: React.FC = () => {
               </a>
             </div>
             
-            <button className="bg-gradient-to-b from-[#C29A4B] to-[#B08A3C] text-[#111418] px-6 py-2.5 rounded-[14px] font-sans font-bold text-[13px] tracking-wide shadow-[0_4px_14px_rgba(176,138,60,0.15)] hover:shadow-[0_6px_20px_rgba(176,138,60,0.3)] hover:-translate-y-[1px] active:translate-y-0 transition-all duration-300">
+            <Button variant="premium">
               Замовити дзвінок
-            </button>
+            </Button>
             
             <Link to="/admin" className="ml-2 text-[#A8B0B8] hover:text-[#B08A3C] transition-colors opacity-50 hover:opacity-100" title="Панель управління">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>

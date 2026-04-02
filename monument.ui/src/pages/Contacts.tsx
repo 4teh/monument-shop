@@ -2,180 +2,213 @@
 import React, { useState } from 'react';
 import { PageHero } from '../components/shared/PageHero';
 import { Spinner } from '@/components/shared/Spinner';
+import { Button } from '@/components/shared/Button';
+import { Input } from '@/components/shared/Input';
 import { useSettings } from '@/context/SettingsContext';
 import { sendMessageAsync } from '@/services/api/messages.api';
+
+// Тонкі лінійні іконки в стилі шапки
+const PhoneIcon = () => <svg className="w-5 h-5 text-[#B08A3C]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-2.896-1.596-5.48-4.18-7.076-7.076l1.293-.97c.362-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" /></svg>;
+const EmailIcon = () => <svg className="w-5 h-5 text-[#B08A3C]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>;
+const ClockIcon = () => <svg className="w-5 h-5 text-[#B08A3C]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+const MapPinIcon = () => <svg className="w-5 h-5 text-[#B08A3C]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>;
 
 export const Contacts: React.FC = () => {
   const settings = useSettings();
 
-  // Стан для форми
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  // Обробник змін у полях
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  // Обробник відправки форми
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault(); 
-  setIsSubmitting(true);
+    e.preventDefault(); 
+    setIsSubmitting(true);
 
-  try {
-    // 🔥 Викликаємо реальний API!
-    await sendMessageAsync(formData);
-    
-    setSubmitSuccess(true);
-    setFormData({ name: '', email: '', phone: '', message: '' }); 
-    
-    setTimeout(() => setSubmitSuccess(false), 5000);
-  } catch (error: any) {
-    // Обробка помилки з бекенда (наприклад, якщо не заповнено Email/Phone)
-    const errorMsg = error.response?.data?.message || "Виникла помилка при відправці. Спробуйте пізніше.";
-    alert(errorMsg);
-  } finally {
-    setIsSubmitting(false);
-  }
+    try {
+      await sendMessageAsync(formData);
+      setSubmitSuccess(true);
+      setFormData({ name: '', email: '', phone: '', message: '' }); 
+      setTimeout(() => setSubmitSuccess(false), 5000);
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.message || "Виникла помилка при відправці. Спробуйте пізніше.";
+      alert(errorMsg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex flex-col min-h-screen bg-[#FDFDFB]">
       <main className="flex-grow">
         <PageHero 
-          description="Зв'яжіться з нами - ми готові допомогти"
+          description="Зв'яжіться з нами — ми готові відповісти на ваші запитання та надати професійну консультацію."
         />
 
-        <section className="mx-auto max-w-container w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <section className="mx-auto max-w-[1400px] w-full px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
           
           {!settings ? (
             <div className="py-20 flex justify-center">
               <Spinner text="Завантаження контактних даних..." />
             </div>
           ) : (
-            <div className="animate-fade-in">
-              {/* Контактна інформація */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-                <div className="text-center">
-                  <div className="text-5xl mb-4">☎️</div>
-                  <h3 className="text-xl font-semibold mb-2 text-gray-900">Телефон</h3>
-                  <a href={`tel:${settings.phone.replace(/[^0-9+]/g, '')}`} className="text-teal-600 hover:text-teal-700 font-semibold text-lg transition">
-                    {settings.phone}
-                  </a>
-                  <p className="text-gray-600 text-sm mt-2">{settings.workingHoursWeekdays}</p>
-                  <p className="text-gray-600 text-sm">{settings.workingHoursWeekend}</p>
-                </div>
+            <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              
+              {/* =======================================================
+                  1. ЛІВА ЧАСТИНА: КАРТА (lg:col-span-4)
+                  🔥 Чиста карта з працюючою міткою по адресі з налаштувань
+                  ======================================================= */}
+              <div className="lg:col-span-4 h-[400px] lg:h-[600px] lg:sticky lg:top-[100px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 relative group bg-slate-100">
+                
+                {/* Тут ми динамічно підставляємо settings.address у запит до Google Maps.
+                  encodeURIComponent потрібен, щоб пробіли та українські літери правильно передалися в URL.
+                */}
+                <iframe 
+                  title="Карта майстерні"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(settings.address)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                  className="absolute inset-0 w-full h-full filter contrast-100 opacity-95 transition-opacity duration-500 group-hover:opacity-100"
+                  style={{ border: 0 }} 
+                  allowFullScreen 
+                  loading="lazy" 
+                  referrerPolicy="no-referrer-when-downgrade"
+                ></iframe>
 
-                <div className="text-center">
-                  <div className="text-5xl mb-4">📧</div>
-                  <h3 className="text-xl font-semibold mb-2 text-gray-900">Email</h3>
-                  <a href={`mailto:${settings.email}`} className="text-teal-600 hover:text-teal-700 font-semibold text-lg transition">
-                    {settings.email}
-                  </a>
-                  <p className="text-gray-600 text-sm mt-2">Відповідаємо протягом 2 годин</p>
-                  <p className="text-gray-600 text-sm">у робочі дні</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="text-5xl mb-4">📍</div>
-                  <h3 className="text-xl font-semibold mb-2 text-gray-900">Адреса</h3>
-                  <p className="text-gray-700 font-semibold max-w-[200px] mx-auto">{settings.address}</p>
-                </div>
               </div>
 
-              {/* Форма зв'язку */}
-              <div className="max-w-2xl mx-auto bg-gray-50 rounded-2xl p-8 sm:p-12 mb-16 shadow-sm border border-gray-100">
-                <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-gray-900 text-center">
-                  Відправте нам повідомлення
-                </h2>
+              {/* СЕРЕДНЯ ЧАСТИНА: ФОРМА (lg:col-span-5) */}
+              <div className="lg:col-span-5 lg:h-[600px] bg-white rounded-2xl p-8 lg:p-10 shadow-lg border border-slate-100">
+                <div className="mb-8">
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mb-2">
+                    Відправте повідомлення
+                  </h2>
+                  <div className="h-1 w-12 bg-[#B08A3C]"></div>
+                </div>
                 
                 {submitSuccess ? (
-                  <div className="bg-green-50 text-green-800 p-6 rounded-xl text-center border border-green-200 animate-fade-in">
-                    <span className="text-4xl block mb-2">✅</span>
-                    <p className="font-bold text-lg">Дякуємо за звернення!</p>
-                    <p className="text-sm mt-1">Ми зв'яжемося з вами найближчим часом.</p>
+                  <div className="bg-green-50 text-green-800 p-8 rounded-xl text-center border border-green-200 animate-fade-in">
+                    <span className="text-4xl block mb-4">✨</span>
+                    <p className="font-serif text-xl font-bold">Дякуємо!</p>
+                    <p className="text-sm mt-2">Ваше повідомлення отримано. Ми зв'яжемся з вами найближчим часом.</p>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-5">
-                    <div>
-                      <label htmlFor="name" className="block text-sm font-semibold text-gray-900 mb-2">Ваше ім'я</label>
-                      <input
-                        id="name"
-                        name="name"
-                        type="text"
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    <Input 
+                      label="Ваше ім'я"
+                      name="name"
+                      required
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Петро Іванов"
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <Input 
+                        label="Email"
+                        name="email"
+                        type="email"
                         required
-                        value={formData.name}
+                        value={formData.email}
                         onChange={handleChange}
-                        placeholder="Іван Петренко"
-                        className="w-full border-2 border-gray-200 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        placeholder="example@mail.com"
+                      />
+                      <Input 
+                        label="Телефон"
+                        name="phone"
+                        type="tel"
+                        required
+                        value={formData.phone}
+                        onChange={handleChange}
+                        placeholder="+38 (0__) ___ __ __"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
-                        <label htmlFor="email" className="block text-sm font-semibold text-gray-900 mb-2">Email</label>
-                        <input
-                          id="email"
-                          name="email"
-                          type="email"
-                          required
-                          value={formData.email}
-                          onChange={handleChange}
-                          placeholder="ivan@example.com"
-                          className="w-full border-2 border-gray-200 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                        />
-                      </div>
-
-                      <div>
-                        <label htmlFor="phone" className="block text-sm font-semibold text-gray-900 mb-2">Телефон</label>
-                        <input
-                          id="phone"
-                          name="phone"
-                          type="tel"
-                          required
-                          value={formData.phone}
-                          onChange={handleChange}
-                          placeholder="+38 (099) 123-45-67"
-                          className="w-full border-2 border-gray-200 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                        />
-                      </div>
-                    </div>
-
                     <div>
-                      <label htmlFor="message" className="block text-sm font-semibold text-gray-900 mb-2">Повідомлення</label>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Повідомлення</label>
                       <textarea
-                        id="message"
                         name="message"
                         required
                         value={formData.message}
                         onChange={handleChange}
-                        placeholder="Опишіть ваше питання або запит..."
+                        placeholder="Опишіть ваше питання..."
                         rows={5}
-                        className="w-full border-2 border-gray-200 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none transition"
+                        className="w-full border-2 border-gray-200 rounded-lg px-4 py-2.5 focus:outline-none focus:border-teal-500 transition-colors resize-none text-gray-900"
                       ></textarea>
                     </div>
 
-                    <button
+                    <Button
                       type="submit"
+                      variant="premiumV2"
+                      className="w-full py-4"
                       disabled={isSubmitting}
-                      className={`w-full bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold py-4 rounded-xl transition-all shadow-md ${
-                        isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
-                      }`}
                     >
-                      {isSubmitting ? 'Відправка...' : 'Відправити повідомлення'}
-                    </button>
+                      {isSubmitting ? 'Відправка...' : 'Надіслати '}
+                    </Button>
                   </form>
                 )}
               </div>
 
-              {/* Карта */}
-              <div className="bg-gray-200 rounded-2xl h-96 flex flex-col items-center justify-center text-gray-500 text-lg shadow-inner overflow-hidden relative">
-                <span className="text-4xl mb-2">🗺️</span>
-                <p>Інтеграція з Google Maps</p>
-                <p className="text-sm mt-1">{settings.address}</p>
+              {/* ПРАВА ЧАСТИНА: КОНТАКТИ (lg:col-span-3) */}
+              <div className="lg:col-span-3 space-y-10 py-4">
+                
+                {/* Телефон */}
+                <div className="flex gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                    <PhoneIcon />
+                  </div>
+                  <div>
+                    <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Телефон</h3>
+                    <a href={`tel:${settings.phone.replace(/[^0-9+]/g, '')}`} className="text-lg font-bold text-slate-800 hover:text-[#B08A3C] transition-colors">
+                      {settings.phone}
+                    </a>
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div className="flex gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                    <EmailIcon />
+                  </div>
+                  <div>
+                    <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Електронна пошта</h3>
+                    <a href={`mailto:${settings.email}`} className="text-lg font-bold text-slate-800 hover:text-[#B08A3C] transition-colors">
+                      {settings.email}
+                    </a>
+                  </div>
+                </div>
+
+                {/* Графік */}
+                <div className="flex gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                    <ClockIcon />
+                  </div>
+                  <div>
+                    <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Графік роботи</h3>
+                    <div className="text-slate-700 space-y-1">
+                      <p className="font-bold">{settings.workingHoursWeekdays}</p>
+                      <p className="text-sm text-slate-500">{settings.workingHoursWeekend}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Адреса */}
+                <div className="flex gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                    <MapPinIcon />
+                  </div>
+                  <div>
+                    <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Майстерня</h3>
+                    <p className="text-slate-800 font-medium leading-relaxed">
+                      {settings.address}
+                    </p>
+                  </div>
+                </div>
+
               </div>
+
             </div>
           )}
         </section>
