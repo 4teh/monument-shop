@@ -19,7 +19,7 @@ export const MapSharedLayout: React.FC = () => {
       <PageHero description={heroDescription} />
 
       <main className="flex-grow">
-        <section className="mx-auto max-w-[1400px] w-full px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+        <section className="mx-auto max-w-[1400px] w-full px-4 sm:px-6 lg:px-8 pt-6 pb-12 lg:pt-10 lg:pb-20">
           
           {!settings ? (
             <div className="py-20 flex justify-center">

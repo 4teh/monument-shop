@@ -46,16 +46,6 @@ export const Delivery: React.FC = () => {
 
       {/* ВІДЖЕТИ У СТОВПЧИК (3 колонки) */}
       <div className="lg:col-span-3 space-y-10 py-4">
-        
-        {settings.deliveryNote && (
-          <div className="flex gap-4">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><InfoIcon /></div>
-            <div>
-              <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Важливо знати</h3>
-              <p className="text-[14px] font-medium text-slate-800 leading-relaxed">{settings.deliveryNote}</p>
-            </div>
-          </div>
-        )}
 
         {settings.deliveryMethods.map((method, index) => (
           <div key={index} className="flex gap-4">
@@ -63,7 +53,6 @@ export const Delivery: React.FC = () => {
               {method.icon}
             </div>
             <div>
-              <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Послуга</h3>
               <div className="text-lg font-bold text-slate-800 mb-1 leading-tight">{method.title}</div>
               {method.description && <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">{method.description}</p>}
               <ul className="space-y-1.5">
@@ -80,6 +69,16 @@ export const Delivery: React.FC = () => {
             </div>
           </div>
         ))}
+        
+        {settings.deliveryNote && (
+          <div className="flex gap-4">
+            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><InfoIcon /></div>
+            <div>
+              <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Важливо знати</h3>
+              <p className="text-[14px] font-medium text-slate-800 leading-relaxed">{settings.deliveryNote}</p>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
