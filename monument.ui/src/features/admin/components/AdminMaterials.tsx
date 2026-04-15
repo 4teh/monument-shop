@@ -1,11 +1,12 @@
-// src/features/admin/components/AdminMaterials.tsx
 import React, { useState, useEffect } from 'react';
 import { useAdminMaterialsLogic } from '../hooks/useAdminData';
+import { notify } from '@/services/toast';
 import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
 import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
 import { SingleImageUpload } from '@/components/shared/SingleImageUpload';
-import { imagesAPI } from '@/services/api/images.api'; // 🔥 Додали імпорт API
+import { API_CONFIG } from '@/config';
+import { imagesAPI } from '@/services/api/images.api';
 import type { Material } from '@/types/models';
 
 const FormGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -24,16 +25,12 @@ const EMPTY_MATERIAL: Omit<Material, 'id'> = {
   description: ''
 };
 
-const BASE_URL = "https://localhost:5001";
-
 export const AdminMaterials: React.FC = () => {
   const { materials, isLoading, removeMaterial, createMaterial, editMaterial } = useAdminMaterialsLogic();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Omit<Material, 'id'>>(EMPTY_MATERIAL);
-  
-  // 🔥 Новий стан для локального файлу (до збереження)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -50,10 +47,9 @@ export const AdminMaterials: React.FC = () => {
     return () => window.removeEventListener('materialsUpdated', handleSync);
   }, [isSaving]);
 
-  // 🔥 ОНОВЛЕНИЙ handleSave
   const handleSave = async () => {
     if (!formData.name.trim()) {
-      alert("Введіть назву матеріалу!");
+      notify.error("Введіть назву матеріалу!");
       return;
     }
 
@@ -61,17 +57,15 @@ export const AdminMaterials: React.FC = () => {
     let finalImageUrl = formData.imageUrl;
 
     try {
-      // 1. Якщо користувач вибрав новий файл, вантажимо його на сервер
       if (selectedFile) {
         const uploadResult = await imagesAPI.uploadMultiple([selectedFile], 'materials');
         if (uploadResult.images.length > 0) {
-          finalImageUrl = uploadResult.images[0].url; // Беремо новий URL
+          finalImageUrl = uploadResult.images[0].url;
         } else {
           throw new Error("Не вдалося завантажити зображення");
         }
       }
 
-      // 2. Зберігаємо сам матеріал (з новим або старим URL)
       const payload = { ...formData, imageUrl: finalImageUrl };
       
       if (editingId) {
@@ -80,14 +74,12 @@ export const AdminMaterials: React.FC = () => {
         await createMaterial(payload);
       }
 
-      // Успіх: очищаємо форму
       setShowForm(false);
       setEditingId(null);
       setFormData(EMPTY_MATERIAL);
-      setSelectedFile(null); // Очищаємо вибраний файл
-    } catch (error) {
-      console.error("Помилка збереження:", error);
-      alert("Не вдалося зберегти матеріал.");
+      setSelectedFile(null);
+    } catch {
+      notify.error("Не вдалося зберегти матеріал.");
     } finally {
       setTimeout(() => setIsSaving(false), 800);
     }
@@ -105,7 +97,7 @@ export const AdminMaterials: React.FC = () => {
   const handleEditClick = (mat: Material) => {
     setFormData(mat);
     setEditingId(mat.id);
-    setSelectedFile(null); // Скидаємо локальний файл при відкритті існуючого
+    setSelectedFile(null);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -155,7 +147,6 @@ export const AdminMaterials: React.FC = () => {
             
             <div className="md:col-span-1">
               <FormGroup label="Фото каменю">
-                {/* 🔥 Оновлений інтерфейс */}
                 <SingleImageUpload 
                   imageUrl={formData.imageUrl}
                   file={selectedFile}
@@ -205,7 +196,7 @@ export const AdminMaterials: React.FC = () => {
                 <TableCell className="text-center">
                   <div className="w-16 h-12 mx-auto rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center">
                     {mat.imageUrl ? (
-                      <img src={mat.imageUrl.startsWith('http') ? mat.imageUrl : `${BASE_URL}${mat.imageUrl}`} alt={mat.name} className="w-full h-full object-cover" />
+                      <img src={mat.imageUrl.startsWith('http') ? mat.imageUrl : `${API_CONFIG.BASE_URL}${mat.imageUrl}`} alt={mat.name} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-gray-400 text-[10px] font-bold">ФОТО</span>
                     )}

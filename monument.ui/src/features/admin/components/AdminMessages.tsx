@@ -1,12 +1,11 @@
 // src/features/admin/components/AdminMessages.tsx
 import React, { useState, useEffect } from 'react';
 import type { ContactMessage, MessageStatistics } from '@/types/models';
+import { notify } from '@/services/toast';
 import { 
   getMessagesAsync, getMessageStatisticsAsync, markMessageAsReadAsync, 
   markMessageAsRepliedAsync, updateMessageNotesAsync, deleteMessageAsync 
 } from '@/services/api/messages.api';
-
-// 🔥 Імпортуємо твої спільні компоненти
 import { Spinner } from '@/components/shared/Spinner';
 import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
@@ -44,7 +43,7 @@ export const AdminMessages: React.FC = () => {
 
   const handleToggleRead = async (id: string, currentStatus: boolean) => {
     try { await markMessageAsReadAsync(id, !currentStatus); } 
-    catch (error) { alert("Не вдалося змінити статус"); }
+    catch { notify.error("Не вдалося змінити статус"); }
   };
 
   const handleMarkReplied = async (id: string) => {
@@ -121,7 +120,7 @@ export const AdminMessages: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Таблиця повідомлень (Використовуємо твої компоненти) */}
+      {/* 2. Таблиця повідомлень */}
       {messages.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
           <span className="text-4xl block mb-2">📭</span>
@@ -150,7 +149,6 @@ export const AdminMessages: React.FC = () => {
                 >
                   <TableCell>
                     <div className="flex gap-2">
-                      {/* 🔥 Використовуємо твій Badge */}
                       {!msg.isRead && <Badge variant="red">НОВЕ</Badge>}
                       {msg.repliedAt && <Badge variant="green">ВІДПОВІЛИ</Badge>}
                     </div>
@@ -200,7 +198,6 @@ export const AdminMessages: React.FC = () => {
                                 placeholder="Наприклад: Зателефонував, домовились про зустріч..."
                               />
                               <div className="flex gap-2">
-                                {/* 🔥 Використовуємо твій Button */}
                                 <Button variant="primary" size="sm" onClick={() => handleSaveNotes(msg.id)}>
                                   Зберегти
                                 </Button>
@@ -218,7 +215,6 @@ export const AdminMessages: React.FC = () => {
                       </div>
 
                       <div className="mt-6 flex flex-wrap gap-3 border-t border-gray-200 pt-4">
-                        {/* 🔥 Використовуємо твій Button для дій */}
                         {!msg.repliedAt && (
                           <Button variant="success" size="sm" onClick={() => handleMarkReplied(msg.id)}>
                             ✅ Позначити як "Відповіли"

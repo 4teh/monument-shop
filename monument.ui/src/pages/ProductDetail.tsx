@@ -7,11 +7,9 @@ import { Spinner } from '@/components/shared/Spinner';
 import { PageHero } from '@/components/shared/PageHero';
 import { Button } from '@/components/shared/Button';
 import type { Product, Category } from '@/types/models';
-
+import { API_CONFIG } from '@/config';
 import { getProductByIdAsync, getProductsCached } from '@/services/api/products.api';
 import { getCategoriesAsync, getCategoriesCached } from '@/services/api/categories.api';
-
-const BASE_URL = "https://localhost:5001";
 
 export const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -96,9 +94,9 @@ export const ProductDetail: React.FC = () => {
           const foundCategory = categoriesData.find(c => c.id === foundProduct.categoryId);
           setCategory(foundCategory || null);
         }
-      } catch (error) {
-        console.error("Помилка завантаження детальної інформації", error);
-      } finally {
+        } catch {
+          // Silently handle errors
+        } finally {
         setIsLoading(false);
       }
     };
@@ -109,7 +107,7 @@ export const ProductDetail: React.FC = () => {
   const getImageUrl = (url: string) => {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    return `${BASE_URL}${url}`;
+    return `${API_CONFIG.BASE_URL}${url}`;
   };
 
   if (isLoading) {
@@ -252,11 +250,6 @@ export const ProductDetail: React.FC = () => {
               </div>
             </div>
 
-            {/* =======================================================
-                ПРАВА КОЛОНКА: Інформація
-                🔥 Додано `relative`, а всередину `lg:absolute lg:inset-0`, 
-                щоб колонка завжди дорівнювала висоті картинки зліва.
-                ======================================================= */}
             <div className="lg:col-span-6 relative">
               <div className="flex flex-col h-full lg:absolute lg:inset-0 pt-2 lg:pt-0">
                 
@@ -270,7 +263,6 @@ export const ProductDetail: React.FC = () => {
                   {product.name}
                 </h1>
 
-                {/* Опис виробу 🔥 (Тепер має flex-1 і заповнює ТІЛЬКИ доступний простір) */}
                 <div className="mb-6 lg:mb-8 flex-1 min-h-0 flex flex-col">
                   <h2 className="text-sm font-sans font-bold text-slate-900 mb-3 sm:mb-4 uppercase tracking-widest flex-shrink-0">
                     Опис виробу
@@ -280,7 +272,6 @@ export const ProductDetail: React.FC = () => {
                   </div>
                 </div>
 
-                {/* ОБ'ЄДНАНИЙ БЛОК: ЦІНА ТА КНОПКА 🔥 (Завжди притиснутий до низу) */}
                 <div className="mt-auto pt-4 sm:pt-6 flex-shrink-0">
                   <div className="h-px w-full bg-slate-200 mb-6 sm:mb-8"></div>
                   

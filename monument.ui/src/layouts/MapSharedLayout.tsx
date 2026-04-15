@@ -28,10 +28,6 @@ export const MapSharedLayout: React.FC = () => {
           ) : (
             <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
               
-              {/* =======================================================
-                  ЛІВА ЧАСТИНА: КАРТА (4 колонки з 12)
-                  🔥 Живе тут і ніколи не перезавантажується!
-                  ======================================================= */}
               <div className="lg:col-span-4 h-[400px] lg:h-[600px] lg:sticky lg:top-[100px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 relative group bg-slate-100">
                 <iframe 
                   title="Карта майстерні"

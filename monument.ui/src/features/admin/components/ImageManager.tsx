@@ -1,9 +1,7 @@
 // src/components/admin/ImageManager.tsx
 import React, { useState, useEffect } from 'react';
-import { imagesAPI } from '@/services/api/images.api'; // 🔥 Додали імпорт API
-
-// Константа для відображення існуючих зображень з сервера
-const BASE_URL = "https://localhost:5001";
+import { imagesAPI } from '@/services/api/images.api';
+import { API_CONFIG } from '@/config';
 
 interface ImageManagerProps {
   images: string[]; // Існуючі URL з бази даних
@@ -118,7 +116,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     onLocalFilesChange(newFiles);
   };
 
-  const getImageUrl = (url: string) => url.startsWith('http') ? url : `${BASE_URL}${url}`;
+  const getImageUrl = (url: string) => url.startsWith('http') ? url : `${API_CONFIG.API_URL}${url}`;
 
   // Об'єднуємо для зручності рендеру
   const totalItemsCount = images.length + localFiles.length;

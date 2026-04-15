@@ -6,12 +6,10 @@ import { SettingsProvider } from '@/context/SettingsContext';
 
 export const MainLayout = () => {
   return (
-    // 🔥 Огортаємо весь каркас сайту у Провайдер налаштувань
     <SettingsProvider>
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow">
-          {/* Outlet (і всі сторінки всередині) тепер мають доступ до useSettings! */}
           <Outlet />
         </main>
         <Footer />

@@ -1,9 +1,7 @@
-// src/features/catalog/components/ProductCard.tsx
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/models';
-
-const BASE_URL = "https://localhost:5001"; 
+import { API_CONFIG } from '@/config';
 
 interface ProductCardProps {
   product: Product;
@@ -13,14 +11,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const getImageUrl = (url: string) => {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    return `${BASE_URL}${url}`;
+    return `${API_CONFIG.BASE_URL}${url}`;
   };
 
   return (
     <Link to={`/product/${product.id}`} className="group h-full flex outline-none">
       <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col border border-slate-100 hover:border-[#B08A3C]/30 w-full transform group-hover:-translate-y-1.5">
         
-        {/* ЗОБРАЖЕННЯ (🔥 Пропорція 3 до 4) */}
         <div className="bg-slate-50 w-full aspect-[3/4] flex items-center justify-center relative overflow-hidden">
           {product.images && product.images.length > 0 ? (
             <img

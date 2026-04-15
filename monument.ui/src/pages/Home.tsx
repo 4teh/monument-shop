@@ -15,7 +15,6 @@ const SearchIcon = () => (
 );
 
 export const Home: React.FC = () => {
-  // 🔥 1. Читаємо збережені значення при завантаженні сторінки (або ставимо дефолтні)
   const [selectedCategory, setSelectedCategory] = useState<string>(
     () => sessionStorage.getItem('catalogCategory') || 'all'
   );
@@ -23,12 +22,10 @@ export const Home: React.FC = () => {
     () => sessionStorage.getItem('catalogSearch') || ''
   ); 
   
-  // 🔥 2. Автоматично зберігаємо категорію в пам'ять при кожній її зміні
   useEffect(() => {
     sessionStorage.setItem('catalogCategory', selectedCategory);
   }, [selectedCategory]);
 
-  // 🔥 3. Автоматично зберігаємо текст пошуку при кожному вводі
   useEffect(() => {
     sessionStorage.setItem('catalogSearch', searchQuery);
   }, [searchQuery]);
@@ -50,8 +47,8 @@ export const Home: React.FC = () => {
         ]);
         setProducts(prodData);
         setCategories(catData);
-      } catch (error) {
-        console.error("Помилка завантаження каталогу", error);
+      } catch {
+        // Silently handle errors
       } finally {
         if (!quiet) setIsLoading(false);
       }

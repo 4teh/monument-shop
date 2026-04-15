@@ -1,6 +1,6 @@
 // src/features/admin/utils/cropImage.ts
 
-import type { Crop } from 'react-image-crop'; // 🔥 Додано type
+import type { Crop } from 'react-image-crop';
 
 export async function getCroppedImg(
   image: HTMLImageElement,

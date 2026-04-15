@@ -8,7 +8,6 @@ interface OrderTimelineProps {
   onOrderClick: (order: Order) => void;
 }
 
-// 🔥 Допоміжна функція для нормалізації статусів (як у таблиці)
 const getNormalizedStatus = (status: any): string => {
   const s = String(status).toLowerCase();
   if (s === '0' || s === 'pending') return 'pending';
@@ -23,7 +22,6 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onOrderCli
     const grouped: Record<string, Order[]> = {};
 
     orders
-      // 🔥 ФІЛЬТР: Прибираємо "Завершено" та "Скасовано", залишаємо тільки активні з дедлайном
       .filter((o) => {
         const normStatus = getNormalizedStatus(o.status);
         return normStatus !== 'cancelled' && normStatus !== 'completed' && o.completionDate;

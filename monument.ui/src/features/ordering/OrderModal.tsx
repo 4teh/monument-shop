@@ -1,9 +1,7 @@
-// src/components/modals/OrderModal.tsx
 import React, { useState } from 'react';
 import { createOrderAsync } from '@/services/api/orders.api';
+import { notify } from '@/services/toast';
 import type { Product } from '@/types/models';
-
-// 🔥 Імпортуємо спільні компоненти
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
 
@@ -23,7 +21,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
     e.preventDefault();
     
     if (!customerName || !customerPhone) {
-      alert('Будь ласка, заповніть усі поля');
+      notify.error('Будь ласка, заповніть усі поля');
       return;
     }
 
@@ -31,16 +29,16 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
     try {
       await createOrderAsync({
         productId: product.id,
-        productName: product.name, // Бекенд це перезапише для безпеки, але TS вимагає
+        productName: product.name,
         customerName,
         customerPhone,
         quantity,
-        totalPrice: product.price * quantity, // Бекенд перерахує це самостійно
+        totalPrice: product.price * quantity,
       });
       
       onSuccess();
     } catch (error) {
-      alert('Помилка при оформленні замовлення. Спробуйте ще раз.');
+      notify.error('Помилка при оформленні замовлення. Спробуйте ще раз.');
     } finally {
       setIsSubmitting(false);
     }
@@ -53,7 +51,6 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
         
         <form onSubmit={handleSubmit} className="space-y-5">
           
-          {/* 🔥 Використовуємо Shared Input */}
           <Input 
             label="Ваше ім'я"
             type="text"
@@ -84,7 +81,6 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
           </div>
 
           <div className="flex gap-3 pt-4">
-            {/* 🔥 Використовуємо Shared Button */}
             <Button 
               type="button" 
               variant="cancel" 

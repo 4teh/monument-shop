@@ -1,36 +1,29 @@
-// src/components/shared/SingleImageUpload.tsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-// 🔥 Використовуємо type-only імпорти для Crop та PixelCrop
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { Button } from '@/components/shared/Button';
-// 🔥 Правильний шлях до твоєї утиліти
+import { API_CONFIG } from '@/config';
 import { getCroppedImg } from '@/features/admin/utils/cropImage';
 
-const BASE_URL = "https://localhost:5001";
-
-// 🔥 ПОВЕРНУТО ОРИГІНАЛЬНІ ПРОПСИ
 interface SingleImageUploadProps {
-  imageUrl: string; 
-  file: File | null; 
-  onChangeFile: (file: File | null) => void; 
-  onClearUrl: () => void; 
+  imageUrl: string;
+  file: File | null;
+  onChangeFile: (file: File | null) => void;
+  onClearUrl: () => void;
   label?: string;
   height?: string;
 }
 
+// Допоміжна функція для центрування кадру обрізання з заданим співвідношенням сторін
 function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: number) {
-  // Вираховуємо максимальну ширину рамки так, щоб вона не вилізла за межі по висоті
   const maxWidth = Math.min(mediaWidth, mediaHeight * aspect);
-  
-  // Переводимо цю ширину у відсотки від загальної ширини картинки
   const widthPercent = (maxWidth / mediaWidth) * 100;
 
   return centerCrop(
     makeAspectCrop(
       {
         unit: '%',
-        width: widthPercent, // Використовуємо наші вирахувані 100% (або максимум можливого)
+        width: widthPercent,
       },
       aspect,
       mediaWidth,
@@ -50,19 +43,17 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
   height = 'h-32'
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // -- ОРИГІНАЛЬНИЙ СТАН --
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
-  // -- СТАН ДЛЯ ОБРІЗАННЯ --
+  // Стан для модалки обрізання
   const [cropSrc, setCropSrc] = useState('');
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [crop, setCrop] = useState<Crop>();
   const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
   const imgRef = useRef<HTMLImageElement>(null);
-  const aspect = 1;
+  const aspect = 1; // Квадратне обрізання
 
-  // Оригінальна логіка прев'ю
+  // Створюємо локальний URL для попереднього перегляду, коли зовнішній file змінюється
   useEffect(() => {
     if (file) {
       const objectUrl = URL.createObjectURL(file);
@@ -73,25 +64,26 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
     }
   }, [file]);
 
-  // Замість збереження файлу одразу — відкриваємо модалку обрізання
+  // Обробник вибору файлу – показує модалку обрізання
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const selectedFile = e.target.files[0];
       setOriginalFile(selectedFile);
-      
+
       const reader = new FileReader();
       reader.addEventListener('load', () => {
         setCropSrc(reader.result?.toString() || '');
       });
       reader.readAsDataURL(selectedFile);
 
-      // Очищаємо інпут, щоб можна було вибрати той самий файл повторно
+      // Очищаємо value інпута, щоб можна було завантажити той самий файл повторно
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
   };
 
+  // Після завантаження зображення встановлюємо початковий кадр обрізання по центру
   const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     if (aspect) {
       const { width, height } = e.currentTarget;
@@ -99,17 +91,19 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
     }
   }, [aspect]);
 
+  // Збереження обрізаного зображення – викликає onChangeFile з новим File
   const handleCropSave = async () => {
     if (imgRef.current && completedCrop && originalFile) {
       const croppedBlob = await getCroppedImg(imgRef.current, completedCrop, originalFile.name);
       if (croppedBlob) {
         const croppedFile = new File([croppedBlob], originalFile.name, { type: originalFile.type });
-        onChangeFile(croppedFile); // Передаємо вже обрізаний файл
+        onChangeFile(croppedFile);
         handleCropCancel();
       }
     }
   };
 
+  // Закриття модалки обрізання без збереження
   const handleCropCancel = () => {
     setCropSrc('');
     setOriginalFile(null);
@@ -117,6 +111,7 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
     setCompletedCrop(undefined);
   };
 
+  // Видалення поточного зображення (або файлу, або URL)
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (file) {
@@ -127,14 +122,14 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
   };
 
   const hasImage = !!localPreview || !!imageUrl;
-  const displayUrl = localPreview || (imageUrl.startsWith('http') ? imageUrl : `${BASE_URL}${imageUrl}`);
+  const displayUrl = localPreview || (imageUrl.startsWith('http') ? imageUrl : `${API_CONFIG.BASE_URL}${imageUrl}`);
 
   return (
     <div className="space-y-2">
       {label && <label className="block text-sm font-bold text-gray-700">{label}</label>}
-      
-      {/* Рендеримо зображення, якщо воно є */}
+
       {hasImage ? (
+        // Блок попереднього перегляду існуючого зображення
         <div className={`relative group rounded-xl overflow-hidden border-2 border-gray-200 shadow-sm ${height}`}>
           <img src={displayUrl} alt="Preview" className="w-full h-full object-cover" />
           {localPreview && (
@@ -149,9 +144,9 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
           </div>
         </div>
       ) : (
-        /* Кнопка додавання, якщо немає фото */
-        <div 
-          className={`relative rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center transition-colors hover:border-teal-400 cursor-pointer ${height}`} 
+        // Область для завантаження нового файлу
+        <div
+          className={`relative rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center transition-colors hover:border-teal-400 cursor-pointer ${height}`}
           onClick={() => fileInputRef.current?.click()}
         >
           <div className="flex flex-col items-center justify-center w-full h-full text-gray-500 hover:text-teal-600 transition">
@@ -162,12 +157,12 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
       )}
 
       {/* Прихований інпут для вибору файлу */}
-      <input 
-        type="file" 
-        ref={fileInputRef} 
-        accept="image/jpeg, image/png, image/webp" 
-        onChange={handleFileChange} 
-        className="hidden" 
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept="image/jpeg, image/png, image/webp"
+        onChange={handleFileChange}
+        className="hidden"
       />
 
       {/* Модальне вікно обрізання */}
