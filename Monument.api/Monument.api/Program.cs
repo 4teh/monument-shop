@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+var allowedOrigins = Environment.GetEnvironmentVariable("ALLOWED_ORIGINS") ?? "http://localhost:3000,http://localhost:5173,http://localhost:5174";
 
 // Налаштування MongoDB
 var mongoDbSettings = new MongoDbSettings();
@@ -85,11 +86,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:3000",
-                "http://localhost:5173",
-                "http://localhost:5174"
-            )
+        policy.WithOrigins(allowedOrigins.Split(','))
             .AllowAnyMethod() 
             .AllowAnyHeader()
             .AllowCredentials(); // Для SignalR
