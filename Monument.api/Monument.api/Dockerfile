@@ -12,11 +12,10 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["SiteApp/Monument.api/Monument.api/Monument.api.csproj", "SiteApp/Monument.api/Monument.api/"]
-RUN dotnet restore "SiteApp/Monument.api/Monument.api/Monument.api.csproj"
-
+COPY ["Monument.api/Monument.api.csproj", "Monument.api/"]
+RUN dotnet restore "./Monument.api/Monument.api.csproj"
 COPY . .
-WORKDIR "/src/SiteApp/Monument.api/Monument.api"
+WORKDIR "/src/Monument.api"
 RUN dotnet build "./Monument.api.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # This stage is used to publish the service project to be copied to the final stage
