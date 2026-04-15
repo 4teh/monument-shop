@@ -12,7 +12,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["Monument.api/Monument.api.csproj", "Monument.api/"]
+COPY ["Monument.api.csproj", "./"]
 RUN dotnet restore "./Monument.api/Monument.api.csproj"
 COPY . .
 WORKDIR "/src/Monument.api"
