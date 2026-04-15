@@ -17,7 +17,6 @@ export const Button: React.FC<ButtonProps> = ({
   children, 
   ...props 
 }) => {
-  // Базові стилі без жорсткого заокруглення, бо воно різне для варіантів
   const baseStyles = "inline-flex items-center justify-center transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed font-sans font-bold tracking-wide";
   
   const variants = {

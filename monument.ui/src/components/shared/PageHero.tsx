@@ -8,7 +8,6 @@ interface PageHeroProps {
 
 export const PageHero: React.FC<PageHeroProps> = ({ 
   description,
-  // 🔥 Додано 'hidden lg:flex': приховуємо на мобільних, показуємо від 1024px
   className = "hidden lg:flex py-3 sm:py-4", 
 }) => {
   // Якщо опису немає, блок не рендериться

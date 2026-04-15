@@ -51,7 +51,6 @@ export const AdminStatistics: React.FC = () => {
     };
   }, [orders]);
 
-  // 🔥 Використовуємо наш спільний компонент Badge
   const getStatusBadge = (status: Order['status']) => {
     switch (status) {
       case 'completed': return <Badge variant="green">✓ Завершено</Badge>;
@@ -102,7 +101,6 @@ export const AdminStatistics: React.FC = () => {
           <span>⚡</span> Стрічка активності (Останні 10 замовлень)
         </h2>
         
-        {/* 🔥 Використовуємо нові компоненти таблиці */}
         <TableWrapper>
           <TableHeader>
             <TableHead className="w-1/5">Дата та ID</TableHead>

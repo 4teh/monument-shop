@@ -1,10 +1,8 @@
-// src/features/admin/hooks/useAdminData.ts
 import { useState, useEffect, useCallback } from 'react';
 import { getCategoriesCached } from '@/services/api/categories.api'; 
 import { getProductsCached } from '@/services/api/products.api'; 
 import type { Product, Category, Material, Order } from '@/types/models';
 
-// MOCK API
 import { 
   getProductsAsync, updateProductAsync, deleteProductAsync, addProductAsync,
   getCategoriesAsync, addCategoryAsync, updateCategoryAsync, deleteCategoryAsync,
@@ -16,16 +14,11 @@ import {
   getMaterialsAsync, addMaterialAsync, updateMaterialAsync, deleteMaterialAsync, getMaterialsCached
 } from '@/services/api/materials.api';
 
-// ==========================================
-// 1. ХУК ДЛЯ ТОВАРІВ
-// ==========================================
 export const useAdminProductsLogic = () => {
-  // 🔥 Ініціалізуємо стани з кешу, якщо він є
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []);
   const [materials, setMaterials] = useState<Material[]>(getMaterialsCached() || []);
   
-  // 🔥 Вмикаємо спіннер ТІЛЬКИ якщо хоча б одного з трьох кешів немає
   const [isLoading, setIsLoading] = useState<boolean>(!getProductsCached() || !getCategoriesCached() || !getMaterialsCached());
 
   const refreshData = useCallback(async (quiet = false) => {
@@ -43,8 +36,7 @@ export const useAdminProductsLogic = () => {
       setCategories(categoriesData);
       setMaterials(materialsData);
     } catch (error) {
-      console.error("Помилка завантаження товарів", error);
-      if (!quiet) alert("Не вдалося завантажити дані з сервера.");
+      // Error handled silently; UI state remains consistent
     } finally {
       setIsLoading(false);
     }
@@ -85,7 +77,7 @@ export const useAdminProductsLogic = () => {
     } catch (error) {
       alert("Не вдалося створити товар");
     } finally {
-      setIsLoading(false); // 🔥 Гарантовано вимикаємо спіннер
+      setIsLoading(false);
     }
   };
 
@@ -96,26 +88,20 @@ export const useAdminProductsLogic = () => {
     } catch (error) {
       alert("Не вдалося оновити товар");
     } finally {
-      setIsLoading(false); // 🔥 Гарантовано вимикаємо спіннер
+      setIsLoading(false);
     }
   };
 
   return { products, categories, materials, isLoading, removeProduct, createProduct, updateProduct };
 };
 
-// ==========================================
-// 2. ХУК ДЛЯ КАТЕГОРІЙ
-// ==========================================
 export const useAdminCategoriesLogic = () => {
-  // 🔥 Беремо початкові дані з кешу (якщо є)
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []);
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
   
-  // 🔥 Вмикаємо спіннер тільки якщо хоча б одного кешу немає
   const [isLoading, setIsLoading] = useState<boolean>(!getCategoriesCached() || !getProductsCached());
 
   const refreshData = useCallback(async (quiet = false) => {
-    // Якщо тихо (quiet === true) АБО в нас вже є кеш — не показуємо спіннер
     if (!quiet && categories.length === 0) setIsLoading(true);
     
     try {
@@ -126,7 +112,7 @@ export const useAdminCategoriesLogic = () => {
       setCategories(catData);
       setProducts(prodData);
     } catch (error) {
-      console.error("Помилка завантаження даних", error);
+      // Error handled silently
     } finally {
       setIsLoading(false);
     }
@@ -135,7 +121,7 @@ export const useAdminCategoriesLogic = () => {
   useEffect(() => {
     refreshData(false);
 
-    const handleSync = () => refreshData(true); // Тихе оновлення з інших вкладок
+    const handleSync = () => refreshData(true);
     window.addEventListener('categoriesUpdated', handleSync);
     window.addEventListener('productsUpdated', handleSync);
 
@@ -175,42 +161,28 @@ export const useAdminCategoriesLogic = () => {
   };
 
   const editCategory = async (id: string, categoryData: Category) => {
-  setIsLoading(true);
-  try {
-    // Тепер тут передається повний Category, а не Partial
-    await updateCategoryAsync(id, categoryData);
-    await refreshData();
-  } catch (error) {
-    console.error("Помилка оновлення категорії:", error);
-    alert("Помилка оновлення. Спробуйте ще раз.");
-  } finally {
-    setIsLoading(false);
-  }
-};
-
- const toggleVisibility = async (id: string) => {
-  // 1. Знаходимо поточну категорію в масиві
-  const category = categories.find(c => c.id === id);
-  if (!category) return;
-
-  // 2. Створюємо ПОВНУ копію об'єкта, змінюючи лише іконку/видимість
-  // Це гарантує, що Name, Icon та інші поля не затруться на бекенді
-  const updatedCategory = { 
-    ...category, 
-    isVisible: !category.isVisible 
+    setIsLoading(true);
+    try {
+      await updateCategoryAsync(id, categoryData);
+      await refreshData();
+    } catch (error) {
+      alert("Помилка оновлення. Спробуйте ще раз.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  // 3. Відправляємо на сервер ПОВНИЙ об'єкт
-  await editCategory(id, updatedCategory);
-};
+  const toggleVisibility = async (id: string) => {
+    const category = categories.find(c => c.id === id);
+    if (!category) return;
+    // Send full category object to avoid partial updates overwriting other fields
+    const updatedCategory = { ...category, isVisible: !category.isVisible };
+    await editCategory(id, updatedCategory);
+  };
 
-  // Повертаємо також products
   return { categories, products, isLoading, removeCategory, createCategory, editCategory, toggleVisibility };
 };
 
-// ==========================================
-// 3. ХУК ДЛЯ ЗАМОВЛЕНЬ
-// ==========================================
 export const useAdminOrdersLogic = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -221,7 +193,7 @@ export const useAdminOrdersLogic = () => {
       const data = await getOrdersAsync();
       setOrders(data);
     } catch (error) {
-      console.error("Помилка завантаження замовлень", error);
+      // Error silently handled
     } finally {
       if (!quiet) setIsLoading(false);
     }
@@ -230,7 +202,6 @@ export const useAdminOrdersLogic = () => {
   useEffect(() => {
     refreshData(false);
 
-    // 🔥 Синхронізація: якщо хтось зробив замовлення або змінив його, таблиця оновиться
     const handleSync = () => refreshData(true);
     window.addEventListener('ordersUpdated', handleSync);
 
@@ -258,16 +229,10 @@ export const useAdminOrdersLogic = () => {
     }
   };
 
-  // 🔥 ДОДАНО: Функція для повного оновлення замовлення (дати, нотатки, статус)
   const updateOrder = async (updatedOrder: Order) => {
     try {
-      // 1. Просто викликаємо API для оновлення одного запису в MongoDB
       await updateOrderAsync(updatedOrder);
-
-      // 2. Сервіс сам оновить кеш і сповістить систему (SignalR/BroadcastChannel),
-      // тому UI оновиться автоматично.
     } catch (error) {
-      console.error("Помилка оновлення замовлення:", error);
       alert("Не вдалося оновити замовлення.");
       throw error;
     }
@@ -280,29 +245,22 @@ export const useAdminOrdersLogic = () => {
     completed: orders.filter(o => o.status === 'completed').length,
   };
 
-  // Не забуваємо експортувати нову функцію updateOrder
   return { orders, isLoading, removeOrder, changeOrderStatus, updateOrder, refreshData, stats };
 };
 
-// ==========================================
-// 4. ХУК ДЛЯ МАТЕРІАЛІВ
-// ==========================================
 export const useAdminMaterialsLogic = () => {
-  // 🔥 Беремо матеріали з кешу
   const [materials, setMaterials] = useState<Material[]>(getMaterialsCached() || []);
   
-  // 🔥 Спіннер показується тільки якщо кеш порожній
   const [isLoading, setIsLoading] = useState<boolean>(!getMaterialsCached());
 
   const refreshData = useCallback(async (quiet = false) => {
-    // Показуємо спіннер лише коли це не тихе оновлення І даних ще немає
     if (!quiet && materials.length === 0) setIsLoading(true);
     
     try {
       const data = await getMaterialsAsync();
       setMaterials(data);
     } catch (error) {
-      console.error("Помилка завантаження матеріалів", error);
+      // Error silently handled
     } finally {
       setIsLoading(false);
     }
@@ -311,7 +269,6 @@ export const useAdminMaterialsLogic = () => {
   useEffect(() => {
     refreshData(false);
 
-    // Слухаємо оновлення (з цієї чи з інших вкладок)
     const handleSync = () => refreshData(true);
     window.addEventListener('materialsUpdated', handleSync);
 

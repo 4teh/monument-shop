@@ -25,7 +25,7 @@ export const AdminSettings: React.FC = () => {
     });
   }, []);
 
-  // 🔥 Оновлена функція збереження: використовує PATCH-запити для кожної секції
+  // Update settings for each section
   const saveChanges = async (currentSettings: SiteSettings) => {
     setIsSaving(true);
     

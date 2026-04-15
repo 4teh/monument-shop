@@ -274,7 +274,6 @@ export const AdminOrders: React.FC = () => {
                   const statusInfo = getStatusInfo(order.status);
                   const normalizedStatus = getNormalizedStatusForSelect(order.status);
                   
-                  // 🔥 НОВА ЛОГІКА: Перевірка чи замовлення вже закрите (виконане/скасоване)
                   const isFinished = normalizedStatus === 'Completed';
                   const isCancelled = normalizedStatus === 'Cancelled';
 
@@ -301,7 +300,6 @@ export const AdminOrders: React.FC = () => {
                       </TableCell>
                       
                       <TableCell className="whitespace-nowrap">
-                        {/* 🔥 НОВА ЛОГІКА ВІДОБРАЖЕННЯ ДЕДЛАЙНУ */}
                         {isFinished ? (
                           <Badge variant="green" className="normal-case px-2.5 py-1.5 text-[11px]">
                             ✅ Виконано

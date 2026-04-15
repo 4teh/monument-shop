@@ -1,3 +1,4 @@
+// src/features/admin/components/AdminMaterials.tsx
 import React, { useState, useEffect } from 'react';
 import { useAdminMaterialsLogic } from '../hooks/useAdminData';
 import { notify } from '@/services/toast';

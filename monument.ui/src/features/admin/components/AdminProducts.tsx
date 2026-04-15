@@ -123,7 +123,6 @@ export const AdminProducts: React.FC = () => {
     }
   };
 
-  // 🔥 Отримуємо URL прямо з налаштувань Axios (відрізаємо кінцівку /api)
   const getImageUrl = (url: string) => {
     if (!url) return '';
     if (url.startsWith('http') || url.startsWith('data:')) return url;

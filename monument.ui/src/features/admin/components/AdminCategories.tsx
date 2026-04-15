@@ -1,6 +1,7 @@
 // src/features/admin/components/AdminCategories.tsx
 import React, { useState, useEffect } from 'react';
 import { useAdminCategoriesLogic } from '../hooks/useAdminData';
+import { notify } from '@/services/toast';
 import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
 import { Badge } from '@/components/shared/Badge';
@@ -45,7 +46,6 @@ export const AdminCategories: React.FC = () => {
     return () => window.removeEventListener('categoriesUpdated', handleSync);
   }, [isSaving]);
 
-  // МИТТЄВЕ ПЕРЕМИКАННЯ ВИДИМОСТІ
   const handleToggleVisibility = async (id: string) => {
     setIsSaving(true);
     toggleVisibility(id).finally(() => {
@@ -53,42 +53,37 @@ export const AdminCategories: React.FC = () => {
     });
   };
 
-  // МИТТЄВЕ ЗБЕРЕЖЕННЯ ФОРМИ
   const handleSave = () => {
-  if (!formData.name.trim()) {
-    alert("Введіть назву категорії!");
-    return;
-  }
-
-  setIsSaving(true);
-
-  let apiCall: Promise<void>;
-
-  if (editingId) {
-    // 1. Шукаємо існуючу категорію, щоб не загубити її поточні isVisible, icon тощо
-    const existingCategory = categories.find(c => c.id === editingId);
-    
-    if (existingCategory) {
-      // 2. Відправляємо ПОВНИЙ об'єкт із новим іменем
-      apiCall = editCategory(editingId, { ...existingCategory, name: formData.name });
-    } else {
-      apiCall = Promise.reject("Категорію не знайдено");
+    if (!formData.name.trim()) {
+      notify.error("Введіть назву категорії!");
+      return;
     }
-  } else {
-    // Для нової категорії створюємо повний набір полів згідно з Omit<Category, 'id'>
-    apiCall = createCategory({ name: formData.name, icon: '', isVisible: true });
-  }
 
-  apiCall.catch((err) => {
-    console.error("Помилка фонового збереження:", err);
-    alert("Не вдалося зберегти зміни.");
-  }).finally(() => {
-    setTimeout(() => setIsSaving(false), 1000);
-  });
+    setIsSaving(true);
 
-  setEditingId(null);
-  setShowForm(false);
-  setFormData(EMPTY_CATEGORY); // переконайтеся, що EMPTY_CATEGORY має правильну структуру
+    let apiCall: Promise<void>;
+
+    if (editingId) {
+      const existingCategory = categories.find(c => c.id === editingId);
+      
+      if (existingCategory) {
+        apiCall = editCategory(editingId, { ...existingCategory, name: formData.name });
+      } else {
+        apiCall = Promise.reject("Категорію не знайдено");
+      }
+    } else {
+      apiCall = createCategory({ name: formData.name, icon: '', isVisible: true });
+    }
+
+    apiCall.catch(() => {
+      notify.error("Не вдалося зберегти зміни.");
+    }).finally(() => {
+      setTimeout(() => setIsSaving(false), 1000);
+    });
+
+    setEditingId(null);
+    setShowForm(false);
+    setFormData(EMPTY_CATEGORY);
   };
 
   const handleEditClick = (cat: Category) => {
