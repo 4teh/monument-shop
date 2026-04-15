@@ -116,7 +116,11 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     onLocalFilesChange(newFiles);
   };
 
-  const getImageUrl = (url: string) => url.startsWith('http') ? url : `${API_CONFIG.API_URL}${url}`;
+  const getImageUrl = (url: string) => {
+  if (url.startsWith('http')) return url;
+  const base = API_CONFIG.API_URL.replace(/\/api\/?$/, '');
+  return `${base}${url}`;
+  };
 
   // Об'єднуємо для зручності рендеру
   const totalItemsCount = images.length + localFiles.length;
