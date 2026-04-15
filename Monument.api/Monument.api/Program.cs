@@ -150,12 +150,20 @@ app.MapHub<DataSyncHub>("/hubs/datasync");
 // Простий health check
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
 
-// Seed початкових даних (тільки в Development)
-if (app.Environment.IsDevelopment())
+// Seed початкових даних (працює і в Production)
+try
 {
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-    await seeder.SeedAsync();
+
+    Console.WriteLine("🚀 [Railway] Starting Database Seeder...");
+    await seeder.SeedAsync();           // ← твій метод
+    Console.WriteLine("✅ [Railway] Database seeding completed successfully!");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"❌ [Railway] Database seeding failed: {ex.Message}");
+    // Важливо: не кидаємо exception, щоб app продовжив працювати
 }
 
 app.Run();
