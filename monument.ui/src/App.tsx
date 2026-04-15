@@ -1,5 +1,6 @@
-import { useEffect } from 'react'; // 🔥 Додано useEffect
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
 import { About } from './pages/About';
@@ -10,45 +11,53 @@ import { Admin } from './pages/Admin';
 import { ScrollToTop } from './layouts/ScrollToTop';
 import { Login } from './pages/Login';
 import { MapSharedLayout } from './layouts/MapSharedLayout';
-
-// 🔥 Імпортуємо сервіс синхронізації
 import { signalRService } from './services/api/signalr.service';
 
+/**
+ * Application root component.
+ * Sets up routing, real-time data sync via SignalR, and global notification system.
+ */
 function App() {
-  // 🔥 Запускаємо SignalR при старті додатка
   useEffect(() => {
-    const startSync = async () => {
+    const initializeRealtime = async () => {
       try {
         await signalRService.startConnection();
-      } catch (err) {
-        console.error("Помилка ініціалізації SignalR:", err);
+      } catch {
+        // Connection errors are handled by SignalR service
       }
     };
 
-    startSync();
+    initializeRealtime();
+
+    return () => {
+      signalRService.stopConnection();
+    };
   }, []);
 
   return (
-    <Router>
-      <ScrollToTop />
-      <Routes>
-        {/* Публічні маршрути з хедером та футером */}
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route element={<MapSharedLayout />}>
-            <Route path="/delivery" element={<Delivery />} />
-            <Route path="/contacts" element={<Contacts />} />
+    <>
+      <Toaster position="top-center" />
+
+      <Router>
+        <ScrollToTop />
+
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+
+            <Route element={<MapSharedLayout />}>
+              <Route path="/delivery" element={<Delivery />} />
+              <Route path="/contacts" element={<Contacts />} />
+            </Route>
           </Route>
-        </Route>
-        
-        {/* Адмін маршрут без хедера та футера */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/admin/*" element={<Admin />} /> 
-        {/* Додано '*' для підтримки вкладених маршрутів адмінки, якщо вони є */}
-      </Routes>
-    </Router>
+
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin/*" element={<Admin />} />
+        </Routes>
+      </Router>
+    </>
   );
 }
 
