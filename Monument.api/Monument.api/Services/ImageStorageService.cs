@@ -1,224 +1,139 @@
-﻿using Monument.Api.Controllers;
+﻿using MongoDB.Driver;
+using Monument.api.Models;
+using Monument.Api.Controllers;
+
 namespace Monument.api.Services;
 
 /// <summary>
-/// Сервіс для зберігання та управління зображеннями
+/// Сервіс для зберігання та управління зображеннями у MongoDB
 /// </summary>
 public class ImageStorageService
 {
-    private readonly IWebHostEnvironment _environment;
+    private readonly IMongoCollection<ImageDocument> _images;
     private readonly ILogger<ImageStorageService> _logger;
-    private readonly string _uploadPath;
 
     public ImageStorageService(
-        IWebHostEnvironment environment,
+        MongoDbService mongoDb,
         ILogger<ImageStorageService> logger)
     {
-        _environment = environment;
+        _images = mongoDb.Images;
         _logger = logger;
-
-        // Шлях для зберігання зображень: wwwroot/uploads/images
-        _uploadPath = Path.Combine(_environment.WebRootPath, "uploads", "images");
-
-        // Створення директорії якщо не існує
-        if (!Directory.Exists(_uploadPath))
-        {
-            Directory.CreateDirectory(_uploadPath);
-            _logger.LogInformation("Created uploads directory: {Path}", _uploadPath);
-        }
-
-        // Створення піддиректорій для кожної категорії
-        foreach (var category in Enum.GetValues<ImageCategory>())
-        {
-            var categoryPath = Path.Combine(_uploadPath, category.ToString().ToLower());
-            if (!Directory.Exists(categoryPath))
-            {
-                Directory.CreateDirectory(categoryPath);
-            }
-        }
     }
 
     /// <summary>
-    /// Зберегти зображення
+    /// Зберегти зображення у MongoDB
     /// </summary>
     public async Task<string> SaveImageAsync(IFormFile file, ImageCategory category)
     {
-        // Генерація унікального імені файлу
-        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-        var randomString = Guid.NewGuid().ToString("N").Substring(0, 8);
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        var fileName = $"{timestamp}_{randomString}{extension}";
+        using var memoryStream = new MemoryStream();
+        await file.CopyToAsync(memoryStream);
+        var data = memoryStream.ToArray();
 
-        // Шлях до категорії
-        var categoryPath = Path.Combine(_uploadPath, category.ToString().ToLower());
-        var fullPath = Path.Combine(categoryPath, fileName);
-
-        // Збереження файлу
-        using (var stream = new FileStream(fullPath, FileMode.Create))
+        var image = new ImageDocument
         {
-            await file.CopyToAsync(stream);
-        }
+            Id = Guid.NewGuid(),
+            FileName = file.FileName,
+            ContentType = file.ContentType,
+            Data = data,
+            Category = category.ToString().ToLower(),
+            Size = file.Length,
+            CreatedAt = DateTime.UtcNow
+        };
 
-        // Повернення відносного URL
-        var relativeUrl = $"/uploads/images/{category.ToString().ToLower()}/{fileName}";
+        await _images.InsertOneAsync(image);
 
-        _logger.LogInformation("Saved image: {Path}", relativeUrl);
+        _logger.LogInformation(
+            "Image saved to MongoDB: Id={Id}, FileName={FileName}, Category={Category}, Size={Size}",
+            image.Id, image.FileName, image.Category, image.Size);
 
-        return relativeUrl;
+        // Повертаємо URL для доступу до зображення через API
+        return $"/api/images/{image.Id}";
     }
 
     /// <summary>
-    /// Видалити зображення
+    /// Видалити зображення за Id
     /// </summary>
-    public async Task<bool> DeleteImageAsync(string imageUrl)
+    public async Task<bool> DeleteImageAsync(Guid id)
     {
-        try
+        var result = await _images.DeleteOneAsync(i => i.Id == id);
+
+        if (result.DeletedCount > 0)
         {
-            // Конвертуємо URL в фізичний шлях
-            var relativePath = imageUrl.TrimStart('/');
-            var fullPath = Path.Combine(_environment.WebRootPath, relativePath);
-
-            if (!File.Exists(fullPath))
-            {
-                _logger.LogWarning("Image not found for deletion: {Path}", fullPath);
-                return false;
-            }
-
-            // Видалення файлу
-            await Task.Run(() => File.Delete(fullPath));
-
-            _logger.LogInformation("Deleted image: {Path}", imageUrl);
-
+            _logger.LogInformation("Image deleted: Id={Id}", id);
             return true;
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting image: {Url}", imageUrl);
-            return false;
-        }
+
+        _logger.LogWarning("Image not found for deletion: Id={Id}", id);
+        return false;
     }
 
     /// <summary>
-    /// Отримати список зображень
+    /// Отримати список зображень з пагінацією та фільтрацією за категорією
     /// </summary>
     public async Task<ImageListResponse> GetImagesAsync(
         ImageCategory? category,
         int page,
         int pageSize)
     {
-        await Task.CompletedTask; // Для async сигнатури
+        var filterBuilder = Builders<ImageDocument>.Filter;
+        var filter = filterBuilder.Empty;
 
-        var searchPath = category.HasValue
-            ? Path.Combine(_uploadPath, category.Value.ToString().ToLower())
-            : _uploadPath;
-
-        if (!Directory.Exists(searchPath))
+        if (category.HasValue)
         {
-            return new ImageListResponse
-            {
-                Images = new List<ImageInfo>(),
-                TotalCount = 0,
-                Page = page,
-                PageSize = pageSize
-            };
+            filter = filterBuilder.Eq(i => i.Category, category.Value.ToString().ToLower());
         }
 
-        // Отримання всіх зображень
-        var allFiles = Directory.GetFiles(searchPath, "*.*", SearchOption.AllDirectories)
-            .Where(f => IsImageFile(f))
-            .OrderByDescending(f => File.GetCreationTime(f))
-            .ToList();
+        var totalCount = await _images.CountDocumentsAsync(filter);
 
-        var totalCount = allFiles.Count;
-
-        // Пагінація
-        var pagedFiles = allFiles
+        var images = await _images.Find(filter)
+            .SortByDescending(i => i.CreatedAt)
             .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
+            .Limit(pageSize)
+            .ToListAsync();
 
-        var images = pagedFiles.Select(filePath =>
+        var imageInfos = images.Select(i => new ImageInfo
         {
-            var fileInfo = new FileInfo(filePath);
-            var relativePath = GetRelativeUrl(filePath);
-            var categoryName = GetCategoryFromPath(filePath);
-
-            return new ImageInfo
-            {
-                Url = relativePath,
-                FileName = fileInfo.Name,
-                Size = fileInfo.Length,
-                CreatedAt = fileInfo.CreationTime,
-                Category = categoryName
-            };
+            Url = $"/api/images/{i.Id}",
+            FileName = i.FileName,
+            Size = i.Size,
+            CreatedAt = i.CreatedAt,
+            Category = i.Category
         }).ToList();
 
         return new ImageListResponse
         {
-            Images = images,
-            TotalCount = totalCount,
+            Images = imageInfos,
+            TotalCount = (int)totalCount,
             Page = page,
             PageSize = pageSize
         };
     }
 
     /// <summary>
-    /// Отримати інформацію про зображення
+    /// Отримати інформацію про зображення за Id
     /// </summary>
-    public async Task<ImageInfo?> GetImageInfoAsync(string imageUrl)
+    public async Task<ImageInfo?> GetImageInfoAsync(Guid id)
     {
-        await Task.CompletedTask; // Для async сигнатури
+        var image = await _images.Find(i => i.Id == id).FirstOrDefaultAsync();
 
-        var relativePath = imageUrl.TrimStart('/');
-        var fullPath = Path.Combine(_environment.WebRootPath, relativePath);
-
-        if (!File.Exists(fullPath))
+        if (image == null)
             return null;
-
-        var fileInfo = new FileInfo(fullPath);
-        var categoryName = GetCategoryFromPath(fullPath);
 
         return new ImageInfo
         {
-            Url = imageUrl,
-            FileName = fileInfo.Name,
-            Size = fileInfo.Length,
-            CreatedAt = fileInfo.CreationTime,
-            Category = categoryName
+            Url = $"/api/images/{image.Id}",
+            FileName = image.FileName,
+            Size = image.Size,
+            CreatedAt = image.CreatedAt,
+            Category = image.Category
         };
     }
 
     /// <summary>
-    /// Перевірка чи файл є зображенням
+    /// Отримати повний документ зображення (для віддачі файлу)
     /// </summary>
-    private bool IsImageFile(string filePath)
+    public async Task<ImageDocument?> GetImageByIdAsync(Guid id)
     {
-        var extension = Path.GetExtension(filePath).ToLowerInvariant();
-        return new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" }.Contains(extension);
-    }
-
-    /// <summary>
-    /// Отримати відносний URL з фізичного шляху
-    /// </summary>
-    private string GetRelativeUrl(string fullPath)
-    {
-        var relativePath = Path.GetRelativePath(_environment.WebRootPath, fullPath);
-        return "/" + relativePath.Replace("\\", "/");
-    }
-
-    /// <summary>
-    /// Визначити категорію з шляху до файлу
-    /// </summary>
-    private string GetCategoryFromPath(string fullPath)
-    {
-        var parts = fullPath.Split(Path.DirectorySeparatorChar);
-        var imagesIndex = Array.LastIndexOf(parts, "images");
-
-        if (imagesIndex >= 0 && imagesIndex < parts.Length - 1)
-        {
-            return parts[imagesIndex + 1];
-        }
-
-        return "other";
+        return await _images.Find(i => i.Id == id).FirstOrDefaultAsync();
     }
 }

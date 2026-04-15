@@ -1,13 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Monument.api.Services;
+using Monument.api.Models;        // <-- додано простір імен з моделями
 using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Controllers;
 
-/// <summary>
-/// Контролер для завантаження та управління зображеннями
-/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class ImagesController : ControllerBase
@@ -35,12 +33,10 @@ public class ImagesController : ControllerBase
     {
         try
         {
-            // Валідація файлу
             var validationResult = ValidateImage(file);
             if (!validationResult.IsValid)
                 return BadRequest(new { message = validationResult.Error });
 
-            // Збереження файлу
             var imageUrl = await _imageStorage.SaveImageAsync(file, category);
 
             _logger.LogInformation(
@@ -51,7 +47,7 @@ public class ImagesController : ControllerBase
             return Ok(new ImageUploadResponse
             {
                 Url = imageUrl,
-                FileName = Path.GetFileName(imageUrl),
+                FileName = file.FileName,
                 Size = file.Length,
                 Category = category.ToString().ToLower()
             });
@@ -68,7 +64,7 @@ public class ImagesController : ControllerBase
     /// </summary>
     [Authorize(Roles = "Admin")]
     [HttpPost("upload-multiple")]
-    [RequestSizeLimit(52_428_800)] // 50 MB для кількох файлів
+    [RequestSizeLimit(52_428_800)] // 50 MB
     public async Task<ActionResult<MultipleImageUploadResponse>> UploadMultiple(
         [Required] List<IFormFile> files,
         [FromQuery] ImageCategory category = ImageCategory.Other)
@@ -95,7 +91,7 @@ public class ImagesController : ControllerBase
                 responses.Add(new ImageUploadResponse
                 {
                     Url = imageUrl,
-                    FileName = Path.GetFileName(imageUrl),
+                    FileName = file.FileName,
                     Size = file.Length,
                     Category = category.ToString().ToLower()
                 });
@@ -119,26 +115,26 @@ public class ImagesController : ControllerBase
     }
 
     /// <summary>
-    /// Видалити зображення
+    /// Видалити зображення за Id
     /// </summary>
     [Authorize(Roles = "Admin")]
-    [HttpDelete]
-    public async Task<ActionResult> Delete([FromQuery][Required] string imageUrl)
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(Guid id)
     {
         try
         {
-            var deleted = await _imageStorage.DeleteImageAsync(imageUrl);
+            var deleted = await _imageStorage.DeleteImageAsync(id);
 
             if (!deleted)
                 return NotFound(new { message = "Image not found" });
 
-            _logger.LogInformation("Image deleted: {ImageUrl}", imageUrl);
+            _logger.LogInformation("Image deleted: Id={Id}", id);
 
             return Ok(new { message = "Image deleted successfully" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error deleting image: {ImageUrl}", imageUrl);
+            _logger.LogError(ex, "Error deleting image: Id={Id}", id);
             return StatusCode(500, new { message = "Error deleting image" });
         }
     }
@@ -170,14 +166,14 @@ public class ImagesController : ControllerBase
     }
 
     /// <summary>
-    /// Отримати інформацію про зображення
+    /// Отримати інформацію про зображення за Id
     /// </summary>
-    [HttpGet("info")]
-    public async Task<ActionResult<ImageInfo>> GetInfo([FromQuery][Required] string imageUrl)
+    [HttpGet("info/{id}")]
+    public async Task<ActionResult<ImageInfo>> GetInfo(Guid id)
     {
         try
         {
-            var info = await _imageStorage.GetImageInfoAsync(imageUrl);
+            var info = await _imageStorage.GetImageInfoAsync(id);
 
             if (info == null)
                 return NotFound(new { message = "Image not found" });
@@ -186,35 +182,53 @@ public class ImagesController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error getting image info: {ImageUrl}", imageUrl);
+            _logger.LogError(ex, "Error getting image info: Id={Id}", id);
             return StatusCode(500, new { message = "Error getting image info" });
         }
     }
 
     /// <summary>
-    /// Валідація зображення
+    /// Отримати файл зображення за Id
     /// </summary>
-    private ValidationResult ValidateImage(IFormFile file)
+    [HttpGet("{id}")]
+    [AllowAnonymous]
+    public async Task<ActionResult> GetImage(Guid id)
     {
-        // Перевірка розміру
+        try
+        {
+            var image = await _imageStorage.GetImageByIdAsync(id);
+
+            if (image == null)
+                return NotFound();
+
+            return File(image.Data, image.ContentType);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving image: Id={Id}", id);
+            return StatusCode(500);
+        }
+    }
+
+    // Приватний метод валідації
+    private ImageValidationResult ValidateImage(IFormFile file)
+    {
         if (file.Length == 0)
-            return new ValidationResult { IsValid = false, Error = "File is empty" };
+            return new ImageValidationResult { IsValid = false, Error = "File is empty" };
 
         if (file.Length > 10_485_760) // 10 MB
-            return new ValidationResult { IsValid = false, Error = "File size exceeds 10 MB" };
+            return new ImageValidationResult { IsValid = false, Error = "File size exceeds 10 MB" };
 
-        // Перевірка типу файлу
         var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
 
         if (!allowedExtensions.Contains(extension))
-            return new ValidationResult
+            return new ImageValidationResult
             {
                 IsValid = false,
                 Error = $"Invalid file type. Allowed: {string.Join(", ", allowedExtensions)}"
             };
 
-        // Перевірка MIME типу
         var allowedMimeTypes = new[]
         {
             "image/jpeg",
@@ -224,64 +238,12 @@ public class ImagesController : ControllerBase
         };
 
         if (!allowedMimeTypes.Contains(file.ContentType.ToLowerInvariant()))
-            return new ValidationResult
+            return new ImageValidationResult
             {
                 IsValid = false,
                 Error = "Invalid MIME type"
             };
 
-        return new ValidationResult { IsValid = true };
+        return new ImageValidationResult { IsValid = true };
     }
-}
-
-// ============================================================================
-// DTOs
-// ============================================================================
-
-public class ImageUploadResponse
-{
-    public string Url { get; set; } = string.Empty;
-    public string FileName { get; set; } = string.Empty;
-    public long Size { get; set; }
-    public string Category { get; set; } = string.Empty;
-}
-
-public class MultipleImageUploadResponse
-{
-    public List<ImageUploadResponse> Images { get; set; } = new();
-    public List<string> Errors { get; set; } = new();
-    public int TotalUploaded { get; set; }
-    public int TotalFailed { get; set; }
-}
-
-public class ImageListResponse
-{
-    public List<ImageInfo> Images { get; set; } = new();
-    public int TotalCount { get; set; }
-    public int Page { get; set; }
-    public int PageSize { get; set; }
-}
-
-public class ImageInfo
-{
-    public string Url { get; set; } = string.Empty;
-    public string FileName { get; set; } = string.Empty;
-    public long Size { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string Category { get; set; } = string.Empty;
-}
-
-public class ValidationResult
-{
-    public bool IsValid { get; set; }
-    public string Error { get; set; } = string.Empty;
-}
-
-public enum ImageCategory
-{
-    Products,       // Зображення продуктів
-    Materials,      // Зображення матеріалів
-    Categories,     // Іконки категорій
-    Gallery,        // Галерея робіт
-    Other           // Інші зображення
 }
