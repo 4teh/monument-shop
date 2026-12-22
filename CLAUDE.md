@@ -1,21 +1,28 @@
 # monument-site
 
-Product catalog for a monument company: ASP.NET Core API (.NET 10, MongoDB, SignalR, JWT) and a React UI.
+Online shop of a monument company: ASP.NET Core API (.NET 10, MongoDB, SignalR, JWT) and a React UI.
 
 Reply to the user in Ukrainian. The UI text is Ukrainian. New code comments are in English.
 
 ## Layout
 - `Monument.api/Monument.api/` - API project
-- `monument.ui/` - UI: React 19, TypeScript, Vite, Tailwind; conventions in `monument.ui/.github/copilot-instructions.md`
+  - controllers only map HTTP to services; services hold business rules and database access
+  - requests are separate types in `Contracts/`, never database models
+  - throw `BusinessRuleException` for errors the user should read (in Ukrainian)
+- `Monument.api/Monument.api.Tests/` - integration tests, need MongoDB
+- `monument.ui/` - UI: React 19, TypeScript, Vite, Tailwind, TanStack Query
+  - server data comes from the hooks in `src/services/queries.ts`; do not copy it into state or cache it elsewhere
+  - colors are theme names from `tailwind.config.js`, not hex values
+
+Comment only what the code cannot say: a reason, a limit, a trap.
 
 ## Checks
-- API: `dotnet build` in `Monument.api/Monument.api`
-- UI: `npm run build` and `npm run lint` in `monument.ui`; lint already reports 51 errors and 2 warnings, do not add new ones
-- There are no automated tests
+- API: `dotnet test` in `Monument.api`
+- UI: `npm run build`, `npm run lint` and `npm test` in `monument.ui`
 
 ## Running locally
-- MongoDB: `docker run -d -p 27017:27017 mongo:latest`
-- API: `dotnet run`, https://localhost:5001, needs a JWT key in `Jwt__SecretKey` or user-secrets
+- MongoDB: `docker run -d -p 27017:27017 mongo:8`
+- API: `dotnet run`, https://localhost:5001; without `Jwt__SecretKey` logins last until a restart
 - UI: `npm run dev`, http://localhost:5173
 
 ## Git

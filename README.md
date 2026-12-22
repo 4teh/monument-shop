@@ -20,13 +20,34 @@
 - контакти, тексти й тарифи сайту без змін у коді
 - нові замовлення та повідомлення з'являються без перезавантаження
 
+## Архітектура
+
+```
+Monument.api/Monument.api/     API
+  Controllers/                 маршрути, доступ і коди відповідей
+  Services/                    бізнес-правила та запити до бази
+  Contracts/                   тіла запитів і відповідей з валідацією
+  Models/, Data/               документи MongoDB, індекси, початкові дані
+  Infrastructure/              SignalR-хаб, обробка помилок
+Monument.api/Monument.api.Tests/  інтеграційні тести на справжній MongoDB
+monument.ui/src/               сайт
+  pages/, layouts/             маршрути й каркас сторінок
+  features/                    каталог, замовлення, адмін-панель
+  services/                    HTTP-запити, кеш TanStack Query, SignalR
+```
+
+- Ціни й суму замовлення рахує сервер: браузер надсилає лише товари та кількість.
+- SignalR-події не містять даних, лише повідомляють, що змінилося. Сайт перечитує ці дані через звичайний API з перевіркою прав.
+- Статус замовлення видно лише тому, хто знає і номер, і телефон.
+
 ## Технології
 
 | Частина | Стек |
 |---|---|
 | API | ASP.NET Core 10, SignalR, JWT, BCrypt |
 | База | MongoDB |
-| Сайт | React 19, TypeScript, Vite, Tailwind CSS |
+| Сайт | React 19, TypeScript, Vite, TanStack Query, Tailwind CSS |
+| Тести | xUnit, Vitest, GitHub Actions |
 | Розгортання | Docker, Docker Compose, Render |
 
 ## Локальний запуск
@@ -47,6 +68,15 @@ VITE_API_BASE_URL=http://localhost:5000 npm run dev
 ```
 
 У режимі Development порожня база наповнюється демо-товарами. Адмін-панель: `/admin`, логін `admin`, пароль `admin123`.
+
+Swagger: http://localhost:5000/swagger.
+
+## Тести
+
+```bash
+cd Monument.api && dotnet test   # потрібна MongoDB на localhost:27017
+cd monument.ui && npm test
+```
 
 ## Розгортання на Render (безкоштовно)
 
