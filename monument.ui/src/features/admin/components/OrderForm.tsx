@@ -4,6 +4,7 @@ import { DELIVERY_LABELS, PAYMENT_LABELS, STATUS_LABELS } from '@/features/order
 import { updateOrder } from '@/services/api/orders.api';
 import type { Order, OrderStatus, OrderUpdate } from '@/types/models';
 import { formatPrice, phoneHref } from '@/utils/format';
+import { getFieldErrors } from '@/utils/apiError';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { FormCard } from './FormCard';
 
@@ -22,7 +23,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
     completionDate: order.completionDate,
     notes: order.notes,
   });
-  const { mutate: save, isPending } = useAdminMutation(() => updateOrder(order.id, form), {
+  const { mutate: save, error, isPending } = useAdminMutation(() => updateOrder(order.id, form), {
     invalidates: ['orders'],
     errorMessage: 'Не вдалося зберегти замовлення',
     onSuccess: onClose,
@@ -72,7 +73,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
             value={form.completionDate?.slice(0, 10) ?? ''}
             onChange={e => setForm({ ...form, completionDate: e.target.value ? `${e.target.value}T00:00:00Z` : undefined })}
           />
-          <Input as="textarea" label="Нотатки для майстра" maxLength={2000} className="h-32 resize-y" value={form.notes ?? ''} onChange={e => setForm({ ...form, notes: e.target.value })} />
+          <Input as="textarea" label="Нотатки для майстра" maxLength={2000} className="h-32 resize-y" error={getFieldErrors(error).notes} value={form.notes ?? ''} onChange={e => setForm({ ...form, notes: e.target.value })} />
         </div>
       </div>
     </FormCard>
