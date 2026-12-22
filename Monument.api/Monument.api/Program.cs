@@ -120,11 +120,19 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+// Стискаємо лише статику сайту: у відповідях API є персональні дані
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ["text/html", "text/css", "text/javascript", "image/svg+xml"];
+});
+
 var app = builder.Build();
 
 if (isTemporaryJwtKey)
     app.Logger.LogWarning("Jwt__SecretKey is not set: using a temporary key, logins will not survive a restart");
 
+app.UseResponseCompression();
 app.UseStaticFiles();
 
 // Глобальна обробка помилок
@@ -156,6 +164,10 @@ app.MapControllers();
 
 // Маршрут SignalR Hub
 app.MapHub<DataSyncHub>("/hubs/datasync");
+
+// Зібраний сайт лежить у wwwroot (див. Dockerfile у корені): його маршрути обробляє React
+app.Map("/api/{**rest}", () => Results.NotFound()); // невідомий API не має віддавати HTML
+app.MapFallbackToFile("index.html");
 
 // Простий health check
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
