@@ -1,24 +1,64 @@
 import { useState, type FormEvent } from 'react';
+import { hashKey } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/shared/Button';
 import { updateAboutSettings, updateContactSettings, updateDeliverySettings } from '@/services/api/settings.api';
 import { useSettings } from '@/services/queries';
 import type { SiteSettings } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
+import { confirmLeave, useUnsavedChanges } from '../utils/unsavedChanges';
 import { AdminHeader } from './AdminHeader';
 import { QueryStatus } from './QueryStatus';
 import { AboutSection, ContactSection, DeliverySection } from './SettingsSections';
 
+interface SectionConfig {
+  label: string;
+  Fields: typeof ContactSection;
+  save: (settings: SiteSettings) => Promise<void>;
+  keys: (keyof SiteSettings)[];
+}
+
 const SECTIONS = {
-  contacts: { label: '📞 Контактні дані', Fields: ContactSection, save: updateContactSettings },
-  about: { label: '📖 Про компанію', Fields: AboutSection, save: updateAboutSettings },
-  delivery: { label: '🚚 Доставка та монтаж', Fields: DeliverySection, save: updateDeliverySettings },
-};
+  contacts: {
+    label: '📞 Контактні дані',
+    Fields: ContactSection,
+    save: updateContactSettings,
+    keys: ['phone', 'email', 'address', 'workingHoursWeekdays', 'workingHoursWeekend'],
+  },
+  about: {
+    label: '📖 Про компанію',
+    Fields: AboutSection,
+    save: updateAboutSettings,
+    keys: ['aboutHistory', 'aboutValues', 'aboutStats'],
+  },
+  delivery: {
+    label: '🚚 Доставка та монтаж',
+    Fields: DeliverySection,
+    save: updateDeliverySettings,
+    keys: ['deliveryMethods', 'deliveryRates', 'deliveryNote'],
+  },
+} satisfies Record<string, SectionConfig>;
 type Section = keyof typeof SECTIONS;
 
-const SettingsForm = ({ section, initial }: { section: Section; initial: SiteSettings }) => {
-  const [settings, setSettings] = useState(initial);
-  const { Fields, save } = SECTIONS[section];
+const SettingsForm = ({ section, saved }: { section: Section; saved: SiteSettings }) => {
+  const { Fields, save, keys }: SectionConfig = SECTIONS[section];
+  const [draft, setDraft] = useState(saved);
+  // The saved version the draft was started from.
+  const [base, setBase] = useState(saved);
+
+  const isSame = (a: SiteSettings, b: SiteSettings) => hashKey(keys.map(key => a[key])) === hashKey(keys.map(key => b[key]));
+  const reset = () => {
+    setDraft(saved);
+    setBase(saved);
+  };
+
+  const isDirty = !isSame(draft, base);
+  const isOutdated = !isSame(saved, base);
+  useUnsavedChanges(isDirty);
+
+  // Nothing to lose: the form is untouched, or the new version is what this form has just saved.
+  if (isOutdated && (!isDirty || isSame(saved, draft))) reset();
+
   const { mutate, isPending } = useAdminMutation(save, {
     invalidates: ['settings'],
     errorMessage: 'Не вдалося зберегти налаштування',
@@ -27,13 +67,21 @@ const SettingsForm = ({ section, initial }: { section: Section; initial: SiteSet
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    mutate(settings);
+    mutate(draft);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <Fields settings={settings} onChange={patch => setSettings(prev => ({ ...prev, ...patch }))} />
-      <Button type="submit" disabled={isPending}>{isPending ? 'Збереження...' : '✓ Зберегти'}</Button>
+    <form onSubmit={handleSubmit}>
+      <fieldset disabled={isPending} className="space-y-8">
+        {isOutdated && isDirty && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span>Ці дані щойно змінив інший користувач. Якщо зберегти, його зміни буде перезаписано.</span>
+            <Button variant="outline" size="sm" onClick={reset}>Показати нові дані</Button>
+          </div>
+        )}
+        <Fields settings={draft} onChange={patch => setDraft(prev => ({ ...prev, ...patch }))} />
+        <Button type="submit">{isPending ? 'Збереження...' : '✓ Зберегти'}</Button>
+      </fieldset>
     </form>
   );
 };
@@ -51,14 +99,14 @@ export const AdminSettings = () => {
         {(Object.keys(SECTIONS) as Section[]).map(key => (
           <button
             key={key}
-            onClick={() => setSection(key)}
+            onClick={() => { if (confirmLeave()) setSection(key); }}
             className={`px-6 py-3 font-bold text-sm transition-colors border-b-4 whitespace-nowrap ${section === key ? 'border-teal-500 text-teal-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
           >
             {SECTIONS[key].label}
           </button>
         ))}
       </div>
-      <SettingsForm section={section} initial={settings.data} />
+      <SettingsForm key={section} section={section} saved={settings.data} />
     </div>
   );
 };
