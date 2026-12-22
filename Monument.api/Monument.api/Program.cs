@@ -52,8 +52,10 @@ services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
-services.AddControllers().AddJsonOptions(options =>
+services.AddControllers(options => options.ModelMetadataDetailsProviders.Add(new UkrainianValidationMessages())).AddJsonOptions(options =>
 {
+    // Field names in validation errors are then the same as in the request.
+    options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
     options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
