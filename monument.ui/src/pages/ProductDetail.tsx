@@ -55,20 +55,18 @@ const ProductView = ({ product }: { product: Product }) => {
             </ul>
           )}
 
-          <div className="mt-auto pt-8">
-            <div className="border-t border-slate-200 pt-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-              <div>
-                <p className="text-3xl sm:text-4xl font-serif font-bold text-gold leading-none">{formatPrice(product.price)}</p>
-                <p className="text-xs text-slate-400 mt-2.5 font-medium max-w-sm">
-                  Ціна вказана за базову комплектацію. Остаточна вартість залежить від розмірів та додаткового оформлення.
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 xl:min-w-[250px]">
-                <Button onClick={handleAddToCart} variant="goldBright" size="lg">Додати в кошик</Button>
-                <button onClick={() => setIsOrderModalOpen(true)} className="py-2 text-sm font-bold text-slate-500 hover:text-gold transition-colors">
-                  Купити в 1 клік
-                </button>
-              </div>
+          <div className="mt-8 border-t border-slate-200 pt-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div>
+              <p className="text-3xl sm:text-4xl font-serif font-bold text-gold leading-none">{formatPrice(product.price)}</p>
+              <p className="text-xs text-slate-400 mt-2.5 font-medium max-w-sm">
+                Ціна вказана за базову комплектацію. Остаточна вартість залежить від розмірів та додаткового оформлення.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 xl:min-w-[250px]">
+              <Button onClick={handleAddToCart} variant="goldBright" size="lg">Додати в кошик</Button>
+              <button onClick={() => setIsOrderModalOpen(true)} className="py-2 text-sm font-bold text-slate-500 hover:text-gold transition-colors">
+                Купити в 1 клік
+              </button>
             </div>
           </div>
         </div>

@@ -54,9 +54,11 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
         return users.ConvertAll(UserProfile.From);
     }
 
+    public Task<bool> IsActiveAsync(Guid id) => db.Users.Find(u => u.Id == id && u.IsActive).AnyAsync();
+
     public async Task<UserProfile?> GetProfileAsync(Guid id)
     {
-        var user = await db.Users.Find(u => u.Id == id && u.IsActive).FirstOrDefaultAsync();
+        var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync();
         return user == null ? null : UserProfile.From(user);
     }
 
