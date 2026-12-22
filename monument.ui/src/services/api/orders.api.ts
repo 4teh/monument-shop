@@ -1,6 +1,6 @@
 // src/services/api/orders.api.ts
 import { apiClient } from './api.client';
-import type { Order, OrderStatistics } from '@/types/models';
+import type { CreateOrderRequest, Order, OrderStatistics, OrderTracking } from '@/types/models';
 
 const ENDPOINT = '/orders';
 
@@ -51,7 +51,7 @@ export const getOrderStatisticsAsync = async (): Promise<OrderStatistics> => {
 };
 
 // POST: Створити нове замовлення
-export const createOrderAsync = async (orderData: Omit<Order, 'id' | 'date' | 'status'>): Promise<Order> => {
+export const createOrderAsync = async (orderData: CreateOrderRequest): Promise<Order> => {
   // Сервер створить замовлення, призначить йому ID, дату (date) та початковий статус (наприклад, 'new')
   const newOrder = await apiClient.post<unknown, Order>(ENDPOINT, orderData);
   
@@ -63,6 +63,11 @@ export const createOrderAsync = async (orderData: Omit<Order, 'id' | 'date' | 's
   }
   
   return newOrder;
+};
+
+// GET: Статус замовлення для клієнта (за номером і телефоном)
+export const trackOrderAsync = async (number: string, phone: string): Promise<OrderTracking> => {
+  return apiClient.get(`${ENDPOINT}/track`, { params: { number, phone } });
 };
 
 // PATCH: Оновити ТІЛЬКИ статус замовлення (Легкий запит)

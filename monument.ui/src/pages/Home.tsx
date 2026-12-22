@@ -14,6 +14,15 @@ const SearchIcon = () => (
   </svg>
 );
 
+type SortKey = 'default' | 'priceAsc' | 'priceDesc' | 'name';
+
+const SORT_LABELS: Record<SortKey, string> = {
+  default: 'За замовчуванням',
+  priceAsc: 'Спочатку дешевші',
+  priceDesc: 'Спочатку дорожчі',
+  name: 'За назвою',
+};
+
 export const Home: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>(
     () => sessionStorage.getItem('catalogCategory') || 'all'
@@ -30,6 +39,7 @@ export const Home: React.FC = () => {
     sessionStorage.setItem('catalogSearch', searchQuery);
   }, [searchQuery]);
   
+  const [sortBy, setSortBy] = useState<SortKey>('default');
   const [products, setProducts] = useState<Product[]>(getProductsCached() || []);
   const [categories, setCategories] = useState<Category[]>(getCategoriesCached() || []); 
   const [isLoading, setIsLoading] = useState<boolean>(!getProductsCached() || !getCategoriesCached());
@@ -85,8 +95,13 @@ export const Home: React.FC = () => {
       result = result.filter(p => p.name.toLowerCase().includes(query));
     }
 
-    return result;
-  }, [products, visibleCategories, selectedCategory, categories.length, searchQuery]);
+    switch (sortBy) {
+      case 'priceAsc': return [...result].sort((a, b) => a.price - b.price);
+      case 'priceDesc': return [...result].sort((a, b) => b.price - a.price);
+      case 'name': return [...result].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+      default: return result;
+    }
+  }, [products, visibleCategories, selectedCategory, categories.length, searchQuery, sortBy]);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFB]">
@@ -156,6 +171,20 @@ export const Home: React.FC = () => {
                   )}
                 </div>
 
+              </div>
+
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+                <span>Знайдено: {filteredProducts.length}</span>
+                <label className="flex items-center gap-2">
+                  Сортування
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortKey)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-800 focus:outline-none focus:border-[#B08A3C]"
+                  >
+                    {(Object.keys(SORT_LABELS) as SortKey[]).map(key => <option key={key} value={key}>{SORT_LABELS[key]}</option>)}
+                  </select>
+                </label>
               </div>
 
               {/* Сітка товарів */}

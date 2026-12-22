@@ -83,6 +83,32 @@ namespace Monument.api.Models
         [BsonRepresentation(BsonType.String)]
         public Guid Id { get; set; } = Guid.NewGuid();
 
+        // Короткий номер, за яким клієнт відстежує замовлення
+        [BsonElement("number")]
+        public string Number { get; set; } = string.Empty;
+
+        [BsonElement("items")]
+        public List<OrderItem> Items { get; set; } = new();
+
+        [BsonElement("customerEmail")]
+        public string? CustomerEmail { get; set; }
+
+        [BsonElement("deliveryType")]
+        [BsonRepresentation(BsonType.String)]
+        public DeliveryType? DeliveryType { get; set; }
+
+        [BsonElement("deliveryAddress")]
+        public string? DeliveryAddress { get; set; }
+
+        [BsonElement("paymentMethod")]
+        [BsonRepresentation(BsonType.String)]
+        public PaymentMethod? PaymentMethod { get; set; }
+
+        [BsonElement("customerComment")]
+        public string? CustomerComment { get; set; }
+
+        // Підсумок для списків: перший товар, коротка назва і загальна кількість.
+        // Повний склад замовлення зберігається в Items.
         [BsonElement("productId")]
         [BsonRepresentation(BsonType.String)]
         public Guid ProductId { get; set; }
@@ -113,6 +139,35 @@ namespace Monument.api.Models
 
         [BsonElement("notes")]
         public string? Notes { get; set; }
+    }
+
+    public class OrderItem
+    {
+        [BsonElement("productId")]
+        [BsonRepresentation(BsonType.String)]
+        public Guid ProductId { get; set; }
+
+        [BsonElement("productName")]
+        public string ProductName { get; set; } = string.Empty;
+
+        [BsonElement("price")]
+        public decimal Price { get; set; }
+
+        [BsonElement("quantity")]
+        public int Quantity { get; set; }
+    }
+
+    public enum DeliveryType
+    {
+        Pickup,
+        Delivery,
+        DeliveryWithInstallation
+    }
+
+    public enum PaymentMethod
+    {
+        Cash,
+        BankTransfer
     }
 
     public enum OrderStatus

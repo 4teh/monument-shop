@@ -1,17 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/models';
-import { API_CONFIG } from '@/config';
+import { CartIcon } from '@/components/shared/CartIcon';
+import { useCart } from '@/context/CartContext';
+import { notify } from '@/services/toast';
+import { getImageUrl } from '@/utils/imageUrl';
 
 interface ProductCardProps {
   product: Product;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const getImageUrl = (url: string) => {
-    if (!url) return '';
-    if (url.startsWith('http')) return url;
-    return `${API_CONFIG.BASE_URL}${url}`;
+  const cart = useCart();
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault(); // Картка сама є посиланням
+    cart.add(product.id);
+    notify.success('Додано в кошик');
   };
 
   return (
@@ -55,9 +60,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               </span>
             </div>
             
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-50 border border-slate-100 text-slate-400 flex items-center justify-center group-hover:bg-[#B08A3C] group-hover:border-[#B08A3C] group-hover:text-white transition-all duration-300 shadow-sm flex-shrink-0 ml-3">
-              <svg className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-            </div>
+            <button
+              type="button"
+              onClick={handleAdd}
+              aria-label={`Додати в кошик: ${product.name}`}
+              title="Додати в кошик"
+              className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 text-slate-500 flex items-center justify-center hover:bg-[#B08A3C] hover:border-[#B08A3C] hover:text-white transition-all duration-300 shadow-sm flex-shrink-0 ml-3"
+            >
+              <CartIcon className="w-5 h-5" />
+            </button>
           </div>
         </div>
 

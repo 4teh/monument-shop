@@ -67,7 +67,11 @@ export const AdminProducts: React.FC = () => {
         }
       }
 
-      const payload = { ...formData, images: finalImages };
+      const payload = {
+        ...formData,
+        images: finalImages,
+        specifications: formData.specifications?.map(s => s.trim()).filter(Boolean),
+      };
       
       if (editingId) {
         const before = products.find(p => p.id === editingId)?.images ?? [];
@@ -102,6 +106,8 @@ export const AdminProducts: React.FC = () => {
       description: product.description || '',
       fullDescription: product.fullDescription || '',
       images: product.images || [],
+      color: product.color,
+      specifications: product.specifications || [],
     });
     setEditingId(product.id);
     setLocalFiles([]); 

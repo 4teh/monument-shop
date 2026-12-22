@@ -94,6 +94,7 @@ Monument.Api/
 - `GET /api/orders?startDate={date}&endDate={date}` - фільтрація за датою
 - `GET /api/orders/{id}` - отримати замовлення за ID
 - `GET /api/orders/statistics` - статистика замовлень
+- `GET /api/orders/track?number={number}&phone={phone}` - статус замовлення для клієнта
 - `POST /api/orders` - створити нове замовлення
 - `PUT /api/orders/{id}` - оновити замовлення
 - `PATCH /api/orders/{id}/status` - оновити статус замовлення

@@ -6,6 +6,7 @@ import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
 import { Badge } from '@/components/shared/Badge';
 import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
+import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/features/ordering/orderLabels';
 import type { Order } from '@/types/models';
 
 const TABLE_COLUMNS = [
@@ -146,7 +147,7 @@ export const AdminOrders: React.FC = () => {
         <div className={`bg-gray-50 rounded-xl p-6 border-2 shadow-sm animate-fade-in transition-colors duration-500 ${isSaving ? 'border-green-400 bg-green-50' : 'border-indigo-200'}`}>
           <div className="flex justify-between items-center mb-6 border-b-2 border-indigo-100 pb-3">
             <h3 className="text-2xl font-bold text-gray-800">
-              📋 Деталі (ID: <span className="font-mono text-indigo-600">{editingOrder.id}</span>)
+              📋 Деталі (ID: <span className="font-mono text-indigo-600">{editingOrder.number || editingOrder.id}</span>)
             </h3>
             <button onClick={() => setEditingOrder(null)} className="text-gray-500 hover:text-gray-700 text-2xl font-bold transition transform hover:scale-110">✕</button>
           </div>
@@ -158,13 +159,29 @@ export const AdminOrders: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div><span className="text-gray-500 block mb-1">Ім'я:</span> <span className="font-bold text-gray-800 text-base">{editingOrder.customerName}</span></div>
                   <div><span className="text-gray-500 block mb-1">Телефон:</span> <a href={`tel:${editingOrder.customerPhone}`} className="font-bold font-mono text-indigo-600 hover:text-indigo-800 text-base">{editingOrder.customerPhone}</a></div>
+                  {editingOrder.customerEmail && <div className="col-span-2"><span className="text-gray-500 block mb-1">Email:</span> <a href={`mailto:${editingOrder.customerEmail}`} className="font-bold text-indigo-600">{editingOrder.customerEmail}</a></div>}
+                  {editingOrder.deliveryType && <div><span className="text-gray-500 block mb-1">Отримання:</span> <span className="font-bold text-gray-800">{DELIVERY_LABELS[editingOrder.deliveryType]}</span></div>}
+                  {editingOrder.paymentMethod && <div><span className="text-gray-500 block mb-1">Оплата:</span> <span className="font-bold text-gray-800">{PAYMENT_LABELS[editingOrder.paymentMethod]}</span></div>}
+                  {editingOrder.deliveryAddress && <div className="col-span-2"><span className="text-gray-500 block mb-1">Адреса:</span> <span className="font-bold text-gray-800">{editingOrder.deliveryAddress}</span></div>}
+                  {editingOrder.customerComment && <div className="col-span-2"><span className="text-gray-500 block mb-1">Коментар клієнта:</span> <span className="text-gray-800 whitespace-pre-line">{editingOrder.customerComment}</span></div>}
                 </div>
               </div>
 
               <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                 <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2 border-b pb-2"><span>🛍️</span> Товар</h4>
                 <div className="space-y-4 text-sm">
-                  <div><span className="text-gray-500 block mb-1">Назва:</span> <span className="font-bold text-gray-800 text-lg">{editingOrder.productName}</span></div>
+                  {editingOrder.items?.length ? (
+                    <ul className="space-y-2">
+                      {editingOrder.items.map(item => (
+                        <li key={item.productId} className="flex justify-between gap-4">
+                          <span className="font-bold text-gray-800">{item.productName} × {item.quantity}</span>
+                          <span className="text-gray-600 whitespace-nowrap">{(item.price * item.quantity).toLocaleString('uk-UA')} ₴</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div><span className="text-gray-500 block mb-1">Назва:</span> <span className="font-bold text-gray-800 text-lg">{editingOrder.productName}</span></div>
+                  )}
                   <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded-lg">
                     <div><span className="text-gray-500 block mb-1">Кількість:</span> <span className="font-bold text-gray-800 text-lg">×{editingOrder.quantity} шт.</span></div>
                     <div><span className="text-gray-500 block mb-1">Сума:</span> <span className="font-black text-indigo-500 text-xl">{editingOrder.totalPrice.toLocaleString('uk-UA')} ₴</span></div>
@@ -258,7 +275,7 @@ export const AdminOrders: React.FC = () => {
                       
                       <TableCell>
                         <div className="text-gray-900 font-bold mb-1">{new Date(order.date).toLocaleDateString('uk-UA')}</div>
-                        <div className="text-gray-500 font-mono text-[10px] tracking-tighter">{order.id}</div>
+                        <div className="text-gray-500 font-mono text-[11px]">{order.number || order.id}</div>
                       </TableCell>
                       
                       <TableCell>
