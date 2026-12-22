@@ -37,7 +37,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
       });
       
       onSuccess();
-    } catch (error) {
+    } catch {
       notify.error('Помилка при оформленні замовлення. Спробуйте ще раз.');
     } finally {
       setIsSubmitting(false);

@@ -5,6 +5,7 @@ using MongoDB.Driver;
 using Monument.api.Hubs;
 using Monument.api.Models;
 using Monument.api.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace Monument.api.Controllers
 {
@@ -21,6 +22,7 @@ namespace Monument.api.Controllers
             _hubContext = hubContext;
         }
 
+        [Authorize]
         [HttpGet]
         public async Task<ActionResult<List<Order>>> GetAll(
             [FromQuery] OrderStatus? status = null,
@@ -51,6 +53,7 @@ namespace Monument.api.Controllers
             return Ok(orders);
         }
 
+        [Authorize]
         [HttpGet("{id}")]
         public async Task<ActionResult<Order>> GetById(Guid id)
         {
@@ -65,27 +68,29 @@ namespace Monument.api.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Create([FromBody] Order order)
+        public async Task<ActionResult<Order>> Create([FromBody] CreateOrderRequest request)
         {
-            if (order.Id == Guid.Empty)
-                order.Id = Guid.NewGuid();
-
-            order.Date = DateTime.UtcNow;
-
-            // Явно встановлюємо початковий статус
-            order.Status = OrderStatus.Pending;
-
             // Перевірка існування продукту
             var product = await _mongoDb.Products
-                .Find(p => p.Id == order.ProductId)
+                .Find(p => p.Id == request.ProductId)
                 .FirstOrDefaultAsync();
 
             if (product == null)
                 return BadRequest("Product not found");
 
-            // Автоматичне заповнення назви продукту та розрахунок ціни
-            order.ProductName = product.Name;
-            order.TotalPrice = product.Price * order.Quantity;
+            // Назву, ціну, дату і статус визначає сервер, а не клієнт
+            var order = new Order
+            {
+                ProductId = product.Id,
+                ProductName = product.Name,
+                CustomerName = request.CustomerName.Trim(),
+                CustomerPhone = request.CustomerPhone.Trim(),
+                Quantity = request.Quantity,
+                TotalPrice = product.Price * request.Quantity,
+                Notes = request.Notes,
+                Date = DateTime.UtcNow,
+                Status = OrderStatus.Pending
+            };
 
             await _mongoDb.Orders.InsertOneAsync(order);
 
@@ -95,6 +100,7 @@ namespace Monument.api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Update(Guid id, [FromBody] Order order)
         {
@@ -120,6 +126,7 @@ namespace Monument.api.Controllers
             return Ok(order);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPatch("{id}/status")]
         public async Task<ActionResult<Order>> UpdateStatus(Guid id, [FromBody] UpdateStatusRequest request)
         {
@@ -142,7 +149,7 @@ namespace Monument.api.Controllers
 
             order.Status = request.Status;
             if (request.Status == OrderStatus.Completed)
-                order.CompletionDate = DateTime.UtcNow;
+                order.CompletionDate ??= DateTime.UtcNow;
 
             // Сповіщення через SignalR
             await _hubContext.Clients.All.SendAsync("OrderChanged", id.ToString(), "updated");
@@ -165,6 +172,7 @@ namespace Monument.api.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpGet("statistics")]
         public async Task<ActionResult<OrderStatistics>> GetStatistics(
             [FromQuery] DateTime? startDate = null,
@@ -198,6 +206,23 @@ namespace Monument.api.Controllers
 
             return Ok(statistics);
         }
+    }
+
+    public class CreateOrderRequest
+    {
+        public Guid ProductId { get; set; }
+
+        [Required, StringLength(100)]
+        public string CustomerName { get; set; } = string.Empty;
+
+        [Required, StringLength(30, MinimumLength = 7)]
+        public string CustomerPhone { get; set; } = string.Empty;
+
+        [Range(1, 1000)]
+        public int Quantity { get; set; }
+
+        [StringLength(2000)]
+        public string? Notes { get; set; }
     }
 
     public class UpdateStatusRequest

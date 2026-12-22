@@ -54,7 +54,10 @@ namespace Monument.api.Middleware
             var response = new ErrorResponse
             {
                 StatusCode = (int)code,
-                Message = exception.Message,
+                // У production не розкриваємо внутрішні деталі помилок сервера
+                Message = code == HttpStatusCode.InternalServerError && !_env.IsDevelopment()
+                    ? "Internal server error"
+                    : exception.Message,
                 Details = _env.IsDevelopment() ? exception.StackTrace : null
             };
 

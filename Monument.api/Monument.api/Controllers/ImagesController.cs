@@ -201,6 +201,8 @@ public class ImagesController : ControllerBase
             if (image == null)
                 return NotFound();
 
+            // Вміст за цим Id ніколи не змінюється, тож браузер може кешувати його назавжди
+            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
             return File(image.Data, image.ContentType);
         }
         catch (Exception ex)

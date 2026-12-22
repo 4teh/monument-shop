@@ -31,7 +31,7 @@ export const AdminStatistics: React.FC = () => {
   const stats = useMemo(() => {
     const totalOrders = orders.length;
     const pendingOrders = orders.filter(o => o.status === 'pending').length;
-    const inProgressOrders = orders.filter(o => o.status === 'in_progress').length;
+    const inProgressOrders = orders.filter(o => o.status === 'inProgress').length;
     
     const totalRevenue = orders
       .filter(o => o.status === 'completed')
@@ -54,7 +54,7 @@ export const AdminStatistics: React.FC = () => {
   const getStatusBadge = (status: Order['status']) => {
     switch (status) {
       case 'completed': return <Badge variant="green">✓ Завершено</Badge>;
-      case 'in_progress': return <Badge variant="blue">🔧 В роботі</Badge>;
+      case 'inProgress': return <Badge variant="blue">🔧 В роботі</Badge>;
       case 'pending': return <Badge variant="yellow">⏳ Очікує</Badge>;
       case 'cancelled': return <Badge variant="red">✕ Скасовано</Badge>;
       default: return null;

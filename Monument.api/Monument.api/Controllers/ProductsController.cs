@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using MongoDB.Driver;
 using Monument.api.Hubs;
 using Monument.api.Models;
 using Monument.api.Services;
+using System.Text.RegularExpressions;
 
 namespace Monument.api.Controllers
 {
@@ -48,6 +50,7 @@ namespace Monument.api.Controllers
             return Ok(product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<Product>> Create([FromBody] Product product)
         {
@@ -80,6 +83,7 @@ namespace Monument.api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Update(Guid id, [FromBody] Product product)
         {
@@ -115,6 +119,7 @@ namespace Monument.api.Controllers
             return Ok(product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(Guid id)
         {
@@ -135,9 +140,11 @@ namespace Monument.api.Controllers
             if (string.IsNullOrWhiteSpace(query))
                 return BadRequest("Search query is required");
 
+            // Екрануємо ввід, щоб він шукався як текст, а не як регулярний вираз
+            var pattern = new MongoDB.Bson.BsonRegularExpression(Regex.Escape(query), "i");
             var filter = Builders<Product>.Filter.Or(
-                Builders<Product>.Filter.Regex(p => p.Name, new MongoDB.Bson.BsonRegularExpression(query, "i")),
-                Builders<Product>.Filter.Regex(p => p.Description, new MongoDB.Bson.BsonRegularExpression(query, "i"))
+                Builders<Product>.Filter.Regex(p => p.Name, pattern),
+                Builders<Product>.Filter.Regex(p => p.Description, pattern)
             );
 
             var products = await _mongoDb.Products

@@ -9,6 +9,7 @@ import { Contacts } from './pages/Contacts';
 import { ProductDetail } from './pages/ProductDetail';
 import { Admin } from './pages/Admin';
 import { ScrollToTop } from './layouts/ScrollToTop';
+import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { MapSharedLayout } from './layouts/MapSharedLayout';
 import { signalRService } from './services/api/signalr.service';
@@ -51,6 +52,8 @@ function App() {
               <Route path="/delivery" element={<Delivery />} />
               <Route path="/contacts" element={<Contacts />} />
             </Route>
+
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           <Route path="/login" element={<Login />} />

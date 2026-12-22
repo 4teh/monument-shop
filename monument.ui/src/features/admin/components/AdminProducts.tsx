@@ -70,7 +70,13 @@ export const AdminProducts: React.FC = () => {
       const payload = { ...formData, images: finalImages };
       
       if (editingId) {
+        const before = products.find(p => p.id === editingId)?.images ?? [];
         await updateProduct(editingId, payload);
+
+        // Товар збережено: прибираємо з сервера фото, які з нього вилучили
+        const removed = before.filter(url => !finalImages.includes(url));
+        const results = await Promise.allSettled(removed.map(url => imagesAPI.delete(url)));
+        results.forEach(r => { if (r.status === 'rejected') console.error('Не вдалося видалити зображення', r.reason); });
       } else {
         await createProduct(payload);
       }

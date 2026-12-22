@@ -81,7 +81,7 @@ export const ProductDetail: React.FC = () => {
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) return;
-      if (!product) setIsLoading(true);
+      if (!getProductsCached()?.some(p => p.id === id)) setIsLoading(true);
 
       try {
         const [foundProduct, categoriesData] = await Promise.all([

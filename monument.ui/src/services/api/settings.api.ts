@@ -35,7 +35,7 @@ export const getSettingsAsync = async (): Promise<SiteSettings> => {
   // Пояснення: Фронтенд більше не містить "захардкоджених" дефолтних значень.
   // За ініціалізацію порожньої бази відповідає бекенд (Database Seeder), 
   // тому ми просто довіряємо даним, які прийшли з сервера.
-  const data = await apiClient.get<any, SiteSettings>(ENDPOINT);
+  const data = await apiClient.get<unknown, SiteSettings>(ENDPOINT);
   
   // Тихо оновлюємо кеш без генерації подій, щоб уникнути нескінченних петель
   cachedSettings = data;

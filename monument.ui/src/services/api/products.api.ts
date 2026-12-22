@@ -36,7 +36,7 @@ export const getProductsAsync = async (categoryId?: string): Promise<Product[]> 
   // Фронтенд не повинен завантажувати 1000 товарів, щоб відфільтрувати 10.
   const url = categoryId ? `${ENDPOINT}?categoryId=${categoryId}` : ENDPOINT;
   
-  const data = await apiClient.get<any, Product[]>(url);
+  const data = await apiClient.get<unknown, Product[]>(url);
   
   // Пояснення: Ми кешуємо лише повний список товарів. Якщо був запит з фільтром,
   // ми не перезаписуємо загальний кеш, щоб не "зламати" інші компоненти.
@@ -62,7 +62,7 @@ export const getProductByIdAsync = async (id: string): Promise<Product> => {
 // POST: Створити новий продукт
 export const addProductAsync = async (product: Omit<Product, 'id'>): Promise<Product> => {
   // Бекенд (MongoDB) сам генерує Guid/ObjectId та повертає створений документ
-  const newProduct = await apiClient.post<any, Product>(ENDPOINT, product);
+  const newProduct = await apiClient.post<unknown, Product>(ENDPOINT, product);
   
   // Пояснення: Дані змінилися. Ми мутуємо кеш і "кричимо" системі про оновлення,
   // щоб таблиці та списки відрендерили новий товар.

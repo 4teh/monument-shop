@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { loginAsync } from '@/services/auth/auth.api';
 
@@ -12,7 +13,7 @@ export const Login: React.FC = () => {
   const location = useLocation();
 
   // Куди перенаправити після входу (за замовчуванням в адмінку)
-  const from = (location.state as any)?.from?.pathname || '/admin';
+  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/admin';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,8 +23,11 @@ export const Login: React.FC = () => {
     try {
       await loginAsync({ username, password });
       navigate(from, { replace: true });
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Невірне ім’я користувача або пароль');
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      setError(status === 401 || status === 400
+        ? 'Невірне ім’я користувача або пароль'
+        : 'Сервер недоступний. Спробуйте пізніше.');
     } finally {
       setIsLoading(false);
     }
@@ -37,7 +41,7 @@ export const Login: React.FC = () => {
             Вхід в систему
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Панель управління "Граніт-Майстер"
+            Панель управління "Граніт-Сервіс"
           </p>
         </div>
         

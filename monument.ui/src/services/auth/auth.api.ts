@@ -8,7 +8,7 @@ import type { LoginCredentials, AuthResponse } from '@/types/auth';
  */
 export const loginAsync = async (credentials: LoginCredentials): Promise<AuthResponse> => {
   // Запит до ASP.NET контролера
-  const data = await apiClient.post<any, AuthResponse>('/auth/login', credentials);
+  const data = await apiClient.post<unknown, AuthResponse>('/auth/login', credentials);
   
   // Зберігаємо токен для подальших запитів (apiClient підхопить його автоматично)
   if (data.token) {
@@ -16,6 +16,14 @@ export const loginAsync = async (credentials: LoginCredentials): Promise<AuthRes
   }
   
   return data;
+};
+
+/**
+ * Зміна пароля поточного користувача
+ * POST /api/auth/change-password
+ */
+export const changePasswordAsync = async (currentPassword: string, newPassword: string): Promise<void> => {
+  await apiClient.post('/auth/change-password', { currentPassword, newPassword });
 };
 
 /**

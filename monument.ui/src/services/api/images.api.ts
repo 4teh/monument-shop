@@ -35,7 +35,8 @@ export const imagesAPI = {
    * Видалити зображення з сервера
    */
   delete: async (imageUrl: string): Promise<void> => {
-    // Ендпоінт очікує URL через query parameter
-    return apiClient.delete(`${ENDPOINT}?imageUrl=${encodeURIComponent(imageUrl)}`);
+    // URL має вигляд /api/images/{id}; зовнішні посилання серверу не належать
+    const id = imageUrl.match(/\/api\/images\/([0-9a-f-]{36})$/i)?.[1];
+    if (id) await apiClient.delete(`${ENDPOINT}/${id}`);
   }
 };

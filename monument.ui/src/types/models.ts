@@ -38,9 +38,19 @@ export interface Order {
   quantity: number;
   totalPrice: number; // Нове поле замість price
   date: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-  completionDate?: string;
+  status: 'pending' | 'inProgress' | 'completed' | 'cancelled';
+  completionDate?: string | null;
   notes?: string;
+}
+
+export interface OrderStatistics {
+  totalOrders: number;
+  pendingOrders: number;
+  inProgressOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  totalRevenue: number;
+  averageOrderValue: number;
 }
 
 export interface SiteSettings {

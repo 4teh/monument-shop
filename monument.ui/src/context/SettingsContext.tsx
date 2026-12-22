@@ -1,7 +1,6 @@
 // src/context/SettingsContext.tsx
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { getSettingsAsync, getSettingsCached } from '@/services/api/settings.api';
-import { useRealTimeSettings } from '@/features/admin/hooks/useRealTimeSettings';
 import type { SiteSettings } from '@/types/models';
 
 const SettingsContext = createContext<SiteSettings | null>(null);
@@ -10,16 +9,18 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [settings, setSettings] = useState<SiteSettings | null>(getSettingsCached());
 
   useEffect(() => {
-    if (!settings) {
-      getSettingsAsync().then(setSettings);
-    }
-
-    // Ця функція тепер ловитиме оновлення і від поточної вкладки, і від інших!
-    const handleLocalUpdate = async () => {
-      // getSettingsAsync тепер гарантовано повертає актуальний кеш
-      const updated = await getSettingsAsync();
-      setSettings(updated);
+    const load = async () => {
+      try {
+        setSettings(await getSettingsAsync());
+      } catch (error) {
+        console.error('Не вдалося завантажити налаштування сайту', error);
+      }
     };
+
+    if (!getSettingsCached()) load();
+
+    // Подія приходить від поточної вкладки, інших вкладок і від сервера (SignalR)
+    const handleLocalUpdate = () => { load(); };
     
     window.addEventListener('settingsUpdated', handleLocalUpdate);
 
@@ -28,11 +29,6 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     };
   }, []); // [] гарантує виконання лише раз
 
-  // Підключення SignalR (якщо колись піднімеш бекенд)
-  useRealTimeSettings((newSettings) => {
-    setSettings(newSettings);
-  });
-
   return (
     <SettingsContext.Provider value={settings}>
       {children}
@@ -40,4 +36,5 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- хук тримаємо поруч із провайдером
 export const useSettings = () => useContext(SettingsContext);

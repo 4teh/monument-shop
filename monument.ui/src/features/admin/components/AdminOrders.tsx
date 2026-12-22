@@ -38,45 +38,22 @@ export const AdminOrders: React.FC = () => {
     return () => window.removeEventListener('ordersUpdated', handleSync);
   }, [isSaving]);
 
-  const getStatusInfo = (status: any): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
-    const s = String(status).toLowerCase();
-    switch (s) {
-      case '0':
-      case 'pending': return { variant: 'yellow', text: '⏳ Очікує' };
-      case '1':
-      case 'inprogress':
-      case 'in_progress': return { variant: 'blue', text: '🔧 В роботі' };
-      case '2':
+  const getStatusInfo = (status: Order['status']): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
+    switch (status) {
+      case 'inProgress': return { variant: 'blue', text: '🔧 В роботі' };
       case 'completed': return { variant: 'green', text: '✓ Завершено' };
-      case '3':
       case 'cancelled': return { variant: 'red', text: '✕ Скасовано' };
-      default: return { variant: 'yellow', text: 'Невідомо' };
+      default: return { variant: 'yellow', text: '⏳ Очікує' };
     }
   };
 
-  const getStatusColorClass = (status: any) => {
-    const s = String(status).toLowerCase();
-    switch (s) {
-      case '0':
-      case 'pending': return 'bg-yellow-50 text-yellow-800 border-yellow-200';
-      case '1':
-      case 'inprogress':
-      case 'in_progress': return 'bg-blue-50 text-blue-800 border-blue-200';
-      case '2':
+  const getStatusColorClass = (status: Order['status']) => {
+    switch (status) {
+      case 'inProgress': return 'bg-blue-50 text-blue-800 border-blue-200';
       case 'completed': return 'bg-green-50 text-green-800 border-green-200';
-      case '3':
       case 'cancelled': return 'bg-red-50 text-red-800 border-red-200';
-      default: return 'bg-gray-50 text-gray-800 border-gray-200';
+      default: return 'bg-yellow-50 text-yellow-800 border-yellow-200';
     }
-  };
-
-  const getNormalizedStatusForSelect = (status: any): string => {
-    const s = String(status).toLowerCase();
-    if (s === '0' || s === 'pending') return 'Pending';
-    if (s === '1' || s === 'inprogress' || s === 'in_progress') return 'InProgress';
-    if (s === '2' || s === 'completed') return 'Completed';
-    if (s === '3' || s === 'cancelled') return 'Cancelled';
-    return 'Pending';
   };
 
   const handleSaveOrder = () => {
@@ -203,14 +180,14 @@ export const AdminOrders: React.FC = () => {
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">Статус замовлення</label>
                   <select
-                    value={getNormalizedStatusForSelect(editingOrder.status)}
+                    value={editingOrder.status}
                     onChange={(e) => setEditingOrder({ ...editingOrder, status: e.target.value as Order['status'] })}
                     className={`w-full border-2 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold transition ${getStatusColorClass(editingOrder.status)}`}
                   >
-                    <option value="Pending">⏳ Очікує</option>
-                    <option value="InProgress">🔧 В роботі</option>
-                    <option value="Completed">✓ Завершено</option>
-                    <option value="Cancelled">✕ Скасовано</option>
+                    <option value="pending">⏳ Очікує</option>
+                    <option value="inProgress">🔧 В роботі</option>
+                    <option value="completed">✓ Завершено</option>
+                    <option value="cancelled">✕ Скасовано</option>
                   </select>
                 </div>
 
@@ -221,7 +198,7 @@ export const AdminOrders: React.FC = () => {
                     value={editingOrder.completionDate ? editingOrder.completionDate.split('T')[0] : ''}
                     onChange={(e) => setEditingOrder({ 
                       ...editingOrder, 
-                      completionDate: e.target.value ? new Date(e.target.value).toISOString() : null as any 
+                      completionDate: e.target.value ? new Date(e.target.value).toISOString() : null 
                     })}
                     className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 font-medium text-gray-800"
                   />
@@ -272,10 +249,9 @@ export const AdminOrders: React.FC = () => {
                     : null;
 
                   const statusInfo = getStatusInfo(order.status);
-                  const normalizedStatus = getNormalizedStatusForSelect(order.status);
                   
-                  const isFinished = normalizedStatus === 'Completed';
-                  const isCancelled = normalizedStatus === 'Cancelled';
+                  const isFinished = order.status === 'completed';
+                  const isCancelled = order.status === 'cancelled';
 
                   return (
                     <TableRow key={order.id}>

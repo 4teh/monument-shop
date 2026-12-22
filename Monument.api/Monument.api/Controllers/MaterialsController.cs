@@ -43,6 +43,7 @@ namespace Monument.api.Controllers
             return Ok(material);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<Material>> Create([FromBody] Material material)
         {
@@ -57,6 +58,7 @@ namespace Monument.api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = material.Id }, material);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<ActionResult<Material>> Update(Guid id, [FromBody] Material material)
         {

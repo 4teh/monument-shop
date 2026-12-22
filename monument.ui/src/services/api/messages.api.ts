@@ -20,7 +20,7 @@ export const getMessagesCached = (): ContactMessage[] | null => cachedMessages;
 // ПУБЛІЧНИЙ ЕНДПОІНТ (Для клієнтів на сайті)
 // ============================================================================
 
-export const sendMessageAsync = async (data: { name: string; email: string; phone: string; message: string }): Promise<any> => {
+export const sendMessageAsync = async (data: { name: string; email: string; phone: string; message: string }): Promise<{ success: boolean; message: string; id: string }> => {
   // Відправляємо дані з форми. Бекенд повертає { success, message, id }
   return apiClient.post(ENDPOINT, data);
 };
@@ -31,7 +31,7 @@ export const sendMessageAsync = async (data: { name: string; email: string; phon
 
 // Отримати всі повідомлення (можна додати параметри фільтрації як у бекенді)
 export const getMessagesAsync = async (): Promise<ContactMessage[]> => {
-  const data = await apiClient.get<any, ContactMessage[]>(ENDPOINT);
+  const data = await apiClient.get<unknown, ContactMessage[]>(ENDPOINT);
   cachedMessages = data;
   return data;
 };

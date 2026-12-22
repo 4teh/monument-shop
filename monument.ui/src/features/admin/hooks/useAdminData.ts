@@ -35,7 +35,7 @@ export const useAdminProductsLogic = () => {
       setProducts(productsData);
       setCategories(categoriesData);
       setMaterials(materialsData);
-    } catch (error) {
+    } catch {
       // Error handled silently; UI state remains consistent
     } finally {
       setIsLoading(false);
@@ -62,7 +62,7 @@ export const useAdminProductsLogic = () => {
       setIsLoading(true);
       try {
         await deleteProductAsync(id);
-      } catch (error) {
+      } catch {
         alert("Помилка видалення товару");
       } finally {
         setIsLoading(false);
@@ -74,8 +74,6 @@ export const useAdminProductsLogic = () => {
     setIsLoading(true);
     try {
       await addProductAsync(productData);
-    } catch (error) {
-      alert("Не вдалося створити товар");
     } finally {
       setIsLoading(false);
     }
@@ -85,8 +83,6 @@ export const useAdminProductsLogic = () => {
     setIsLoading(true);
     try {
       await updateProductAsync(id, productData);
-    } catch (error) {
-      alert("Не вдалося оновити товар");
     } finally {
       setIsLoading(false);
     }
@@ -111,7 +107,7 @@ export const useAdminCategoriesLogic = () => {
       ]);
       setCategories(catData);
       setProducts(prodData);
-    } catch (error) {
+    } catch {
       // Error handled silently
     } finally {
       setIsLoading(false);
@@ -143,8 +139,10 @@ export const useAdminCategoriesLogic = () => {
       try {
         await deleteCategoryAsync(id);
         await refreshData();
-      } catch (error) {
+      } catch {
         alert("Помилка видалення.");
+      } finally {
+        setIsLoading(false);
       }
     }
   };
@@ -154,7 +152,7 @@ export const useAdminCategoriesLogic = () => {
     try {
       await addCategoryAsync(categoryData);
       await refreshData();
-    } catch (error) {
+    } catch {
       alert("Не вдалося створити категорію.");
       setIsLoading(false);
     }
@@ -165,7 +163,7 @@ export const useAdminCategoriesLogic = () => {
     try {
       await updateCategoryAsync(id, categoryData);
       await refreshData();
-    } catch (error) {
+    } catch {
       alert("Помилка оновлення. Спробуйте ще раз.");
     } finally {
       setIsLoading(false);
@@ -192,7 +190,7 @@ export const useAdminOrdersLogic = () => {
     try {
       const data = await getOrdersAsync();
       setOrders(data);
-    } catch (error) {
+    } catch {
       // Error silently handled
     } finally {
       if (!quiet) setIsLoading(false);
@@ -213,7 +211,7 @@ export const useAdminOrdersLogic = () => {
       setIsLoading(true);
       try {
         await deleteOrderAsync(id);
-      } catch (error) {
+      } catch {
         alert("Помилка видалення замовлення.");
       } finally {
         setIsLoading(false);
@@ -224,7 +222,7 @@ export const useAdminOrdersLogic = () => {
   const changeOrderStatus = async (id: string, newStatus: Order['status']) => {
     try {
       await updateOrderStatusAsync(id, newStatus);
-    } catch (error) {
+    } catch {
       alert("Не вдалося змінити статус.");
     }
   };
@@ -233,7 +231,7 @@ export const useAdminOrdersLogic = () => {
     try {
       await updateOrderAsync(updatedOrder);
     } catch (error) {
-      alert("Не вдалося оновити замовлення.");
+      console.error(error);
       throw error;
     }
   };
@@ -241,7 +239,7 @@ export const useAdminOrdersLogic = () => {
   const stats = {
     total: orders.length,
     pending: orders.filter(o => o.status === 'pending').length,
-    inProgress: orders.filter(o => o.status === 'in_progress').length,
+    inProgress: orders.filter(o => o.status === 'inProgress').length,
     completed: orders.filter(o => o.status === 'completed').length,
   };
 
@@ -259,7 +257,7 @@ export const useAdminMaterialsLogic = () => {
     try {
       const data = await getMaterialsAsync();
       setMaterials(data);
-    } catch (error) {
+    } catch {
       // Error silently handled
     } finally {
       setIsLoading(false);
@@ -280,7 +278,7 @@ export const useAdminMaterialsLogic = () => {
       setIsLoading(true);
       try {
         await deleteMaterialAsync(id);
-      } catch (error) {
+      } catch {
         alert("Помилка видалення матеріалу.");
       } finally {
         setIsLoading(false);
@@ -292,8 +290,6 @@ export const useAdminMaterialsLogic = () => {
     setIsLoading(true);
     try {
       await addMaterialAsync(data);
-    } catch (error) {
-      alert("Не вдалося створити матеріал.");
     } finally {
       setIsLoading(false);
     }
@@ -303,8 +299,6 @@ export const useAdminMaterialsLogic = () => {
     setIsLoading(true);
     try {
       await updateMaterialAsync(id, updates);
-    } catch (error) {
-      alert("Помилка оновлення матеріалу.");
     } finally {
       setIsLoading(false);
     }

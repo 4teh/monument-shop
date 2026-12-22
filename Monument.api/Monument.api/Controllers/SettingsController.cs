@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using MongoDB.Driver;
 using Monument.api.Hubs;
@@ -46,6 +47,7 @@ namespace Monument.api.Controllers
             return Ok(settings);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut]
         public async Task<ActionResult<SiteSettings>> Update([FromBody] SiteSettings settings)
         {
@@ -75,6 +77,7 @@ namespace Monument.api.Controllers
             return Ok(settings);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPatch("contact")]
         public async Task<ActionResult<SiteSettings>> UpdateContact([FromBody] ContactInfoRequest request)
         {
@@ -106,6 +109,7 @@ namespace Monument.api.Controllers
             return Ok(settings);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPatch("about")]
         public async Task<ActionResult<SiteSettings>> UpdateAbout([FromBody] AboutInfoRequest request)
         {
@@ -133,6 +137,7 @@ namespace Monument.api.Controllers
             return Ok(settings);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPatch("delivery")]
         public async Task<ActionResult<SiteSettings>> UpdateDelivery([FromBody] DeliveryInfoRequest request)
         {

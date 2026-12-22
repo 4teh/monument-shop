@@ -7,13 +7,15 @@ import { AdminStatistics } from '../features/admin/components/AdminStatistics';
 import { AdminCategories } from '../features/admin/components/AdminCategories';
 import { AdminMaterials } from '../features/admin/components/AdminMaterials';
 import { AdminSettings } from '../features/admin/components/AdminSettings';
+import { AdminAccount } from '../features/admin/components/AdminAccount';
 import { AdminMessages } from '../features/admin/components/AdminMessages';
 
 // Імпортуємо необхідні API функції
+import { logout } from '@/services/auth/auth.api';
 import { getOrdersAsync } from '@/services/api/orders.api';
 import { getMessageStatisticsAsync } from '@/services/api/messages.api';
 
-type TabType = 'statistics' | 'products' | 'orders' | 'categories' | 'materials' | 'settings' | 'messages';
+type TabType = 'statistics' | 'products' | 'orders' | 'categories' | 'materials' | 'settings' | 'messages' | 'account';
 
 export const Admin: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('statistics');
@@ -25,6 +27,8 @@ export const Admin: React.FC = () => {
   const [newOrders, setNewOrders] = useState(0);
 
   useEffect(() => {
+    if (!token) return;
+
     const loadBadges = async () => {
       try {
         // 1. Отримуємо кількість непрочитаних повідомлень зі статистики
@@ -50,7 +54,7 @@ export const Admin: React.FC = () => {
       window.removeEventListener('messagesUpdated', loadBadges);
       window.removeEventListener('ordersUpdated', loadBadges);
     };
-  }, []);
+  }, [token]);
 
   if (!token) { return <Navigate to="/login" replace />; }
 
@@ -86,6 +90,7 @@ export const Admin: React.FC = () => {
     { id: 'categories' as TabType, label: '📂 Категорії' },
     { id: 'materials' as TabType, label: '🪨 Матеріали' },
     { id: 'settings' as TabType, label: '⚙️ Налаштування' },
+    { id: 'account' as TabType, label: '🔑 Пароль' },
   ];
 
   return (
@@ -101,12 +106,20 @@ export const Admin: React.FC = () => {
               </p>
             </div>
             
+            <div className="flex flex-wrap gap-3">
             <button
               onClick={() => navigate('/')}
               className="flex items-center gap-2 bg-white border-2 border-gray-200 hover:border-teal-500 hover:text-teal-600 text-gray-700 font-bold py-2.5 px-5 rounded-xl transition shadow-sm"
             >
               <span>🏠</span> На головну
             </button>
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 bg-white border-2 border-gray-200 hover:border-red-400 hover:text-red-600 text-gray-700 font-bold py-2.5 px-5 rounded-xl transition shadow-sm"
+            >
+              <span>🚪</span> Вийти
+            </button>
+            </div>
           </div>
 
           <div className="bg-white rounded-t-lg shadow-md border-b-2 border-gray-200">
@@ -135,6 +148,7 @@ export const Admin: React.FC = () => {
             {activeTab === 'orders' && <AdminOrders />}
             {activeTab === 'settings' && <AdminSettings />}
             {activeTab === 'messages' && <AdminMessages />}
+            {activeTab === 'account' && <AdminAccount />}
           </div>
         </section>
       </main>

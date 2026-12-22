@@ -7,6 +7,7 @@ import {
   updateDeliverySettingsAsync 
 } from '@/services/api/settings.api';
 import { Spinner } from '@/components/shared/Spinner';
+import { notify } from '@/services/toast';
 import type { SiteSettings } from '@/types/models';
 
 type ArrayFields = 'aboutValues' | 'aboutStats' | 'deliveryMethods' | 'deliveryRates';
@@ -55,6 +56,7 @@ export const AdminSettings: React.FC = () => {
       lastSavedSettings.current = JSON.stringify(currentSettings);
     } catch (error) {
       console.error("Помилка під час збереження налаштувань:", error);
+      notify.error("Не вдалося зберегти налаштування.");
     } finally {
       setTimeout(() => setIsSaving(false), 800); 
     }
@@ -71,15 +73,14 @@ export const AdminSettings: React.FC = () => {
 
   const handleArrayChange = (field: ArrayFields, index: number, key: string, value: string) => {
     if (!settings) return;
-    const newArray = [...settings[field]] as any[];
-    newArray[index][key] = value;
+    const newArray = [...settings[field]] as Record<string, string>[];
+    newArray[index] = { ...newArray[index], [key]: value };
     setSettings({ ...settings, [field]: newArray });
   };
 
   const removeArrayItem = (field: ArrayFields, index: number) => {
     if (!settings) return;
-    const newArray = [...settings[field]] as any[];
-    newArray.splice(index, 1);
+    const newArray = settings[field].filter((_, i) => i !== index);
     const updatedSettings = { ...settings, [field]: newArray };
     setSettings(updatedSettings);
     saveChanges(updatedSettings);

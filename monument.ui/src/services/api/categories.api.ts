@@ -33,7 +33,7 @@ export const getCategoriesCached = (): Category[] | null => cachedCategories;
 
 // GET: Отримати весь список категорій з бази даних
 export const getCategoriesAsync = async (): Promise<Category[]> => {
-  const data = await apiClient.get<any, Category[]>(ENDPOINT);
+  const data = await apiClient.get<unknown, Category[]>(ENDPOINT);
   
   // Пояснення: Ми зберігаємо дані в кеш, але НЕ викликаємо dispatchEvent.
   // Запит на отримання даних не є мутацією, тому він не має провокувати 
@@ -46,7 +46,7 @@ export const getCategoriesAsync = async (): Promise<Category[]> => {
 // POST: Додати нову категорію
 export const addCategoryAsync = async (category: Omit<Category, 'id'>): Promise<Category> => {
   // Відправляємо дані на сервер. ASP.NET + MongoDB згенерують ID і повернуть об'єкт.
-  const newCategory = await apiClient.post<any, Category>(ENDPOINT, category);
+  const newCategory = await apiClient.post<unknown, Category>(ENDPOINT, category);
   
   // Пояснення: База даних змінилася, тому ми примусово оновлюємо UI.
   if (cachedCategories) {

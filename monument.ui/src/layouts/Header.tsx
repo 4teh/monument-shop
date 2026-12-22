@@ -38,9 +38,11 @@ export const Header: React.FC = () => {
   }, [isMobileMenuOpen]);
 
   // Закриття меню при зміні маршруту
-  useEffect(() => {
+  const [lastLocationKey, setLastLocationKey] = useState(location.key);
+  if (location.key !== lastLocationKey) {
+    setLastLocationKey(location.key);
     setIsMobileMenuOpen(false);
-  }, [location.pathname, location.search, location.state]);
+  }
 
   // 🔥 Стиль навігації: м'який glow під активним пунктом, тонке підкреслення
   const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
