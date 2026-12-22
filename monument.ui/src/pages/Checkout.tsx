@@ -1,5 +1,4 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/shared/Button';
@@ -9,7 +8,7 @@ import { useCart } from '@/context/CartContext';
 import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/features/orders/orderLabels';
 import { PHONE_FIELD } from '@/features/orders/phoneField';
 import { useCartItems } from '@/features/orders/useCartItems';
-import { createOrder } from '@/services/api/orders.api';
+import { useCreateOrder } from '@/features/orders/useCreateOrder';
 import type { DeliveryType, PaymentMethod } from '@/types/models';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatPrice } from '@/utils/format';
@@ -46,8 +45,16 @@ export const Checkout = () => {
   const [contact, setContact] = useState({ name: '', phone: '', email: '', address: '', comment: '' });
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-  const { mutate, isPending, isSuccess } = useMutation({
-    mutationFn: () => createOrder({
+  const { mutate, isPending, isSuccess } = useCreateOrder(order => {
+    navigate('/order-success', { replace: true, state: { number: order.number, phone: contact.phone } });
+    clear();
+  });
+
+  const handleChange = (e: ChangeEvent<FieldElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    mutate({
       items: lines,
       customerName: contact.name,
       customerPhone: contact.phone,
@@ -56,19 +63,9 @@ export const Checkout = () => {
       deliveryAddress: deliveryType === 'pickup' ? undefined : contact.address,
       paymentMethod,
       comment: contact.comment || undefined,
-    }),
-    onSuccess: order => {
-      navigate('/order-success', { replace: true, state: { number: order.number, phone: contact.phone } });
-      clear();
-    },
-    onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте дані й спробуйте ще раз.')),
-  });
-
-  const handleChange = (e: ChangeEvent<FieldElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    mutate();
+    }, {
+      onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте дані й спробуйте ще раз.')),
+    });
   };
 
   // After a successful order the cart is already empty while the next page is opening.

@@ -22,8 +22,11 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     public Task<Order?> FindAsync(Guid id) =>
         db.Orders.Find(o => o.Id == id).FirstOrDefaultAsync()!;
 
-    public async Task<Order> CreateAsync(CreateOrderRequest request)
+    public async Task<Order> CreateAsync(CreateOrderRequest request, string? idempotencyKey)
     {
+        if (await FindByKeyAsync(idempotencyKey) is { } existing)
+            return existing;
+
         var needsAddress = request.DeliveryType is DeliveryType.Delivery or DeliveryType.DeliveryWithInstallation;
         if (needsAddress && string.IsNullOrWhiteSpace(request.DeliveryAddress))
             throw new BusinessRuleException("Вкажіть адресу доставки");
@@ -34,6 +37,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         var order = new Order
         {
             Number = GenerateNumber(),
+            IdempotencyKey = idempotencyKey,
             Items = items,
             ProductId = items[0].ProductId,
             ProductName = items.Count == 1 ? firstName : $"{firstName} та ще {items.Count - 1}",
@@ -48,7 +52,18 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             PaymentMethod = request.PaymentMethod
         };
 
-        await db.Orders.InsertOneAsync(order);
+        try
+        {
+            await db.Orders.InsertOneAsync(order);
+        }
+        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            // Two equal requests ran at the same time and the other one was first.
+            if (await FindByKeyAsync(idempotencyKey) is { } concurrent)
+                return concurrent;
+            throw;
+        }
+
         await hub.Clients.All.OrdersChanged();
         return order;
     }
@@ -129,6 +144,11 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             })
             .ToList();
     }
+
+    private async Task<Order?> FindByKeyAsync(string? idempotencyKey) =>
+        string.IsNullOrEmpty(idempotencyKey)
+            ? null
+            : await db.Orders.Find(o => o.IdempotencyKey == idempotencyKey).FirstOrDefaultAsync();
 
     private static string GenerateNumber() =>
         "GS-" + RandomNumberGenerator.GetString(NumberAlphabet, NumberLength);

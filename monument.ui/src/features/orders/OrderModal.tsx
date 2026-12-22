@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
-import { createOrder } from '@/services/api/orders.api';
 import type { Product } from '@/types/models';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatPrice } from '@/utils/format';
 import { PHONE_FIELD } from './phoneField';
+import { useCreateOrder } from './useCreateOrder';
 
 interface OrderModalProps {
   product: Product;
@@ -18,15 +17,13 @@ interface OrderModalProps {
 export const OrderModal = ({ product, onClose, onSuccess }: OrderModalProps) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const { mutate, isPending } = useMutation({
-    mutationFn: () => createOrder({ items: [{ productId: product.id, quantity: 1 }], customerName: name, customerPhone: phone }),
-    onSuccess: order => onSuccess(order.number, phone),
-    onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте телефон і спробуйте ще раз.')),
-  });
+  const { mutate, isPending } = useCreateOrder(order => onSuccess(order.number, phone));
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    mutate();
+    mutate({ items: [{ productId: product.id, quantity: 1 }], customerName: name, customerPhone: phone }, {
+      onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте телефон і спробуйте ще раз.')),
+    });
   };
 
   return (

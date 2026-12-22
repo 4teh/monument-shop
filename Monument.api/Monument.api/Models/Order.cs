@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.Text.Json.Serialization;
 
 namespace Monument.Api.Models;
 
@@ -8,6 +9,10 @@ public class Order
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = string.Empty;
     public List<OrderItem> Items { get; set; } = [];
+
+    /// <summary>Chosen by the client. A repeated request with the same key does not create a second order.</summary>
+    [JsonIgnore]
+    public string? IdempotencyKey { get; set; }
 
     // Summary of Items for order lists. Orders created before the cart existed have only these fields.
     public Guid ProductId { get; set; }

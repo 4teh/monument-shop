@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Monument.Api.Contracts;
 using Monument.Api.Models;
 using Monument.Api.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Controllers;
 
@@ -23,9 +24,11 @@ public class OrdersController(OrderService orders) : ControllerBase
 
     [HttpPost]
     [AllowAnonymous]
-    public async Task<ActionResult<Order>> Create(CreateOrderRequest request)
+    public async Task<ActionResult<Order>> Create(
+        CreateOrderRequest request,
+        [FromHeader(Name = "Idempotency-Key"), StringLength(100)] string? idempotencyKey)
     {
-        var order = await orders.CreateAsync(request);
+        var order = await orders.CreateAsync(request, idempotencyKey);
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
     }
 
