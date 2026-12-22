@@ -66,6 +66,22 @@ public class AccessTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Disabled_user_loses_access_at_once()
+    {
+        var created = await api.Admin.PostAsJsonAsync("/api/auth/users",
+            new RegisterRequest("former-manager", "manager-password", UserRole.Manager), ApiFixture.Json, Cancellation);
+        var user = await created.Content.ReadFromJsonAsync<UserProfile>(ApiFixture.Json, Cancellation);
+        var manager = await api.LoginAsync("former-manager", "manager-password");
+        var before = await manager.GetAsync("/api/orders", Cancellation);
+
+        await api.Admin.PatchAsJsonAsync($"/api/auth/users/{user!.Id}", new { isActive = false }, Cancellation);
+        var after = await manager.GetAsync("/api/orders", Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    [Fact]
     public async Task Usernames_are_unique_ignoring_case()
     {
         var response = await api.Admin.PostAsJsonAsync("/api/auth/users",

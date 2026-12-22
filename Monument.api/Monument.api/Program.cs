@@ -37,7 +37,11 @@ if (isTemporaryJwtKey)
 var tokenService = new JwtTokenService(jwtSettings);
 services.AddSingleton(tokenService);
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options => options.TokenValidationParameters = tokenService.ValidationParameters);
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = tokenService.ValidationParameters;
+        options.Events = new JwtBearerEvents { OnTokenValidated = RejectDisabledUserAsync };
+    });
 services.AddAuthorization();
 
 services.AddRateLimiter(options =>
@@ -111,6 +115,14 @@ app.MapFallbackToFile("index.html");
 
 await SeedDatabaseAsync(app);
 await app.RunAsync();
+
+// A token stays valid until it expires, so disabling a user has to be checked on every request.
+static async Task RejectDisabledUserAsync(TokenValidatedContext context)
+{
+    var users = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+    if (!await users.IsActiveAsync(context.Principal!.GetUserId()))
+        context.Fail("The user is disabled or deleted");
+}
 
 static async Task SeedDatabaseAsync(WebApplication app)
 {
