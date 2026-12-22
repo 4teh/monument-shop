@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+<defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#eef0ee"/><stop offset=".68" stop-color="#d9ddd9"/><stop offset=".69" stop-color="#b9c0b4"/><stop offset="1" stop-color="#99a294"/></linearGradient>
+<linearGradient id="s" x2="1" y2="1"><stop stop-color="#2b2e33"/><stop offset=".45" stop-color="#5b6068" stop-opacity=".55"/><stop offset=".55" stop-color="#2b2e33"/><stop offset="1" stop-color="#0f1114"/></linearGradient>
+<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.85"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="soft-light"/></filter>
+<filter id="sh"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="600" height="800" fill="url(#bg)"/>
+<ellipse cx="300" cy="672" rx="235" ry="24" fill="#2d332b" opacity=".45" filter="url(#sh)"/>
+<g fill="url(#s)" stroke="#0f1114" stroke-width="2" stroke-linejoin="round" filter="url(#g)">
+<path d="M215 590V300a85 85 0 01170 0v290z"/><path d="M130 590V250h36v340zM434 590V250h36v340z"/><path d="M112 222h72v28h-72zM416 222h72v28h-72z"/><rect x="95" y="590" width="410" height="34"/><rect x="65" y="624" width="470" height="46"/>
+</g>
+<path d="M300 265v70M278 287h44" stroke="#d9bd7c" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="250.0" y="410" width="100" height="4" rx="2" fill="#d9bd7c" opacity=".8"/><rect x="265.0" y="430" width="70" height="4" rx="2" fill="#d9bd7c" opacity=".8"/>
+</svg>

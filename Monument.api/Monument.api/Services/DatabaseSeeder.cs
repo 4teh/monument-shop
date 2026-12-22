@@ -31,6 +31,8 @@ namespace Monument.api.Services
             await SeedCategoriesAsync();
             await SeedMaterialsAsync();
             await SeedSettingsAsync();
+            if (_configuration.GetValue<bool>("Seed:DemoCatalog"))
+                await SeedDemoProductsAsync();
             _logger.LogInformation("Database seeding completed");
         }
 
@@ -188,6 +190,38 @@ namespace Monument.api.Services
 
             await _mongoDb.Materials.InsertManyAsync(materials);
             _logger.LogInformation("Seeded {Count} materials", materials.Count);
+        }
+
+        // Демонстраційний каталог: увімкнено в Development або через Seed__DemoCatalog=true
+        private async Task SeedDemoProductsAsync()
+        {
+            if (await _mongoDb.Products.Find(FilterDefinition<Product>.Empty).AnyAsync())
+                return;
+
+            var categories = await _mongoDb.Categories.Find(FilterDefinition<Category>.Empty).ToListAsync();
+            var materials = await _mongoDb.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync();
+
+            var products = DemoCatalog.Items
+                .Select(d => new { Demo = d, Category = categories.Find(c => c.Name == d.Category) })
+                .Where(x => x.Category != null)
+                .Select(x => new Product
+                {
+                    Name = x.Demo.Name,
+                    CategoryId = x.Category!.Id,
+                    MaterialIds = materials.Where(m => m.Name == x.Demo.Material).Select(m => m.Id).ToList(),
+                    Price = x.Demo.Price,
+                    Description = x.Demo.Description,
+                    FullDescription = x.Demo.FullDescription,
+                    Images = [$"/demo/{x.Demo.Image}.svg"],
+                    Specifications = [$"Розміри: {x.Demo.Size}", $"Матеріал: {x.Demo.Material}", $"Термін виготовлення: {x.Demo.LeadTime}"]
+                })
+                .ToList();
+
+            if (products.Count == 0)
+                return;
+
+            await _mongoDb.Products.InsertManyAsync(products);
+            _logger.LogInformation("Seeded {Count} demo products", products.Count);
         }
 
         private async Task SeedSettingsAsync()
