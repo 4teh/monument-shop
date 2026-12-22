@@ -1,9 +1,9 @@
-﻿namespace Monument.api.Configuration;
+namespace Monument.Api.Configuration;
 
 public class JwtSettings
 {
     public string SecretKey { get; set; } = string.Empty;
-    public string Issuer { get; set; } = "MonumentAPI";
+    public string Issuer { get; set; } = "MonumentApi";
     public string Audience { get; set; } = "MonumentClient";
-    public int ExpirationMinutes { get; set; } = 1440; // 24 години
+    public int ExpirationMinutes { get; set; } = 1440;
 }

@@ -1,75 +1,35 @@
-﻿using Microsoft.IdentityModel.Tokens;
-using Monument.api.Configuration;
-using Monument.api.Models;
-using System.IdentityModel.Tokens.Jwt;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using Monument.Api.Configuration;
+using Monument.Api.Models;
 using System.Security.Claims;
 using System.Text;
 
-namespace Monument.api.Services
+namespace Monument.Api.Services;
+
+public class JwtTokenService(JwtSettings settings)
 {
-    public class JwtTokenService
+    private readonly SymmetricSecurityKey _key = new(Encoding.UTF8.GetBytes(settings.SecretKey));
+
+    public TokenValidationParameters ValidationParameters => new()
     {
-        private readonly JwtSettings _jwtSettings;
+        IssuerSigningKey = _key,
+        ValidIssuer = settings.Issuer,
+        ValidAudience = settings.Audience,
+        ClockSkew = TimeSpan.Zero
+    };
 
-        public JwtTokenService(JwtSettings jwtSettings)
-        {
-            _jwtSettings = jwtSettings;
-        }
-
-        public string GenerateToken(User user)
-        {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_jwtSettings.SecretKey);
-
-            var claims = new List<Claim>
-        {
+    public string GenerateToken(User user) => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+    {
+        Subject = new ClaimsIdentity(
+        [
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-        };
-
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationMinutes),
-                Issuer = _jwtSettings.Issuer,
-                Audience = _jwtSettings.Audience,
-                SigningCredentials = new SigningCredentials(
-                    new SymmetricSecurityKey(key),
-                    SecurityAlgorithms.HmacSha256Signature
-                )
-            };
-
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            return tokenHandler.WriteToken(token);
-        }
-
-        public ClaimsPrincipal? ValidateToken(string token)
-        {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_jwtSettings.SecretKey);
-
-            try
-            {
-                var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(key),
-                    ValidateIssuer = true,
-                    ValidIssuer = _jwtSettings.Issuer,
-                    ValidateAudience = true,
-                    ValidAudience = _jwtSettings.Audience,
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.Zero
-                }, out SecurityToken validatedToken);
-
-                return principal;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-    }
+            new Claim(ClaimTypes.Role, user.Role.ToString())
+        ]),
+        Issuer = settings.Issuer,
+        Audience = settings.Audience,
+        Expires = DateTime.UtcNow.AddMinutes(settings.ExpirationMinutes),
+        SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256)
+    });
 }

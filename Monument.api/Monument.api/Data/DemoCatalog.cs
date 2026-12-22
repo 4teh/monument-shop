@@ -1,12 +1,10 @@
-namespace Monument.api.Services;
+namespace Monument.Api.Data;
 
 public record DemoProduct(
     string Name, string Category, string Material, decimal Price, string Image,
     string Description, string FullDescription, string Size, string LeadTime);
 
-/// <summary>
-/// Товари для демонстрації сайту. Зображення: wwwroot/demo.
-/// </summary>
+/// <summary>Invented products for demo deployments. Images are in wwwroot/demo.</summary>
 public static class DemoCatalog
 {
     public static readonly IReadOnlyList<DemoProduct> Items =
