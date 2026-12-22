@@ -1,16 +1,14 @@
-/* src/index.css */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
+  html {
     color-scheme: light;
+    scrollbar-gutter: stable;
   }
+
   body {
     @apply bg-white text-slate-900 antialiased;
-  }
-  html {
-  scrollbar-gutter: stable;
   }
 }

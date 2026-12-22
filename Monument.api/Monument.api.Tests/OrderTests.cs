@@ -1,0 +1,134 @@
+using Monument.Api.Contracts;
+using Monument.Api.Models;
+using System.Net;
+using System.Net.Http.Json;
+
+namespace Monument.Api.Tests;
+
+public class OrderTests(ApiFixture api)
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private Task<HttpResponseMessage> PostAsync(CreateOrderRequest request) =>
+        api.Visitor.PostAsJsonAsync("/api/orders", request, ApiFixture.Json, Cancellation);
+
+    private static CreateOrderRequest RequestFor(params CreateOrderItem[] items) => new()
+    {
+        Items = [.. items],
+        CustomerName = "Олена",
+        CustomerPhone = "+380 (50) 111-22-33"
+    };
+
+    private async Task<Order> CreateOrderAsync(params CreateOrderItem[] items)
+    {
+        var response = await PostAsync(RequestFor(items));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
+    }
+
+    [Fact]
+    public async Task Create_takes_prices_from_catalog_and_merges_equal_items()
+    {
+        var first = await api.CreateProductAsync(price: 1500);
+        var second = await api.CreateProductAsync(price: 200);
+
+        var order = await CreateOrderAsync(
+            new() { ProductId = first.Id, Quantity = 1 },
+            new() { ProductId = second.Id, Quantity = 3 },
+            new() { ProductId = first.Id, Quantity = 1 });
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.Equal(2 * 1500 + 3 * 200, order.TotalPrice);
+        Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Matches("^GS-[2-9A-Z]{7}$", order.Number);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(101)]
+    public async Task Create_rejects_invalid_quantity(int quantity)
+    {
+        var product = await api.CreateProductAsync();
+
+        var response = await PostAsync(RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = quantity }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_rejects_unknown_product()
+    {
+        var response = await PostAsync(RequestFor(new CreateOrderItem { ProductId = Guid.NewGuid(), Quantity = 1 }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Оновіть кошик", await ReadDetailAsync(response));
+    }
+
+    [Fact]
+    public async Task Create_requires_address_for_delivery()
+    {
+        var product = await api.CreateProductAsync();
+        var request = RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        request.DeliveryType = DeliveryType.Delivery;
+
+        var response = await PostAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0501112233", HttpStatusCode.OK)]
+    [InlineData("+380501112233", HttpStatusCode.OK)]
+    [InlineData("0509999999", HttpStatusCode.NotFound)]
+    [InlineData("33", HttpStatusCode.NotFound)]
+    public async Task Track_requires_the_phone_of_the_order(string phone, HttpStatusCode expected)
+    {
+        var product = await api.CreateProductAsync();
+        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+
+        var response = await api.Visitor.GetAsync(
+            $"/api/orders/track?number={order.Number.ToLowerInvariant()}&phone={Uri.EscapeDataString(phone)}", Cancellation);
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.DoesNotContain("Олена", await response.Content.ReadAsStringAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Update_changes_only_status_deadline_and_notes()
+    {
+        var product = await api.CreateProductAsync(price: 700);
+        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+
+        var response = await api.Admin.PatchAsJsonAsync($"/api/orders/{order.Id}",
+            new { status = "completed", notes = "Готово", totalPrice = 1, customerName = "Хтось" }, Cancellation);
+        var updated = await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation);
+
+        Assert.Equal(OrderStatus.Completed, updated!.Status);
+        Assert.Equal("Готово", updated.Notes);
+        Assert.Equal(700, updated.TotalPrice);
+        Assert.Equal("Олена", updated.CustomerName);
+    }
+
+    [Fact]
+    public async Task Statistics_count_revenue_of_completed_orders_only()
+    {
+        var before = await GetStatisticsAsync();
+        var product = await api.CreateProductAsync(price: 900);
+        var completed = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 2 });
+        await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        await api.Admin.PatchAsJsonAsync($"/api/orders/{completed.Id}", new { status = "completed" }, Cancellation);
+
+        var after = await GetStatisticsAsync();
+
+        Assert.Equal(before.TotalOrders + 2, after.TotalOrders);
+        Assert.Equal(before.PendingOrders + 1, after.PendingOrders);
+        Assert.Equal(before.TotalRevenue + 1800, after.TotalRevenue);
+    }
+
+    private async Task<OrderStatistics> GetStatisticsAsync() =>
+        (await api.Admin.GetFromJsonAsync<OrderStatistics>("/api/orders/statistics", ApiFixture.Json, Cancellation))!;
+
+    private static async Task<string?> ReadDetailAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>(Cancellation))!.Detail;
+}

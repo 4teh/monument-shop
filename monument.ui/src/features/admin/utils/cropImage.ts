@@ -1,46 +1,24 @@
-// src/features/admin/utils/cropImage.ts
+import type { PixelCrop } from 'react-image-crop';
 
-import type { Crop } from 'react-image-crop';
-
-export async function getCroppedImg(
-  image: HTMLImageElement,
-  crop: Crop
-): Promise<Blob | null> {
-  const canvas = document.createElement('canvas');
+/** Crops at the original resolution, not at the size of the preview on the screen. */
+export const cropImage = (image: HTMLImageElement, crop: PixelCrop, fileName: string) => {
   const scaleX = image.naturalWidth / image.width;
   const scaleY = image.naturalHeight / image.height;
-  // Зберігаємо у вихідній роздільності, а не в розмірі прев'ю на екрані
+
+  const canvas = document.createElement('canvas');
   canvas.width = Math.round(crop.width * scaleX);
   canvas.height = Math.round(crop.height * scaleY);
-  const ctx = canvas.getContext('2d');
-
-  if (!ctx) {
-    throw new Error('No 2d context');
-  }
-
-  ctx.drawImage(
+  canvas.getContext('2d')?.drawImage(
     image,
-    crop.x * scaleX,
-    crop.y * scaleY,
-    crop.width * scaleX,
-    crop.height * scaleY,
-    0,
-    0,
-    canvas.width,
-    canvas.height
+    crop.x * scaleX, crop.y * scaleY, crop.width * scaleX, crop.height * scaleY,
+    0, 0, canvas.width, canvas.height,
   );
 
-  return new Promise((resolve, reject) => {
+  return new Promise<File>((resolve, reject) => {
     canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error('Canvas is empty'));
-          return;
-        }
-        resolve(blob);
-      },
+      blob => (blob ? resolve(new File([blob], fileName, { type: blob.type })) : reject(new Error('The crop is empty'))),
       'image/jpeg',
-      0.92
+      0.92,
     );
   });
-}
+};

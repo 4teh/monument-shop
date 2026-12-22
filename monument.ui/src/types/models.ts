@@ -1,26 +1,29 @@
-// src/types/models.ts
-
 export interface Category {
-  id: string; // Guid
+  id: string;
   name: string;
   icon: string;
-  isVisible: boolean; // Видимість у каталозі
-  isSystem?: boolean; // Системну не можна видалити (для "Не обрано")
+  isVisible: boolean;
+  /** The fallback category for products whose own category was deleted. */
+  isSystem?: boolean;
 }
 
+export type CategoryInput = Omit<Category, 'id' | 'isSystem'>;
+
 export interface Material {
-  id: string; // Guid
+  id: string;
   name: string;
   description: string;
   imageUrl: string;
   iconUrl: string;
 }
 
+export type MaterialInput = Omit<Material, 'id'>;
+
 export interface Product {
-  id: string; // Guid
+  id: string;
   name: string;
-  categoryId: string; // Зв'язок 1:Багато
-  materialIds: string[]; // Зв'язок Багато:Багато
+  categoryId: string;
+  materialIds: string[];
   price: number;
   description: string;
   fullDescription: string;
@@ -29,8 +32,11 @@ export interface Product {
   specifications?: string[];
 }
 
+export type ProductInput = Omit<Product, 'id'>;
+
 export type DeliveryType = 'pickup' | 'delivery' | 'deliveryWithInstallation';
 export type PaymentMethod = 'cash' | 'bankTransfer';
+export type OrderStatus = 'pending' | 'inProgress' | 'completed' | 'cancelled';
 
 export interface OrderItem {
   productId: string;
@@ -39,7 +45,7 @@ export interface OrderItem {
   quantity: number;
 }
 
-// Те, що надсилає клієнт. Назви, ціни й суму визначає сервер.
+/** Names, prices and the total are set by the server. */
 export interface CreateOrderRequest {
   items: { productId: string; quantity: number }[];
   customerName: string;
@@ -54,31 +60,28 @@ export interface CreateOrderRequest {
 export interface OrderTracking {
   number: string;
   date: string;
-  status: Order['status'];
+  status: OrderStatus;
   totalPrice: number;
   items: OrderItem[];
 }
 
-export interface Order {
+export interface Order extends OrderTracking {
   id: string;
-  number?: string;
-  items?: OrderItem[];
+  productName: string;
+  quantity: number;
+  customerName: string;
+  customerPhone: string;
   customerEmail?: string;
+  customerComment?: string;
   deliveryType?: DeliveryType;
   deliveryAddress?: string;
   paymentMethod?: PaymentMethod;
-  customerComment?: string;
-  productId: string;
-  productName: string;
-  customerName: string;
-  customerPhone: string;
-  quantity: number;
-  totalPrice: number; // Нове поле замість price
-  date: string;
-  status: 'pending' | 'inProgress' | 'completed' | 'cancelled';
-  completionDate?: string | null;
+  /** The date the order has to be ready by. */
+  completionDate?: string;
   notes?: string;
 }
+
+export type OrderUpdate = Pick<Order, 'status' | 'completionDate' | 'notes'>;
 
 export interface OrderStatistics {
   totalOrders: number;
@@ -87,7 +90,31 @@ export interface OrderStatistics {
   completedOrders: number;
   cancelledOrders: number;
   totalRevenue: number;
-  averageOrderValue: number;
+}
+
+export interface AboutValue {
+  icon: string;
+  title: string;
+  description: string;
+}
+
+export interface AboutStat {
+  value: string;
+  label: string;
+}
+
+export interface DeliveryMethod {
+  icon: string;
+  title: string;
+  description: string;
+  /** One feature per line. */
+  features: string;
+}
+
+export interface DeliveryRate {
+  region: string;
+  price: string;
+  time: string;
 }
 
 export interface SiteSettings {
@@ -96,32 +123,32 @@ export interface SiteSettings {
   address: string;
   workingHoursWeekdays: string;
   workingHoursWeekend: string;
-  // Про нас
   aboutHistory: string;
-  aboutValues: { icon: string; title: string; description: string }[];
-  aboutStats: { value: string; label: string }[];
-  // Доставка
-  deliveryMethods: { icon: string; title: string; description: string; features: string }[];
-  deliveryRates: { region: string; price: string; time: string }[];
+  aboutValues: AboutValue[];
+  aboutStats: AboutStat[];
+  deliveryMethods: DeliveryMethod[];
+  deliveryRates: DeliveryRate[];
   deliveryNote: string;
 }
 
-export interface ContactMessage {
-  id: string;
+export interface MessageInput {
   name: string;
   email: string;
   phone: string;
   message: string;
-  createdAt: string; // ISO 8601 string
+}
+
+export interface ContactMessage extends MessageInput {
+  id: string;
+  createdAt: string;
   isRead: boolean;
-  repliedAt?: string | null;
+  repliedAt?: string;
   notes?: string;
 }
 
 export interface MessageStatistics {
   totalMessages: number;
   unreadMessages: number;
-  readMessages: number;
   repliedMessages: number;
   unrepliedMessages: number;
 }

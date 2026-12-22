@@ -1,36 +1,31 @@
-// src/pages/Cart.tsx
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/shared/Button';
+import { ButtonLink } from '@/components/shared/Button';
+import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { useCart } from '@/context/CartContext';
-import { useCartItems } from '@/features/ordering/useCartItems';
+import { useCartItems } from '@/features/orders/useCartItems';
 import { formatPrice } from '@/utils/format';
 import { getImageUrl } from '@/utils/imageUrl';
 import { usePageTitle } from '@/utils/usePageTitle';
 
-const stepButton = 'w-10 h-10 text-lg text-slate-600 hover:text-[#B08A3C] disabled:opacity-30 disabled:hover:text-slate-600';
+const stepButton = 'w-10 h-10 text-lg text-slate-600 hover:text-gold disabled:opacity-30 disabled:hover:text-slate-600';
 
-export const Cart: React.FC = () => {
+export const Cart = () => {
   usePageTitle('Кошик');
   const { lines, setQuantity, remove } = useCart();
   const { items, missingIds, total, isLoading, hasError } = useCartItems();
 
   if (lines.length === 0) {
     return (
-      <section className="flex flex-col items-center text-center px-4 py-32 bg-[#FDFDFB]">
-        <h1 className="text-3xl font-serif font-bold text-slate-900 mb-3">Кошик порожній</h1>
-        <p className="text-slate-500 mb-8 max-w-md">Додайте вироби з каталогу, щоб оформити замовлення.</p>
-        <Button as={Link} to="/" variant="premium">До каталогу</Button>
-      </section>
+      <PageMessage title="Кошик порожній" text="Додайте вироби з каталогу, щоб оформити замовлення.">
+        <ButtonLink to="/" variant="gold">До каталогу</ButtonLink>
+      </PageMessage>
     );
   }
 
-  if (isLoading) return <div className="py-32"><Spinner text="Завантажуємо кошик..." /></div>;
+  if (isLoading) return <Spinner text="Завантажуємо кошик..." />;
 
-  if (hasError) {
-    return <p className="py-32 text-center text-slate-500">Не вдалося завантажити кошик. Оновіть сторінку.</p>;
-  }
+  if (hasError) return <PageMessage title="Не вдалося завантажити кошик" text="Перевірте з'єднання та оновіть сторінку." />;
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
@@ -52,7 +47,7 @@ export const Cart: React.FC = () => {
               </Link>
               <div className="flex-1 min-w-0 flex flex-col gap-3">
                 <div className="flex justify-between gap-3">
-                  <Link to={`/product/${product.id}`} className="font-serif font-bold text-lg text-slate-900 hover:text-[#B08A3C] transition-colors">{product.name}</Link>
+                  <Link to={`/product/${product.id}`} className="font-serif font-bold text-lg text-slate-900 hover:text-gold transition-colors">{product.name}</Link>
                   <button onClick={() => remove(product.id)} aria-label={`Прибрати ${product.name}`} className="text-slate-400 hover:text-red-500 self-start px-1">✕</button>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
@@ -61,7 +56,7 @@ export const Cart: React.FC = () => {
                     <span className="w-8 text-center font-bold tabular-nums" aria-live="polite">{quantity}</span>
                     <button onClick={() => setQuantity(product.id, quantity + 1)} aria-label="Збільшити кількість" className={stepButton}>+</button>
                   </div>
-                  <span className="font-serif font-bold text-xl text-[#B08A3C] tabular-nums">{formatPrice(product.price * quantity)}</span>
+                  <span className="font-serif font-bold text-xl text-gold tabular-nums">{formatPrice(product.price * quantity)}</span>
                 </div>
               </div>
             </li>
@@ -75,9 +70,9 @@ export const Cart: React.FC = () => {
           </div>
           <p className="text-xs text-slate-400 mb-6">Вартість доставки й монтажу менеджер узгодить після оформлення.</p>
           {items.length > 0 && missingIds.length === 0 && (
-            <Button as={Link} to="/checkout" variant="premiumV2" className="w-full py-4">Оформити замовлення</Button>
+            <ButtonLink to="/checkout" variant="goldBright" size="lg" className="w-full">Оформити замовлення</ButtonLink>
           )}
-          <Link to="/" className="block text-center text-sm text-slate-500 hover:text-[#B08A3C] mt-4">Продовжити покупки</Link>
+          <Link to="/" className="block text-center text-sm text-slate-500 hover:text-gold mt-4">Продовжити покупки</Link>
         </aside>
       </div>
     </section>

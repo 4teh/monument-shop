@@ -1,0 +1,58 @@
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Conventions;
+using MongoDB.Bson.Serialization.Serializers;
+using MongoDB.Driver;
+using Monument.Api.Configuration;
+using Monument.Api.Models;
+
+namespace Monument.Api.Data;
+
+public class MongoContext
+{
+    private readonly IMongoDatabase _database;
+
+    static MongoContext()
+    {
+        BsonSerializer.TryRegisterSerializer(new GuidSerializer(BsonType.String));
+        ConventionRegistry.Register(
+            "Monument",
+            new ConventionPack { new CamelCaseElementNameConvention(), new IgnoreExtraElementsConvention(true) },
+            type => type.Namespace == typeof(Order).Namespace);
+    }
+
+    public MongoContext(MongoDbSettings settings)
+    {
+        _database = new MongoClient(settings.ConnectionString).GetDatabase(settings.DatabaseName);
+    }
+
+    public IMongoCollection<Category> Categories => _database.GetCollection<Category>("Categories");
+    public IMongoCollection<Material> Materials => _database.GetCollection<Material>("Materials");
+    public IMongoCollection<Product> Products => _database.GetCollection<Product>("Products");
+    public IMongoCollection<Order> Orders => _database.GetCollection<Order>("Orders");
+    public IMongoCollection<SiteSettings> SiteSettings => _database.GetCollection<SiteSettings>("SiteSettings");
+    public IMongoCollection<User> Users => _database.GetCollection<User>("Users");
+    public IMongoCollection<ContactMessage> ContactMessages => _database.GetCollection<ContactMessage>("ContactMessages");
+    public IMongoCollection<ImageDocument> Images => _database.GetCollection<ImageDocument>("Images");
+
+    public async Task CreateIndexesAsync()
+    {
+        await Users.Indexes.CreateOneAsync(new CreateIndexModel<User>(
+            Builders<User>.IndexKeys.Ascending(u => u.Username),
+            new CreateIndexOptions { Unique = true, Collation = CaseInsensitive }));
+
+        // Partial: orders created before the cart existed have no number.
+        await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
+            Builders<Order>.IndexKeys.Ascending(o => o.Number),
+            new CreateIndexOptions<Order>
+            {
+                Unique = true,
+                PartialFilterExpression = Builders<Order>.Filter.Gt(o => o.Number, string.Empty)
+            }));
+
+        await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
+            Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));
+    }
+
+    public static readonly Collation CaseInsensitive = new("en", strength: CollationStrength.Secondary);
+}

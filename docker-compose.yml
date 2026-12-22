@@ -1,5 +1,4 @@
-# Увесь сайт однією командою: docker compose up -d --build
-# Перед запуском: cp .env.example .env і заповніть значення.
+# The whole site: cp .env.example .env, fill in the values, docker compose up -d --build
 services:
   mongo:
     image: mongo:8
@@ -28,7 +27,7 @@ services:
       Admin__Password: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       Seed__DemoCatalog: ${DEMO:-false}
 
-  # Приймає запити з інтернету і сам отримує HTTPS-сертифікат для домену
+  # Public entry point, gets the HTTPS certificate for the domain by itself
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped

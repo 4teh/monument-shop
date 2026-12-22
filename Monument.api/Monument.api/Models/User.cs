@@ -1,36 +1,18 @@
-﻿using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
+namespace Monument.Api.Models;
 
-namespace Monument.api.Models
+public class User
 {
-    public class User
-    {
-        [BsonId]
-        [BsonRepresentation(BsonType.String)]
-        public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Username { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public UserRole Role { get; set; } = UserRole.Manager;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastLogin { get; set; }
+    public bool IsActive { get; set; } = true;
+}
 
-        [BsonElement("username")]
-        public string Username { get; set; } = string.Empty;
-
-        [BsonElement("passwordHash")]
-        public string PasswordHash { get; set; } = string.Empty;
-
-        [BsonElement("role")]
-        public UserRole Role { get; set; } = UserRole.Admin;
-
-        [BsonElement("createdAt")]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-        [BsonElement("lastLogin")]
-        public DateTime? LastLogin { get; set; }
-
-        [BsonElement("isActive")]
-        public bool IsActive { get; set; } = true;
-    }
-
-    public enum UserRole
-    {
-        Admin,
-        Manager
-    }
+public enum UserRole
+{
+    Admin,
+    Manager
 }
