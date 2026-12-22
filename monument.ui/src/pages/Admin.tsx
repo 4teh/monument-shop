@@ -8,6 +8,7 @@ import { AdminOrders } from '@/features/admin/components/AdminOrders';
 import { AdminProducts } from '@/features/admin/components/AdminProducts';
 import { AdminSettings } from '@/features/admin/components/AdminSettings';
 import { AdminStatistics } from '@/features/admin/components/AdminStatistics';
+import { confirmLeave } from '@/features/admin/utils/unsavedChanges';
 import { useMessageStatistics, useOrderStatistics } from '@/services/queries';
 import { logout } from '@/services/session';
 import { usePageTitle } from '@/utils/usePageTitle';
@@ -44,8 +45,8 @@ export const Admin = () => {
         <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <h1 className="text-4xl font-bold text-gray-900">Адмін-панель</h1>
           <div className="flex gap-3">
-            <Link to="/" className={`${actionClass} hover:border-teal-500 hover:text-teal-600`}>🏠 На сайт</Link>
-            <button onClick={logout} className={`${actionClass} hover:border-red-400 hover:text-red-600`}>🚪 Вийти</button>
+            <Link to="/" onClick={e => { if (!confirmLeave()) e.preventDefault(); }} className={`${actionClass} hover:border-teal-500 hover:text-teal-700`}>🏠 На сайт</Link>
+            <button onClick={() => { if (confirmLeave()) logout(); }} className={`${actionClass} hover:border-red-400 hover:text-red-600`}>🚪 Вийти</button>
           </div>
         </div>
 
@@ -53,8 +54,8 @@ export const Admin = () => {
           {(Object.keys(TABS) as Tab[]).map(tab => (
             <button
               key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 sm:px-5 py-3 font-semibold transition-colors border-b-4 ${activeTab === tab ? 'text-teal-600 border-teal-500 bg-teal-50' : 'text-gray-600 border-transparent hover:text-gray-900 hover:bg-gray-50'}`}
+              onClick={() => { if (confirmLeave()) setActiveTab(tab); }}
+              className={`px-4 sm:px-5 py-3 font-semibold transition-colors border-b-4 ${activeTab === tab ? 'text-teal-700 border-teal-500 bg-teal-50' : 'text-gray-600 border-transparent hover:text-gray-900 hover:bg-gray-50'}`}
             >
               {TABS[tab].label}
               {Boolean(counters[tab]) && (

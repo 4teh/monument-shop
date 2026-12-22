@@ -10,7 +10,7 @@ export const About = () => {
 
   return (
     <>
-      <PageHero>Історія створення, наші головні принципи та цінності, які ми вкладаємо в кожен монумент.</PageHero>
+      <PageHero title="Про нас">Історія створення, наші головні принципи та цінності, які ми вкладаємо в кожен монумент.</PageHero>
       <SettingsBoundary>
         {({ aboutHistory, aboutValues, aboutStats }) => (
           <section className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 lg:pt-10 lg:pb-20 animate-fade-in">

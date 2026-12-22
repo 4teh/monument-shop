@@ -57,6 +57,23 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Create_with_the_same_key_returns_the_first_order()
+    {
+        var product = await api.CreateProductAsync();
+        var request = RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        var before = await GetStatisticsAsync();
+        var key = Guid.NewGuid().ToString();
+
+        var concurrent = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => PostWithKeyAsync(request, key)));
+        var repeated = await PostWithKeyAsync(request, key);
+        var other = await PostWithKeyAsync(request, Guid.NewGuid().ToString());
+
+        Assert.All(concurrent, order => Assert.Equal(repeated.Id, order.Id));
+        Assert.NotEqual(repeated.Id, other.Id);
+        Assert.Equal(before.TotalOrders + 2, (await GetStatisticsAsync()).TotalOrders);
+    }
+
+    [Fact]
     public async Task Create_rejects_unknown_product()
     {
         var response = await PostAsync(RequestFor(new CreateOrderItem { ProductId = Guid.NewGuid(), Quantity = 1 }));
@@ -124,6 +141,18 @@ public class OrderTests(ApiFixture api)
         Assert.Equal(before.TotalOrders + 2, after.TotalOrders);
         Assert.Equal(before.PendingOrders + 1, after.PendingOrders);
         Assert.Equal(before.TotalRevenue + 1800, after.TotalRevenue);
+    }
+
+    private async Task<Order> PostWithKeyAsync(CreateOrderRequest request, string key)
+    {
+        var message = new HttpRequestMessage(HttpMethod.Post, "/api/orders")
+        {
+            Content = JsonContent.Create(request, options: ApiFixture.Json),
+            Headers = { { "Idempotency-Key", key } }
+        };
+        var response = await api.Visitor.SendAsync(message, Cancellation);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
     }
 
     private async Task<OrderStatistics> GetStatisticsAsync() =>

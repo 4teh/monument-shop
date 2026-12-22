@@ -1,5 +1,4 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/shared/Button';
@@ -9,9 +8,9 @@ import { useCart } from '@/context/CartContext';
 import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/features/orders/orderLabels';
 import { PHONE_FIELD } from '@/features/orders/phoneField';
 import { useCartItems } from '@/features/orders/useCartItems';
-import { createOrder } from '@/services/api/orders.api';
+import { useCreateOrder } from '@/features/orders/useCreateOrder';
 import type { DeliveryType, PaymentMethod } from '@/types/models';
-import { getApiErrorMessage } from '@/utils/apiError';
+import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
 import { formatPrice } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
 
@@ -46,8 +45,18 @@ export const Checkout = () => {
   const [contact, setContact] = useState({ name: '', phone: '', email: '', address: '', comment: '' });
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-  const { mutate, isPending, isSuccess } = useMutation({
-    mutationFn: () => createOrder({
+  const { mutate, error, isPending, isSuccess } = useCreateOrder(order => {
+    navigate('/order-success', { replace: true, state: { number: order.number, phone: contact.phone } });
+    clear();
+  });
+
+  const fieldErrors = getFieldErrors(error);
+
+  const handleChange = (e: ChangeEvent<FieldElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    mutate({
       items: lines,
       customerName: contact.name,
       customerPhone: contact.phone,
@@ -56,19 +65,9 @@ export const Checkout = () => {
       deliveryAddress: deliveryType === 'pickup' ? undefined : contact.address,
       paymentMethod,
       comment: contact.comment || undefined,
-    }),
-    onSuccess: order => {
-      navigate('/order-success', { replace: true, state: { number: order.number, phone: contact.phone } });
-      clear();
-    },
-    onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте дані й спробуйте ще раз.')),
-  });
-
-  const handleChange = (e: ChangeEvent<FieldElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    mutate();
+    }, {
+      onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте дані й спробуйте ще раз.')),
+    });
   };
 
   // After a successful order the cart is already empty while the next page is opening.
@@ -84,23 +83,23 @@ export const Checkout = () => {
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-8 space-y-8">
           <div className="space-y-4">
             <h2 className="text-lg font-serif font-bold text-slate-900">Контактні дані</h2>
-            <Input label="Ім'я та прізвище" name="name" required maxLength={100} autoComplete="name" value={contact.name} onChange={handleChange} />
+            <Input label="Ім'я та прізвище" name="name" required maxLength={100} autoComplete="name" error={fieldErrors.customerName} value={contact.name} onChange={handleChange} />
             <div className="grid sm:grid-cols-2 gap-4">
-              <Input label="Телефон" name="phone" {...PHONE_FIELD} value={contact.phone} onChange={handleChange} />
-              <Input label="Email (необов'язково)" name="email" type="email" maxLength={200} autoComplete="email" value={contact.email} onChange={handleChange} />
+              <Input label="Телефон" name="phone" {...PHONE_FIELD} error={fieldErrors.customerPhone} value={contact.phone} onChange={handleChange} />
+              <Input label="Email (необов'язково)" name="email" type="email" maxLength={200} autoComplete="email" error={fieldErrors.customerEmail} value={contact.email} onChange={handleChange} />
             </div>
           </div>
 
           <div className="space-y-4">
             <RadioGroup legend="Отримання" name="delivery" options={DELIVERY_LABELS} value={deliveryType} onChange={setDeliveryType} />
             {deliveryType !== 'pickup' && (
-              <Input label="Адреса" name="address" required maxLength={300} autoComplete="street-address" placeholder="Область, населений пункт, адреса" value={contact.address} onChange={handleChange} />
+              <Input label="Адреса" name="address" required maxLength={300} autoComplete="street-address" placeholder="Область, населений пункт, адреса" error={fieldErrors.deliveryAddress} value={contact.address} onChange={handleChange} />
             )}
           </div>
 
           <RadioGroup legend="Оплата" name="payment" options={PAYMENT_LABELS} value={paymentMethod} onChange={setPaymentMethod} />
 
-          <Input as="textarea" label="Коментар (необов'язково)" name="comment" maxLength={2000} placeholder="Розміри, напис, побажання до оформлення" className="h-28 resize-none" value={contact.comment} onChange={handleChange} />
+          <Input as="textarea" label="Коментар (необов'язково)" name="comment" maxLength={2000} placeholder="Розміри, напис, побажання до оформлення" className="h-28 resize-none" error={fieldErrors.comment} value={contact.comment} onChange={handleChange} />
         </div>
 
         <aside className="lg:sticky lg:top-[130px] bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
@@ -117,7 +116,7 @@ export const Checkout = () => {
             <span className="text-slate-500">Разом</span>
             <span className="text-2xl font-serif font-bold text-gold tabular-nums">{formatPrice(total)}</span>
           </div>
-          <p className="text-xs text-slate-400 mb-6">Без вартості доставки й монтажу. Менеджер зателефонує, щоб усе підтвердити.</p>
+          <p className="text-xs text-slate-500 mb-6">Без вартості доставки й монтажу. Менеджер зателефонує, щоб усе підтвердити.</p>
           <Button type="submit" variant="goldBright" size="lg" className="w-full" disabled={isPending}>
             {isPending ? 'Відправляємо...' : 'Підтвердити замовлення'}
           </Button>

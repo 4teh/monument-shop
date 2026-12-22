@@ -8,6 +8,10 @@
     scrollbar-gutter: stable;
   }
 
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     @apply bg-white text-slate-900 antialiased;
   }

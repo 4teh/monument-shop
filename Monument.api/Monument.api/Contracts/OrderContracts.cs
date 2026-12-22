@@ -11,7 +11,7 @@ public class CreateOrderRequest
     [Required, StringLength(100)]
     public string CustomerName { get; set; } = string.Empty;
 
-    [Required, RegularExpression(@"^\+?[\d\s()\-]{9,20}$")]
+    [Required, RegularExpression(@"^\+?[\d\s()\-]{9,20}$", ErrorMessage = "Наприклад, +380 50 111 22 33")]
     public string CustomerPhone { get; set; } = string.Empty;
 
     [EmailAddress, StringLength(200)]

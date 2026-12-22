@@ -11,20 +11,40 @@ const EVENTS: Record<string, Resource> = {
   SettingsChanged: 'settings',
 };
 
+const MAX_DELAY = 60_000;
+const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, MAX_DELAY);
+
 /** Refetches data when the server reports a change. Returns a function that disconnects. */
 export const connectRealtime = () => {
   const connection = new HubConnectionBuilder()
     .withUrl(`${API_BASE_URL}/hubs/datasync`)
-    .withAutomaticReconnect()
+    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: ({ previousRetryCount }) => retryDelay(previousRetryCount) })
     .configureLogging(LogLevel.None)
     .build();
 
   Object.entries(EVENTS).forEach(([event, resource]) => connection.on(event, () => invalidate(resource)));
 
   // Events sent while the connection was down are lost.
-  connection.onreconnected(() => queryClient.invalidateQueries());
+  const refetchAll = () => queryClient.invalidateQueries();
+  connection.onreconnected(refetchAll);
 
-  // The site works without live updates, so a failed connection is not an error for the user.
-  const started = connection.start().catch(() => undefined);
-  return () => { started.then(() => connection.stop()); };
+  let isStopped = false;
+  let timer: ReturnType<typeof setTimeout>;
+
+  // Automatic reconnect does not cover the first connection. The site works without it, so the user sees no error.
+  const start = async (attempt = 0) => {
+    try {
+      await connection.start();
+      if (attempt > 0) refetchAll();
+    } catch {
+      if (!isStopped) timer = setTimeout(() => start(attempt + 1), retryDelay(attempt));
+    }
+  };
+  start();
+
+  return () => {
+    isStopped = true;
+    clearTimeout(timer);
+    connection.stop();
+  };
 };

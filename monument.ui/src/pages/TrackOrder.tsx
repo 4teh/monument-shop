@@ -40,7 +40,7 @@ export const TrackOrder = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
               <p className="font-mono font-bold text-slate-900">{order.number}</p>
-              <p className="text-sm text-slate-400">від {formatDate(order.date)}</p>
+              <p className="text-sm text-slate-500">від {formatDate(order.date)}</p>
             </div>
             <Badge variant={STATUS_VARIANTS[order.status]}>{TRACKING_LABELS[order.status]}</Badge>
           </div>

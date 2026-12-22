@@ -52,8 +52,10 @@ services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
-services.AddControllers().AddJsonOptions(options =>
+services.AddControllers(options => options.ModelMetadataDetailsProviders.Add(new UkrainianValidationMessages())).AddJsonOptions(options =>
 {
+    // Field names in validation errors are then the same as in the request.
+    options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
     options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
@@ -89,9 +91,10 @@ var app = builder.Build();
 if (isTemporaryJwtKey)
     app.Logger.LogWarning("Jwt__SecretKey is not set: using a temporary key, logins will not survive a restart");
 
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseResponseCompression();
-app.UseStaticFiles();
+app.UseStaticFiles(ResponseHeaders.StaticFiles);
 
 if (app.Environment.IsDevelopment())
 {
@@ -111,7 +114,7 @@ app.MapGet("/health", () => new { status = "healthy" });
 
 // The built UI is in wwwroot, and React handles its routes. Unknown API routes must not return HTML.
 app.Map("/api/{**rest}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", ResponseHeaders.StaticFiles);
 
 await SeedDatabaseAsync(app);
 await app.RunAsync();

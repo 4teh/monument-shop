@@ -9,7 +9,7 @@ import { Input, type FieldElement } from '@/components/shared/Input';
 import { SectionTitle } from '@/components/shared/SectionTitle';
 import { sendMessage } from '@/services/api/messages.api';
 import type { SiteSettings } from '@/types/models';
-import { getApiErrorMessage } from '@/utils/apiError';
+import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
 import { phoneHref } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
 
@@ -17,10 +17,12 @@ const linkClass = 'text-lg font-bold text-slate-800 hover:text-gold transition-c
 
 const ContactForm = () => {
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
-  const { mutate, isPending, isSuccess } = useMutation({
+  const { mutate, error, isPending, isSuccess } = useMutation({
     mutationFn: sendMessage,
     onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося надіслати повідомлення. Спробуйте ще раз.')),
   });
+
+  const fieldErrors = getFieldErrors(error);
 
   const handleChange = (e: ChangeEvent<FieldElement>) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -40,12 +42,12 @@ const ContactForm = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Input label="Ваше ім'я" name="name" required maxLength={100} autoComplete="name" value={form.name} onChange={handleChange} placeholder="Як ми можемо до вас звертатися?" />
+      <Input label="Ваше ім'я" name="name" required maxLength={100} autoComplete="name" error={fieldErrors.name} value={form.name} onChange={handleChange} placeholder="Як ми можемо до вас звертатися?" />
       <div className="grid sm:grid-cols-2 gap-6">
-        <Input label="Email" name="email" type="email" required maxLength={200} autoComplete="email" value={form.email} onChange={handleChange} placeholder="example@mail.com" />
-        <Input label="Телефон" name="phone" type="tel" required maxLength={30} autoComplete="tel" value={form.phone} onChange={handleChange} placeholder="+380 __ ___ __ __" />
+        <Input label="Email" name="email" type="email" required maxLength={200} autoComplete="email" error={fieldErrors.email} value={form.email} onChange={handleChange} placeholder="example@mail.com" />
+        <Input label="Телефон" name="phone" type="tel" required maxLength={30} autoComplete="tel" error={fieldErrors.phone} value={form.phone} onChange={handleChange} placeholder="+380 __ ___ __ __" />
       </div>
-      <Input as="textarea" label="Повідомлення" name="message" required maxLength={5000} value={form.message} onChange={handleChange} placeholder="Опишіть ваше питання..." className="h-28 resize-none" />
+      <Input as="textarea" label="Повідомлення" name="message" required maxLength={5000} error={fieldErrors.message} value={form.message} onChange={handleChange} placeholder="Опишіть ваше питання..." className="h-28 resize-none" />
       <Button type="submit" variant="goldBright" size="lg" className="w-full" disabled={isPending}>
         {isPending ? 'Відправка...' : 'Надіслати повідомлення'}
       </Button>

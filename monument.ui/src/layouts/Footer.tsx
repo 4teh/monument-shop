@@ -11,7 +11,7 @@ const linkClass = 'hover:text-gold transition-colors';
 
 const FooterColumn = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>
-    <h4 className="text-[11px] uppercase tracking-[0.15em] font-bold text-ivory mb-5">{title}</h4>
+    <h2 className="text-[11px] uppercase tracking-[0.15em] font-bold text-ivory mb-5">{title}</h2>
     <ul className="space-y-3 text-[13px] text-mist">{children}</ul>
   </div>
 );
@@ -25,7 +25,7 @@ export const Footer = () => {
       <div className="relative mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-16">
           <div>
-            <h3 className="font-serif text-2xl font-bold text-ivory mb-4">Граніт-Сервіс</h3>
+            <p className="font-serif text-2xl font-bold text-ivory mb-4">Граніт-Сервіс</p>
             <p className="text-[13px] text-mist leading-relaxed">
               Створення пам'ятників з повагою та турботою. Ми використовуємо лише високоякісний натуральний камінь та надаємо гарантію на всі види робіт.
             </p>

@@ -42,13 +42,13 @@ export const Cart = () => {
         <ul className="divide-y divide-slate-100 bg-white rounded-2xl border border-slate-100 shadow-sm">
           {items.map(({ product, quantity }) => (
             <li key={product.id} className="flex gap-4 sm:gap-6 p-4 sm:p-6">
-              <Link to={`/product/${product.id}`} className="w-20 sm:w-24 aspect-[3/4] flex-shrink-0 rounded-lg overflow-hidden bg-slate-50">
+              <Link to={`/product/${product.id}`} aria-label={product.name} className="w-20 sm:w-24 aspect-[3/4] flex-shrink-0 rounded-lg overflow-hidden bg-slate-50">
                 {product.images[0] && <img src={getImageUrl(product.images[0])} alt="" className="w-full h-full object-cover" />}
               </Link>
               <div className="flex-1 min-w-0 flex flex-col gap-3">
                 <div className="flex justify-between gap-3">
                   <Link to={`/product/${product.id}`} className="font-serif font-bold text-lg text-slate-900 hover:text-gold transition-colors">{product.name}</Link>
-                  <button onClick={() => remove(product.id)} aria-label={`Прибрати ${product.name}`} className="text-slate-400 hover:text-red-500 self-start px-1">✕</button>
+                  <button onClick={() => remove(product.id)} aria-label={`Прибрати ${product.name}`} className="text-slate-500 hover:text-red-500 self-start px-1">✕</button>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center rounded-lg border border-slate-200">
@@ -68,7 +68,7 @@ export const Cart = () => {
             <span className="text-slate-500">Разом</span>
             <span className="text-2xl font-serif font-bold text-slate-900 tabular-nums">{formatPrice(total)}</span>
           </div>
-          <p className="text-xs text-slate-400 mb-6">Вартість доставки й монтажу менеджер узгодить після оформлення.</p>
+          <p className="text-xs text-slate-500 mb-6">Вартість доставки й монтажу менеджер узгодить після оформлення.</p>
           {items.length > 0 && missingIds.length === 0 && (
             <ButtonLink to="/checkout" variant="goldBright" size="lg" className="w-full">Оформити замовлення</ButtonLink>
           )}

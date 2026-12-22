@@ -21,15 +21,15 @@ export const ProductCard = ({ product }: { product: Product }) => {
       </div>
 
       <div className="p-5 sm:p-6 flex flex-col flex-grow">
-        <h3 className="text-lg sm:text-xl font-serif font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-gold transition-colors duration-300">
+        <h2 className="text-lg sm:text-xl font-serif font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-gold transition-colors duration-300">
           {/* The link covers the whole card; the button below is raised above it. */}
           <Link to={`/product/${product.id}`} className="after:absolute after:inset-0">{product.name}</Link>
-        </h3>
+        </h2>
         <p className="text-slate-500 text-[13px] leading-relaxed mb-6 line-clamp-2">{product.description}</p>
 
         <div className="mt-auto pt-4 border-t border-slate-100 flex items-end justify-between gap-3">
           <div>
-            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest block mb-1">Орієнтовна ціна</span>
+            <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest block mb-1">Орієнтовна ціна</span>
             <span className="text-xl sm:text-2xl font-serif font-bold text-gold">{formatPrice(product.price)}</span>
           </div>
           <button

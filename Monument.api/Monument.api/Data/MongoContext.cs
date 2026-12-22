@@ -50,6 +50,14 @@ public class MongoContext
                 PartialFilterExpression = Builders<Order>.Filter.Gt(o => o.Number, string.Empty)
             }));
 
+        await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
+            Builders<Order>.IndexKeys.Ascending(o => o.IdempotencyKey),
+            new CreateIndexOptions<Order>
+            {
+                Unique = true,
+                PartialFilterExpression = Builders<Order>.Filter.Gt(o => o.IdempotencyKey, string.Empty)
+            }));
+
         await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
             Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));
     }

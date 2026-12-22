@@ -10,5 +10,5 @@ export const InfoItem = ({ icon, children }: { icon: ReactNode; children: ReactN
 );
 
 export const InfoLabel = ({ children }: { children: string }) => (
-  <h3 className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">{children}</h3>
+  <h3 className="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-1">{children}</h3>
 );

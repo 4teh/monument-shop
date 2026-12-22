@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        gold: { DEFAULT: '#B08A3C', light: '#C29A4B', bright: '#D4AF37', pale: '#F3D182' },
+        gold: { dark: '#86671F', DEFAULT: '#B08A3C', light: '#C29A4B', bright: '#D4AF37', pale: '#F3D182' },
         ink: { DEFAULT: '#111418', soft: '#171C22', line: '#2A323D' },
         ivory: '#F2F0EA',
         mist: '#A8B0B8',

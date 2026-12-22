@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Monument.Api.Contracts;
 using Monument.Api.Models;
 using System.Net;
@@ -96,6 +97,28 @@ public class AccessTests(ApiFixture api)
         var response = await api.Visitor.PostAsJsonAsync("/api/auth/login", new LoginRequest("admin", "wrong"), Cancellation);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Validation_errors_name_the_fields_in_ukrainian()
+    {
+        var response = await api.Visitor.PostAsJsonAsync("/api/orders",
+            new { customerName = " ", customerPhone = "123", customerEmail = "ні", items = new[] { new { quantity = 1 } } }, Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Cancellation);
+
+        Assert.Equal(["Заповніть це поле"], problem!.Errors["customerName"]);
+        Assert.Equal(["Наприклад, +380 50 111 22 33"], problem.Errors["customerPhone"]);
+        Assert.Equal(["Некоректний email"], problem.Errors["customerEmail"]);
+    }
+
+    [Fact]
+    public async Task Password_length_error_states_both_limits()
+    {
+        var response = await api.Admin.PostAsJsonAsync("/api/auth/change-password",
+            new ChangePasswordRequest(ApiFixture.AdminPassword, "123"), Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Cancellation);
+
+        Assert.Equal(["Від 6 до 72 символів"], problem!.Errors["newPassword"]);
     }
 
     [Theory]

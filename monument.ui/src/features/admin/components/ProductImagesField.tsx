@@ -33,11 +33,11 @@ interface TileProps {
 const Tile = ({ badge, onMoveToFront, onRemove, children }: TileProps) => (
   <div className="relative group rounded-xl overflow-hidden border-2 border-gray-200">
     {children}
-    {badge && <span className="absolute top-2 left-2 bg-teal-500 text-white text-[10px] font-black px-2 py-1 rounded uppercase z-10">{badge}</span>}
+    {badge && <span className="absolute top-2 left-2 bg-teal-700 text-white text-[10px] font-black px-2 py-1 rounded uppercase z-10">{badge}</span>}
     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
       <button type="button" onClick={onRemove} aria-label="Прибрати фото" className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full text-xs">✕</button>
       {onMoveToFront && (
-        <button type="button" onClick={onMoveToFront} className="bg-white hover:bg-teal-50 text-teal-600 px-3 py-1.5 rounded-lg text-xs font-bold">📌 Наперед</button>
+        <button type="button" onClick={onMoveToFront} className="bg-white hover:bg-teal-50 text-teal-700 px-3 py-1.5 rounded-lg text-xs font-bold">📌 Наперед</button>
       )}
     </div>
   </div>

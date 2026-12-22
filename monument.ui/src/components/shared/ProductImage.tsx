@@ -11,6 +11,6 @@ export const ProductImage = ({ url, alt }: ProductImageProps) => (url ? (
 ) : (
   <div className="w-full h-full flex flex-col items-center justify-center text-slate-300">
     <ImageIcon className="w-12 h-12 mb-3 opacity-50" strokeWidth={1} />
-    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Фото очікується</span>
+    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Фото очікується</span>
   </div>
 ));
