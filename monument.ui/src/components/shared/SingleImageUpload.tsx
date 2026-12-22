@@ -57,6 +57,7 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
   useEffect(() => {
     if (file) {
       const objectUrl = URL.createObjectURL(file);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- object URL треба звільняти в cleanup
       setLocalPreview(objectUrl);
       return () => URL.revokeObjectURL(objectUrl);
     } else {
@@ -94,9 +95,9 @@ export const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
   // Збереження обрізаного зображення – викликає onChangeFile з новим File
   const handleCropSave = async () => {
     if (imgRef.current && completedCrop && originalFile) {
-      const croppedBlob = await getCroppedImg(imgRef.current, completedCrop, originalFile.name);
+      const croppedBlob = await getCroppedImg(imgRef.current, completedCrop);
       if (croppedBlob) {
-        const croppedFile = new File([croppedBlob], originalFile.name, { type: originalFile.type });
+        const croppedFile = new File([croppedBlob], originalFile.name, { type: 'image/jpeg' });
         onChangeFile(croppedFile);
         handleCropCancel();
       }

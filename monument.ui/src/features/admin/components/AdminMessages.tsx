@@ -48,13 +48,13 @@ export const AdminMessages: React.FC = () => {
 
   const handleMarkReplied = async (id: string) => {
     try { await markMessageAsRepliedAsync(id); } 
-    catch (error) { alert("Не вдалося позначити як відповідено"); }
+    catch { notify.error("Не вдалося позначити як відповідено"); }
   };
 
   const handleDelete = async (id: string) => {
     if (window.confirm("Ви дійсно хочете видалити це повідомлення?")) {
       try { await deleteMessageAsync(id); } 
-      catch (error) { alert("Не вдалося видалити"); }
+      catch { notify.error("Не вдалося видалити"); }
     }
   };
 
@@ -62,7 +62,7 @@ export const AdminMessages: React.FC = () => {
     try {
       await updateMessageNotesAsync(id, tempNotes);
       setEditingNotesId(null);
-    } catch (error) { alert("Не вдалося зберегти нотатки"); }
+    } catch { notify.error("Не вдалося зберегти нотатки"); }
   };
 
   const formatDate = (dateString: string) => {

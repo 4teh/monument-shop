@@ -4,6 +4,7 @@ using Monument.api.Configuration;
 using Monument.api.Hubs;
 using Monument.api.Middleware;
 using Monument.api.Services;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -21,6 +22,12 @@ builder.Services.AddScoped<DatabaseSeeder>();
 // Налаштування JWT
 var jwtSettings = new JwtSettings();
 builder.Configuration.GetSection("Jwt").Bind(jwtSettings);
+
+// Ключ підпису не зберігається в репозиторії. Без Jwt__SecretKey генеруємо тимчасовий:
+// API працює, але після перезапуску всім доведеться увійти знову.
+var isTemporaryJwtKey = string.IsNullOrWhiteSpace(jwtSettings.SecretKey);
+if (isTemporaryJwtKey)
+    jwtSettings.SecretKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddSingleton<JwtTokenService>();
 
@@ -113,8 +120,19 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+// Стискаємо лише статику сайту: у відповідях API є персональні дані
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ["text/html", "text/css", "text/javascript", "image/svg+xml"];
+});
+
 var app = builder.Build();
 
+if (isTemporaryJwtKey)
+    app.Logger.LogWarning("Jwt__SecretKey is not set: using a temporary key, logins will not survive a restart");
+
+app.UseResponseCompression();
 app.UseStaticFiles();
 
 // Глобальна обробка помилок
@@ -147,6 +165,10 @@ app.MapControllers();
 // Маршрут SignalR Hub
 app.MapHub<DataSyncHub>("/hubs/datasync");
 
+// Зібраний сайт лежить у wwwroot (див. Dockerfile у корені): його маршрути обробляє React
+app.Map("/api/{**rest}", () => Results.NotFound()); // невідомий API не має віддавати HTML
+app.MapFallbackToFile("index.html");
+
 // Простий health check
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
 
@@ -156,13 +178,13 @@ try
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
 
-    Console.WriteLine("🚀 [Railway] Starting Database Seeder...");
+    Console.WriteLine("🚀 Starting Database Seeder...");
     await seeder.SeedAsync();           // ← твій метод
-    Console.WriteLine("✅ [Railway] Database seeding completed successfully!");
+    Console.WriteLine("✅ Database seeding completed successfully!");
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"❌ [Railway] Database seeding failed: {ex.Message}");
+    Console.WriteLine($"❌ Database seeding failed: {ex.Message}");
     // Важливо: не кидаємо exception, щоб app продовжив працювати
 }
 

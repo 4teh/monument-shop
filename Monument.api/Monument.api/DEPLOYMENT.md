@@ -4,7 +4,7 @@
 
 ### Передумови
 
-1. .NET 8.0 SDK: https://dotnet.microsoft.com/download
+1. .NET 10.0 SDK: https://dotnet.microsoft.com/download
 2. MongoDB (локально або через Docker)
 3. Visual Studio 2022 / VS Code / Rider (опціонально)
 
@@ -41,19 +41,8 @@ API буде доступне за адресою: https://localhost:5001
 
 ### Використання Docker Compose (рекомендовано)
 
-```bash
-# Запуск всіх сервісів
-docker-compose up -d
-
-# Перегляд логів
-docker-compose logs -f api
-
-# Зупинка
-docker-compose down
-
-# Зупинка з видаленням volumes
-docker-compose down -v
-```
+`docker-compose.yml` лежить у корені репозиторію і запускає базу, API та сайт.
+Інструкція: [README](../../README.md#розгортання-на-сервері).
 
 ### Ручний Docker build
 
@@ -222,6 +211,9 @@ git push heroku main
 ```bash
 export MongoDb__ConnectionString="mongodb+srv://..."
 export MongoDb__DatabaseName="MonumentDB_Prod"
+export Jwt__SecretKey="..."        # openssl rand -hex 32
+export Admin__Password="..."       # лише для першого запуску на порожній базі
+export ALLOWED_ORIGINS="https://yourdomain.com"  # якщо сайт на іншому домені, ніж API
 export ASPNETCORE_ENVIRONMENT="Production"
 ```
 

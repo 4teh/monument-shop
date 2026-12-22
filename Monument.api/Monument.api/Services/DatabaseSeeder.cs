@@ -1,17 +1,28 @@
 ﻿using MongoDB.Driver;
 using Monument.api.Models;
+using System.Security.Cryptography;
 
 namespace Monument.api.Services
 {
     public class DatabaseSeeder
     {
         private readonly MongoDbService _mongoDb;
-        private readonly ILogger<DatabaseSeeder> _logger;
+        private const string DevPassword = "admin123";
 
-        public DatabaseSeeder(MongoDbService mongoDb, ILogger<DatabaseSeeder> logger)
+        private readonly ILogger<DatabaseSeeder> _logger;
+        private readonly IConfiguration _configuration;
+        private readonly IHostEnvironment _env;
+
+        public DatabaseSeeder(
+            MongoDbService mongoDb,
+            ILogger<DatabaseSeeder> logger,
+            IConfiguration configuration,
+            IHostEnvironment env)
         {
             _mongoDb = mongoDb;
             _logger = logger;
+            _configuration = configuration;
+            _env = env;
         }
 
         public async Task SeedAsync()
@@ -20,6 +31,8 @@ namespace Monument.api.Services
             await SeedCategoriesAsync();
             await SeedMaterialsAsync();
             await SeedSettingsAsync();
+            if (_configuration.GetValue<bool>("Seed:DemoCatalog"))
+                await SeedDemoProductsAsync();
             _logger.LogInformation("Database seeding completed");
         }
 
@@ -29,21 +42,43 @@ namespace Monument.api.Services
             if (count > 0)
             {
                 _logger.LogInformation("Users already exist, skipping seed");
+                await WarnAboutDefaultPasswordAsync();
                 return;
             }
+
+            // Пароль: Admin__Password, інакше admin123 (лише Development) або випадковий
+            var configured = _configuration["Admin:Password"];
+            var hasConfigured = !string.IsNullOrWhiteSpace(configured);
+            var password = hasConfigured ? configured!
+                : _env.IsDevelopment() ? DevPassword
+                : Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
 
             var adminUser = new User
             {
                 Id = Guid.NewGuid(),
                 Username = "admin",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("admin123"), // ЗМІНІТЬ ПАРОЛЬ!
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
                 Role = UserRole.Admin,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
             await _mongoDb.Users.InsertOneAsync(adminUser);
-            _logger.LogWarning("Default admin user created: username='admin', password='admin123' - PLEASE CHANGE!");
+
+            if (hasConfigured)
+                _logger.LogInformation("Admin user 'admin' created with the password from Admin__Password");
+            else
+                _logger.LogWarning("Admin user created: username='admin', password='{Password}' - change it after the first login", password);
+        }
+
+        private async Task WarnAboutDefaultPasswordAsync()
+        {
+            if (_env.IsDevelopment())
+                return;
+
+            var admin = await _mongoDb.Users.Find(u => u.Username == "admin").FirstOrDefaultAsync();
+            if (admin != null && BCrypt.Net.BCrypt.Verify(DevPassword, admin.PasswordHash))
+                _logger.LogCritical("User 'admin' still has the publicly known default password. Change it now in the admin panel.");
         }
 
         private async Task SeedCategoriesAsync()
@@ -92,69 +127,101 @@ namespace Monument.api.Services
                     Id = Guid.NewGuid(),
                     Name = "Базальт (зокрема костопільський)",
                     Description = "Глибоко-чорний камінь з ледь помітними сірими вкрапленнями, що створює строгий і елегантний вигляд композиції. За щільністю та міцністю часто перевищує граніт, абсолютно стійкий до атмосферних впливів, не вбирає вологу та зберігає первозданний вигляд десятиліттями.",
-                    ImageUrl = "/images/materials/basalt.jpg",
-                    IconUrl = "/icons/materials/basalt.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Габро",
                     Description = "Насичено-чорний камінь з дрібнозернистою структурою та мінімальними світлими вкрапленнями. Він ідеально полірується до дзеркального блиску, стійкий до механічних пошкоджень і чудово підходить для створення елегантних, вічних монументів.",
-                    ImageUrl = "/images/materials/gabro.jpg",
-                    IconUrl = "/icons/materials/gabro.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Лабрадорит",
                     Description = "Унікальний декоративний камінь з ефектом іризації (блакитні та сині переливи на глибокому чорному фоні). Він відзначається високою щільністю, вогнестійкістю та надзвичайною довговічністю — після полірування ефект іризації та розкішний блиск зберігаються поколіннями за мінімального догляду.",
-                    ImageUrl = "/images/materials/labradorite.jpg",
-                    IconUrl = "/icons/materials/labradorite.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Покостовський граніт",
                     Description = "Витриманий сірий камінь із природною текстурою, що поєднує стриманість, міцність і надійність. Це класичний матеріал з відмінною морозостійкістю та низьким водопоглинанням; він не покривається цвіллю, не боїться вологи та гарантовано витримує будь-які погодні умови.",
-                    ImageUrl = "/images/materials/pokostivskiy.jpg",
-                    IconUrl = "/icons/materials/pokostivskiy.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Кишинський граніт",
                     Description = "Теплий червоний відтінок із м’якими вкрапленнями, що додає виробу виразності та благородного вигляду. Завдяки високій щільності та однорідності, цей камінь чудово протистоїть вигоранню на сонці, не руйнується під впливом морозів і зберігає свій насичений колір протягом усього терміну експлуатації.",
-                    ImageUrl = "/images/materials/kyshynskiy.jpg",
-                    IconUrl = "/icons/materials/kyshynskiy.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Жадківський граніт",
                     Description = "Насичений червоний камінь із глибоким тоном, що підкреслює статусність і емоційну вагу композиції. Порода відрізняється винятковою міцністю на стискання, ідеально піддається обробці та утворює гладку, монолітну поверхню, яка не тьмяніє з роками і витримує найсуворіші зими.",
-                    ImageUrl = "/images/materials/zhadkivskiy.jpg",
-                    IconUrl = "/icons/materials/zhadkivskiy.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Лезниківський граніт",
                     Description = "Однорідний червоний камінь із природною глибиною, що виглядає стримано, але дорого та естетично. Вважається одним із найтвердіших червоних гранітів: завдяки своїй дрібнопористій структурі він є надзвичайно стійким до стирання, вологи та будь-яких зовнішніх пошкоджень.",
-                    ImageUrl = "/images/materials/leznikivskiy.jpg",
-                    IconUrl = "/icons/materials/leznikivskiy.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 },
                 new()
                 {
                     Id = Guid.NewGuid(),
                     Name = "Човновський граніт",
                     Description = "Зелений камінь із контрастними вкрапленнями, що створює оригінальний вигляд і виділяється серед класики. Окрім високих декоративних властивостей, цей матеріал має чудову стійкість до температурних коливань та природного руйнування, забезпечуючи монументу надійність на віки.",
-                    ImageUrl = "/images/materials/chovnovskiy.jpg",
-                    IconUrl = "/icons/materials/chovnovskiy.svg"
+                    ImageUrl = string.Empty,
+                    IconUrl = string.Empty
                 }
             };
 
             await _mongoDb.Materials.InsertManyAsync(materials);
             _logger.LogInformation("Seeded {Count} materials", materials.Count);
+        }
+
+        // Демонстраційний каталог: увімкнено в Development або через Seed__DemoCatalog=true
+        private async Task SeedDemoProductsAsync()
+        {
+            if (await _mongoDb.Products.Find(FilterDefinition<Product>.Empty).AnyAsync())
+                return;
+
+            var categories = await _mongoDb.Categories.Find(FilterDefinition<Category>.Empty).ToListAsync();
+            var materials = await _mongoDb.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync();
+
+            var products = DemoCatalog.Items
+                .Select(d => new { Demo = d, Category = categories.Find(c => c.Name == d.Category) })
+                .Where(x => x.Category != null)
+                .Select(x => new Product
+                {
+                    Name = x.Demo.Name,
+                    CategoryId = x.Category!.Id,
+                    MaterialIds = materials.Where(m => m.Name == x.Demo.Material).Select(m => m.Id).ToList(),
+                    Price = x.Demo.Price,
+                    Description = x.Demo.Description,
+                    FullDescription = x.Demo.FullDescription,
+                    Images = [$"/demo/{x.Demo.Image}.svg"],
+                    Specifications = [$"Розміри: {x.Demo.Size}", $"Матеріал: {x.Demo.Material}", $"Термін виготовлення: {x.Demo.LeadTime}"]
+                })
+                .ToList();
+
+            if (products.Count == 0)
+                return;
+
+            await _mongoDb.Products.InsertManyAsync(products);
+            _logger.LogInformation("Seeded {Count} demo products", products.Count);
         }
 
         private async Task SeedSettingsAsync()

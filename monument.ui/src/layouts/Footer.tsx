@@ -41,6 +41,7 @@ export const Footer: React.FC = () => {
               <li><Link to="/about" className="text-[#A8B0B8] hover:text-[#B08A3C] transition-colors duration-300 inline-block hover:translate-x-1 transform">Про нас</Link></li>
               <li><Link to="/delivery" className="text-[#A8B0B8] hover:text-[#B08A3C] transition-colors duration-300 inline-block hover:translate-x-1 transform">Доставка</Link></li>
               <li><Link to="/contacts" className="text-[#A8B0B8] hover:text-[#B08A3C] transition-colors duration-300 inline-block hover:translate-x-1 transform">Контакти</Link></li>
+              <li><Link to="/track" className="text-[#A8B0B8] hover:text-[#B08A3C] transition-colors duration-300 inline-block hover:translate-x-1 transform">Статус замовлення</Link></li>
             </ul>
           </div>
 

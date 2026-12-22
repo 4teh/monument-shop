@@ -70,10 +70,10 @@ public class ProductsController : ControllerBase
 ## Список контролерів для оновлення:
 
 - [x] **CategoriesController** - вже оновлено
-- [ ] **MaterialsController** - додати [Authorize(Roles = "Admin")] до POST/PUT/DELETE
-- [ ] **ProductsController** - додати [Authorize(Roles = "Admin")] до POST/PUT/DELETE
-- [ ] **OrdersController** - додати [Authorize] до GET, [Authorize(Roles = "Admin")] до PUT/PATCH/DELETE
-- [ ] **SettingsController** - додати [Authorize(Roles = "Admin")] до всіх методів крім GET
+- [x] **MaterialsController** - додати [Authorize(Roles = "Admin")] до POST/PUT/DELETE
+- [x] **ProductsController** - додати [Authorize(Roles = "Admin")] до POST/PUT/DELETE
+- [x] **OrdersController** - додати [Authorize] до GET, [Authorize(Roles = "Admin")] до PUT/PATCH/DELETE
+- [x] **SettingsController** - додати [Authorize(Roles = "Admin")] до всіх методів крім GET
 
 ### Особливий випадок - OrdersController:
 

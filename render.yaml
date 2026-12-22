@@ -1,0 +1,23 @@
+# Безкоштовне розгортання на Render. База: безкоштовний кластер MongoDB Atlas.
+services:
+  - type: web
+    name: granit-servis
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: MongoDb__ConnectionString
+        sync: false # запитає під час створення
+      - key: MongoDb__DatabaseName
+        value: MonumentDB
+      - key: Jwt__SecretKey
+        generateValue: true
+      - key: Admin__Password
+        sync: false # запитає під час створення
+      - key: Seed__DemoCatalog
+        value: "true"
+      - key: VITE_DEMO # Render передає змінні в Docker як аргументи збірки
+        value: "true"

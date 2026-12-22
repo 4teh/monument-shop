@@ -90,17 +90,17 @@ public class MessagesController : ControllerBase
     {
         // Валідація
         if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequest(new { message = "Name is required" });
+            return BadRequest(new { message = "Вкажіть ваше ім'я" });
 
         if (string.IsNullOrWhiteSpace(request.Email) && string.IsNullOrWhiteSpace(request.Phone))
-            return BadRequest(new { message = "Either email or phone is required" });
+            return BadRequest(new { message = "Вкажіть email або телефон" });
 
         if (string.IsNullOrWhiteSpace(request.Message))
-            return BadRequest(new { message = "Message is required" });
+            return BadRequest(new { message = "Введіть текст повідомлення" });
 
         // Базова валідація email (якщо надано)
         if (!string.IsNullOrWhiteSpace(request.Email) && !IsValidEmail(request.Email))
-            return BadRequest(new { message = "Invalid email format" });
+            return BadRequest(new { message = "Некоректний формат email" });
 
         // Створення повідомлення
         var message = new ContactMessage

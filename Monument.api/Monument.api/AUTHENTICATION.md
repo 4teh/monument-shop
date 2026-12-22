@@ -338,20 +338,10 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 ## 🔧 Налаштування
 
-### 1. Зміна секретного ключа (ОБОВ'ЯЗКОВО!)
+### 1. Секретний ключ (ОБОВ'ЯЗКОВО!)
 
-У файлі `appsettings.json` змініть `SecretKey`:
-
-```json
-{
-  "Jwt": {
-    "SecretKey": "ВАШ-УНІКАЛЬНИЙ-СЕКРЕТНИЙ-КЛЮЧ-МІНІМУМ-32-СИМВОЛИ",
-    "Issuer": "MonumentAPI",
-    "Audience": "MonumentClient",
-    "ExpirationMinutes": 1440
-  }
-}
-```
+Ключ не зберігається в репозиторії. Передайте його змінною середовища `Jwt__SecretKey`.
+Без неї API генерує тимчасовий ключ, і після кожного перезапуску доведеться входити знову.
 
 **Генерація безпечного ключа:**
 ```bash
@@ -369,7 +359,6 @@ openssl rand -base64 48
 ```json
 {
   "Jwt": {
-    "SecretKey": "${JWT_SECRET_KEY}",
     "ExpirationMinutes": 480
   }
 }
@@ -377,7 +366,7 @@ openssl rand -base64 48
 
 Встановіть змінну середовища:
 ```bash
-export JWT_SECRET_KEY="your-production-secret-key"
+export Jwt__SecretKey="your-production-secret-key"
 ```
 
 ## 👤 Створення першого адміністратора

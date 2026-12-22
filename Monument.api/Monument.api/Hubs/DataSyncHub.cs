@@ -4,31 +4,8 @@ namespace Monument.api.Hubs
 {
     public class DataSyncHub : Hub
     {
-        // Методи для сповіщення клієнтів про зміни даних
-        public async Task NotifyCategoryChanged(string categoryId, string action)
-        {
-            await Clients.Others.SendAsync("CategoryChanged", categoryId, action);
-        }
-
-        public async Task NotifyMaterialChanged(string materialId, string action)
-        {
-            await Clients.Others.SendAsync("MaterialChanged", materialId, action);
-        }
-
-        public async Task NotifyProductChanged(string productId, string action)
-        {
-            await Clients.Others.SendAsync("ProductChanged", productId, action);
-        }
-
-        public async Task NotifyOrderChanged(string orderId, string action)
-        {
-            await Clients.Others.SendAsync("OrderChanged", orderId, action);
-        }
-
-        public async Task NotifySettingsChanged()
-        {
-            await Clients.Others.SendAsync("SettingsChanged");
-        }
+        // Події надсилають лише контролери через IHubContext.
+        // Хаб анонімний, тому методів для виклику клієнтами тут навмисно немає.
 
         public override async Task OnConnectedAsync()
         {

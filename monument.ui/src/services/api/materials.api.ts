@@ -33,7 +33,7 @@ export const getMaterialsCached = (): Material[] | null => cachedMaterials;
 // GET: Завантажити весь список матеріалів
 export const getMaterialsAsync = async (): Promise<Material[]> => {
   // Звертаємося до бази даних через ASP.NET
-  const data = await apiClient.get<any, Material[]>(ENDPOINT);
+  const data = await apiClient.get<unknown, Material[]>(ENDPOINT);
   
   // Оновлюємо кеш тихо. 
   // Пояснення: Ми НЕ викликаємо тут події (dispatchEvent), щоб уникнути 
@@ -46,7 +46,7 @@ export const getMaterialsAsync = async (): Promise<Material[]> => {
 // POST: Створити новий матеріал
 export const addMaterialAsync = async (material: Omit<Material, 'id'>): Promise<Material> => {
   // Відправляємо дані без ID. MongoDB сама згенерує унікальний ObjectId і поверне його.
-  const newMaterial = await apiClient.post<any, Material>(ENDPOINT, material);
+  const newMaterial = await apiClient.post<unknown, Material>(ENDPOINT, material);
   
   // Пояснення: Оскільки ми змінили базу даних, нам треба оновити UI.
   if (cachedMaterials) {

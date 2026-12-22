@@ -91,6 +91,25 @@ namespace Monument.api.Controllers
             if (category.IsSystem == true)
                 return BadRequest("Cannot delete system category");
 
+            // Товари цієї категорії переходять у системну "Не обрано"
+            var fallback = await _mongoDb.Categories
+                .Find(c => c.IsSystem == true)
+                .FirstOrDefaultAsync();
+
+            var hasProducts = await _mongoDb.Products
+                .Find(p => p.CategoryId == id)
+                .AnyAsync();
+
+            if (hasProducts)
+            {
+                if (fallback == null)
+                    return BadRequest("Category has products and no system category exists to move them to");
+
+                await _mongoDb.Products.UpdateManyAsync(
+                    p => p.CategoryId == id,
+                    Builders<Product>.Update.Set(p => p.CategoryId, fallback.Id));
+            }
+
             var result = await _mongoDb.Categories.DeleteOneAsync(c => c.Id == id);
 
             if (result.DeletedCount == 0)
@@ -98,6 +117,8 @@ namespace Monument.api.Controllers
 
             // Сповіщення через SignalR
             await _hubContext.Clients.All.SendAsync("CategoryChanged", id.ToString(), "deleted");
+            if (hasProducts)
+                await _hubContext.Clients.All.SendAsync("ProductChanged", string.Empty, "updated");
 
             return NoContent();
         }

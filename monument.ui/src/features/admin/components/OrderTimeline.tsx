@@ -8,22 +8,13 @@ interface OrderTimelineProps {
   onOrderClick: (order: Order) => void;
 }
 
-const getNormalizedStatus = (status: any): string => {
-  const s = String(status).toLowerCase();
-  if (s === '0' || s === 'pending') return 'pending';
-  if (s === '1' || s === 'inprogress' || s === 'in_progress') return 'in_progress';
-  if (s === '2' || s === 'completed') return 'completed';
-  if (s === '3' || s === 'cancelled') return 'cancelled';
-  return 'pending';
-};
-
 export const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onOrderClick }) => {
   const groupedOrders = useMemo(() => {
     const grouped: Record<string, Order[]> = {};
 
     orders
       .filter((o) => {
-        const normStatus = getNormalizedStatus(o.status);
+        const normStatus = o.status;
         return normStatus !== 'cancelled' && normStatus !== 'completed' && o.completionDate;
       })
       .forEach((order) => {
@@ -44,19 +35,19 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onOrderCli
   }, [orders]);
 
   const getCardStyle = (status: Order['status']) => {
-    const norm = getNormalizedStatus(status);
+    const norm = status;
     switch (norm) {
       case 'pending': return 'border-l-yellow-400 bg-white';
-      case 'in_progress': return 'border-l-blue-400 bg-blue-50/30';
+      case 'inProgress': return 'border-l-blue-400 bg-blue-50/30';
       default: return 'border-l-gray-400 bg-white';
     }
   };
 
   const getStatusInfo = (status: Order['status']): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
-    const norm = getNormalizedStatus(status);
+    const norm = status;
     switch (norm) {
       case 'pending': return { variant: 'yellow', text: 'Очікує' };
-      case 'in_progress': return { variant: 'blue', text: 'В роботі' };
+      case 'inProgress': return { variant: 'blue', text: 'В роботі' };
       case 'completed': return { variant: 'green', text: 'Завершено' };
       case 'cancelled': return { variant: 'red', text: 'Скасовано' };
       default: return { variant: 'yellow', text: 'Невідомо' };

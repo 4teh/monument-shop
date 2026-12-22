@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSettings } from '@/context/SettingsContext';
 import { Button } from '@/components/shared/Button';
+import { CartIcon } from '@/components/shared/CartIcon';
+import { useCart } from '@/context/CartContext';
 
 // ============================================================================
 // ТОНКІ ЛІНІЙНІ ІКОНКИ (18-22px, strokeWidth=1.5)
@@ -11,6 +13,18 @@ const PhoneIcon = () => <svg className="w-4 h-4" fill="none" stroke="currentColo
 const ClockIcon = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
 const MapPinIcon = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>;
 const MonumentIcon = () => <svg className="w-8 h-8 text-[#B08A3C]" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8M10 21v-2a2 2 0 012-2h0a2 2 0 012 2v2M7 17V8a5 5 0 0110 0v9a1 1 0 01-1 1H8a1 1 0 01-1-1z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m-2-2h4" /></svg>;
+
+const CartLink = () => {
+  const { count } = useCart();
+  return (
+    <Link to="/cart" aria-label={`Кошик, товарів: ${count}`} className="relative p-2 text-[#F2F0EA] hover:text-[#B08A3C] transition-colors">
+      <CartIcon className="w-6 h-6" />
+      {count > 0 && (
+        <span className="absolute -top-0.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B08A3C] text-[#111418] text-[11px] font-bold flex items-center justify-center">{count}</span>
+      )}
+    </Link>
+  );
+};
 
 export const Header: React.FC = () => {
   const settings = useSettings();
@@ -38,9 +52,11 @@ export const Header: React.FC = () => {
   }, [isMobileMenuOpen]);
 
   // Закриття меню при зміні маршруту
-  useEffect(() => {
+  const [lastLocationKey, setLastLocationKey] = useState(location.key);
+  if (location.key !== lastLocationKey) {
+    setLastLocationKey(location.key);
     setIsMobileMenuOpen(false);
-  }, [location.pathname, location.search, location.state]);
+  }
 
   // 🔥 Стиль навігації: м'який glow під активним пунктом, тонке підкреслення
   const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -121,9 +137,11 @@ export const Header: React.FC = () => {
               </a>
             </div>
             
-            <Button variant="premium">
+            <Button as={Link} to="/contacts" variant="premium">
               Замовити дзвінок
             </Button>
+
+            <CartLink />
             
             <Link to="/admin" className="ml-2 text-[#A8B0B8] hover:text-[#B08A3C] transition-colors opacity-50 hover:opacity-100" title="Панель управління">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
@@ -131,7 +149,8 @@ export const Header: React.FC = () => {
           </div>
 
           {/* МОБІЛЬНА КНОПКА (Бургер) */}
-          <div className="flex lg:hidden items-center gap-4">
+          <div className="flex lg:hidden items-center gap-3">
+            <CartLink />
             <a href={`tel:${phone.replace(/[^0-9+]/g, '')}`} className="text-[#B08A3C] p-2">
               <PhoneIcon />
             </a>
@@ -177,6 +196,7 @@ export const Header: React.FC = () => {
           <NavLink to="/about" className={({isActive}) => isActive ? 'text-[#B08A3C]' : ''}>Про нас</NavLink>
           <NavLink to="/delivery" className={({isActive}) => isActive ? 'text-[#B08A3C]' : ''}>Доставка</NavLink>
           <NavLink to="/contacts" className={({isActive}) => isActive ? 'text-[#B08A3C]' : ''}>Контакти</NavLink>
+          <NavLink to="/track" className={({isActive}) => isActive ? 'text-[#B08A3C]' : ''}>Статус замовлення</NavLink>
         </div>
 
         {/* Контакти та CTA внизу drawer'а */}
@@ -192,9 +212,9 @@ export const Header: React.FC = () => {
             </div>
           </div>
           
-          <button className="w-full bg-gradient-to-b from-[#C29A4B] to-[#B08A3C] text-[#111418] px-6 py-3.5 rounded-[14px] font-sans font-bold text-[14px] tracking-wide shadow-lg active:scale-[0.98] transition-transform">
+          <Link to="/contacts" className="w-full text-center bg-gradient-to-b from-[#C29A4B] to-[#B08A3C] text-[#111418] px-6 py-3.5 rounded-[14px] font-sans font-bold text-[14px] tracking-wide shadow-lg active:scale-[0.98] transition-transform">
             Отримати прорахунок
-          </button>
+          </Link>
 
           <Link to="/admin" className="text-center text-[11px] text-[#A8B0B8]/50 uppercase tracking-widest mt-2">
             Панель управління

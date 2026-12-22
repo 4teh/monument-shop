@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createOrderAsync } from '@/services/api/orders.api';
 import { notify } from '@/services/toast';
+import { getApiErrorMessage } from '@/utils/apiError';
 import type { Product } from '@/types/models';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
@@ -9,7 +10,7 @@ interface OrderModalProps {
   product: Product;
   quantity: number;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (orderNumber: string | undefined, phone: string) => void;
 }
 
 export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClose, onSuccess }) => {
@@ -27,18 +28,15 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
 
     setIsSubmitting(true);
     try {
-      await createOrderAsync({
-        productId: product.id,
-        productName: product.name,
+      const order = await createOrderAsync({
+        items: [{ productId: product.id, quantity }],
         customerName,
         customerPhone,
-        quantity,
-        totalPrice: product.price * quantity,
       });
       
-      onSuccess();
+      onSuccess(order.number, customerPhone);
     } catch (error) {
-      notify.error('Помилка при оформленні замовлення. Спробуйте ще раз.');
+      notify.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте телефон і спробуйте ще раз.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -47,7 +45,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, quantity, onClo
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
       <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl transform transition-all">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Оформлення замовлення</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">Купити в 1 клік</h2>
         
         <form onSubmit={handleSubmit} className="space-y-5">
           

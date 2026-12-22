@@ -29,8 +29,45 @@ export interface Product {
   specifications?: string[];
 }
 
+export type DeliveryType = 'pickup' | 'delivery' | 'deliveryWithInstallation';
+export type PaymentMethod = 'cash' | 'bankTransfer';
+
+export interface OrderItem {
+  productId: string;
+  productName: string;
+  price: number;
+  quantity: number;
+}
+
+// Те, що надсилає клієнт. Назви, ціни й суму визначає сервер.
+export interface CreateOrderRequest {
+  items: { productId: string; quantity: number }[];
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  deliveryType?: DeliveryType;
+  deliveryAddress?: string;
+  paymentMethod?: PaymentMethod;
+  comment?: string;
+}
+
+export interface OrderTracking {
+  number: string;
+  date: string;
+  status: Order['status'];
+  totalPrice: number;
+  items: OrderItem[];
+}
+
 export interface Order {
   id: string;
+  number?: string;
+  items?: OrderItem[];
+  customerEmail?: string;
+  deliveryType?: DeliveryType;
+  deliveryAddress?: string;
+  paymentMethod?: PaymentMethod;
+  customerComment?: string;
   productId: string;
   productName: string;
   customerName: string;
@@ -38,9 +75,19 @@ export interface Order {
   quantity: number;
   totalPrice: number; // Нове поле замість price
   date: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-  completionDate?: string;
+  status: 'pending' | 'inProgress' | 'completed' | 'cancelled';
+  completionDate?: string | null;
   notes?: string;
+}
+
+export interface OrderStatistics {
+  totalOrders: number;
+  pendingOrders: number;
+  inProgressOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  totalRevenue: number;
+  averageOrderValue: number;
 }
 
 export interface SiteSettings {

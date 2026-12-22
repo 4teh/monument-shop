@@ -1,5 +1,6 @@
 // src/pages/Contacts.tsx
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
 import { useSettings } from '@/context/SettingsContext';
@@ -31,8 +32,9 @@ export const Contacts: React.FC = () => {
       setSubmitSuccess(true);
       setFormData({ name: '', email: '', phone: '', message: '' }); 
       setTimeout(() => setSubmitSuccess(false), 5000);
-    } catch (error: any) {
-      notify.error(error.response?.data?.message || "Помилка при відправці.");
+    } catch (error) {
+      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      notify.error(message || "Помилка при відправці.");
     } finally {
       setIsSubmitting(false);
     }

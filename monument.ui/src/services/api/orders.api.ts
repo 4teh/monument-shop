@@ -1,6 +1,6 @@
 // src/services/api/orders.api.ts
 import { apiClient } from './api.client';
-import type { Order } from '@/types/models';
+import type { CreateOrderRequest, Order, OrderStatistics, OrderTracking } from '@/types/models';
 
 const ENDPOINT = '/orders';
 
@@ -34,7 +34,7 @@ export const getOrdersCached = (): Order[] | null => cachedOrders;
 export const getOrdersAsync = async (status?: string): Promise<Order[]> => {
   // Пояснення: Фільтрацію делеговано бекенду. Фронтенд просто передає параметр у URL.
   const url = status ? `${ENDPOINT}?status=${status}` : ENDPOINT;
-  const data = await apiClient.get<any, Order[]>(url);
+  const data = await apiClient.get<unknown, Order[]>(url);
   
   // Тихо оновлюємо кеш. 
   // Жодних подій (dispatchEvent) тут не викликається, щоб уникнути нескінченної петлі запитів.
@@ -44,16 +44,16 @@ export const getOrdersAsync = async (status?: string): Promise<Order[]> => {
 };
 
 // GET: Отримати статистику (наприклад, для дашборду/KPI)
-export const getOrderStatisticsAsync = async (): Promise<any> => {
+export const getOrderStatisticsAsync = async (): Promise<OrderStatistics> => {
   // Пояснення: Агрегацію даних (підрахунок сум, кількості) має робити база даних (MongoDB),
   // а не фронтенд. Тому ми просто робимо запит на спеціальний ендпоінт.
   return apiClient.get(`${ENDPOINT}/statistics`);
 };
 
 // POST: Створити нове замовлення
-export const createOrderAsync = async (orderData: Omit<Order, 'id' | 'date' | 'status'>): Promise<Order> => {
+export const createOrderAsync = async (orderData: CreateOrderRequest): Promise<Order> => {
   // Сервер створить замовлення, призначить йому ID, дату (date) та початковий статус (наприклад, 'new')
-  const newOrder = await apiClient.post<any, Order>(ENDPOINT, orderData);
+  const newOrder = await apiClient.post<unknown, Order>(ENDPOINT, orderData);
   
   // Пояснення: Мутація даних пройшла успішно. Оновлюємо кеш та сповіщаємо всі компоненти і вкладки.
   if (cachedOrders) {
@@ -63,6 +63,11 @@ export const createOrderAsync = async (orderData: Omit<Order, 'id' | 'date' | 's
   }
   
   return newOrder;
+};
+
+// GET: Статус замовлення для клієнта (за номером і телефоном)
+export const trackOrderAsync = async (number: string, phone: string): Promise<OrderTracking> => {
+  return apiClient.get(`${ENDPOINT}/track`, { params: { number, phone } });
 };
 
 // PATCH: Оновити ТІЛЬКИ статус замовлення (Легкий запит)

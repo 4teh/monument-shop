@@ -6,6 +6,7 @@ import { Spinner } from '@/components/shared/Spinner';
 import { Button } from '@/components/shared/Button';
 import { Badge } from '@/components/shared/Badge';
 import { TableWrapper, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/components/shared/Table';
+import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/features/ordering/orderLabels';
 import type { Order } from '@/types/models';
 
 const TABLE_COLUMNS = [
@@ -38,45 +39,22 @@ export const AdminOrders: React.FC = () => {
     return () => window.removeEventListener('ordersUpdated', handleSync);
   }, [isSaving]);
 
-  const getStatusInfo = (status: any): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
-    const s = String(status).toLowerCase();
-    switch (s) {
-      case '0':
-      case 'pending': return { variant: 'yellow', text: '⏳ Очікує' };
-      case '1':
-      case 'inprogress':
-      case 'in_progress': return { variant: 'blue', text: '🔧 В роботі' };
-      case '2':
+  const getStatusInfo = (status: Order['status']): { variant: 'yellow'|'blue'|'green'|'red', text: string } => {
+    switch (status) {
+      case 'inProgress': return { variant: 'blue', text: '🔧 В роботі' };
       case 'completed': return { variant: 'green', text: '✓ Завершено' };
-      case '3':
       case 'cancelled': return { variant: 'red', text: '✕ Скасовано' };
-      default: return { variant: 'yellow', text: 'Невідомо' };
+      default: return { variant: 'yellow', text: '⏳ Очікує' };
     }
   };
 
-  const getStatusColorClass = (status: any) => {
-    const s = String(status).toLowerCase();
-    switch (s) {
-      case '0':
-      case 'pending': return 'bg-yellow-50 text-yellow-800 border-yellow-200';
-      case '1':
-      case 'inprogress':
-      case 'in_progress': return 'bg-blue-50 text-blue-800 border-blue-200';
-      case '2':
+  const getStatusColorClass = (status: Order['status']) => {
+    switch (status) {
+      case 'inProgress': return 'bg-blue-50 text-blue-800 border-blue-200';
       case 'completed': return 'bg-green-50 text-green-800 border-green-200';
-      case '3':
       case 'cancelled': return 'bg-red-50 text-red-800 border-red-200';
-      default: return 'bg-gray-50 text-gray-800 border-gray-200';
+      default: return 'bg-yellow-50 text-yellow-800 border-yellow-200';
     }
-  };
-
-  const getNormalizedStatusForSelect = (status: any): string => {
-    const s = String(status).toLowerCase();
-    if (s === '0' || s === 'pending') return 'Pending';
-    if (s === '1' || s === 'inprogress' || s === 'in_progress') return 'InProgress';
-    if (s === '2' || s === 'completed') return 'Completed';
-    if (s === '3' || s === 'cancelled') return 'Cancelled';
-    return 'Pending';
   };
 
   const handleSaveOrder = () => {
@@ -169,7 +147,7 @@ export const AdminOrders: React.FC = () => {
         <div className={`bg-gray-50 rounded-xl p-6 border-2 shadow-sm animate-fade-in transition-colors duration-500 ${isSaving ? 'border-green-400 bg-green-50' : 'border-indigo-200'}`}>
           <div className="flex justify-between items-center mb-6 border-b-2 border-indigo-100 pb-3">
             <h3 className="text-2xl font-bold text-gray-800">
-              📋 Деталі (ID: <span className="font-mono text-indigo-600">{editingOrder.id}</span>)
+              📋 Деталі (ID: <span className="font-mono text-indigo-600">{editingOrder.number || editingOrder.id}</span>)
             </h3>
             <button onClick={() => setEditingOrder(null)} className="text-gray-500 hover:text-gray-700 text-2xl font-bold transition transform hover:scale-110">✕</button>
           </div>
@@ -181,13 +159,29 @@ export const AdminOrders: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div><span className="text-gray-500 block mb-1">Ім'я:</span> <span className="font-bold text-gray-800 text-base">{editingOrder.customerName}</span></div>
                   <div><span className="text-gray-500 block mb-1">Телефон:</span> <a href={`tel:${editingOrder.customerPhone}`} className="font-bold font-mono text-indigo-600 hover:text-indigo-800 text-base">{editingOrder.customerPhone}</a></div>
+                  {editingOrder.customerEmail && <div className="col-span-2"><span className="text-gray-500 block mb-1">Email:</span> <a href={`mailto:${editingOrder.customerEmail}`} className="font-bold text-indigo-600">{editingOrder.customerEmail}</a></div>}
+                  {editingOrder.deliveryType && <div><span className="text-gray-500 block mb-1">Отримання:</span> <span className="font-bold text-gray-800">{DELIVERY_LABELS[editingOrder.deliveryType]}</span></div>}
+                  {editingOrder.paymentMethod && <div><span className="text-gray-500 block mb-1">Оплата:</span> <span className="font-bold text-gray-800">{PAYMENT_LABELS[editingOrder.paymentMethod]}</span></div>}
+                  {editingOrder.deliveryAddress && <div className="col-span-2"><span className="text-gray-500 block mb-1">Адреса:</span> <span className="font-bold text-gray-800">{editingOrder.deliveryAddress}</span></div>}
+                  {editingOrder.customerComment && <div className="col-span-2"><span className="text-gray-500 block mb-1">Коментар клієнта:</span> <span className="text-gray-800 whitespace-pre-line">{editingOrder.customerComment}</span></div>}
                 </div>
               </div>
 
               <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                 <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2 border-b pb-2"><span>🛍️</span> Товар</h4>
                 <div className="space-y-4 text-sm">
-                  <div><span className="text-gray-500 block mb-1">Назва:</span> <span className="font-bold text-gray-800 text-lg">{editingOrder.productName}</span></div>
+                  {editingOrder.items?.length ? (
+                    <ul className="space-y-2">
+                      {editingOrder.items.map(item => (
+                        <li key={item.productId} className="flex justify-between gap-4">
+                          <span className="font-bold text-gray-800">{item.productName} × {item.quantity}</span>
+                          <span className="text-gray-600 whitespace-nowrap">{(item.price * item.quantity).toLocaleString('uk-UA')} ₴</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div><span className="text-gray-500 block mb-1">Назва:</span> <span className="font-bold text-gray-800 text-lg">{editingOrder.productName}</span></div>
+                  )}
                   <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded-lg">
                     <div><span className="text-gray-500 block mb-1">Кількість:</span> <span className="font-bold text-gray-800 text-lg">×{editingOrder.quantity} шт.</span></div>
                     <div><span className="text-gray-500 block mb-1">Сума:</span> <span className="font-black text-indigo-500 text-xl">{editingOrder.totalPrice.toLocaleString('uk-UA')} ₴</span></div>
@@ -203,14 +197,14 @@ export const AdminOrders: React.FC = () => {
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">Статус замовлення</label>
                   <select
-                    value={getNormalizedStatusForSelect(editingOrder.status)}
+                    value={editingOrder.status}
                     onChange={(e) => setEditingOrder({ ...editingOrder, status: e.target.value as Order['status'] })}
                     className={`w-full border-2 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold transition ${getStatusColorClass(editingOrder.status)}`}
                   >
-                    <option value="Pending">⏳ Очікує</option>
-                    <option value="InProgress">🔧 В роботі</option>
-                    <option value="Completed">✓ Завершено</option>
-                    <option value="Cancelled">✕ Скасовано</option>
+                    <option value="pending">⏳ Очікує</option>
+                    <option value="inProgress">🔧 В роботі</option>
+                    <option value="completed">✓ Завершено</option>
+                    <option value="cancelled">✕ Скасовано</option>
                   </select>
                 </div>
 
@@ -221,7 +215,7 @@ export const AdminOrders: React.FC = () => {
                     value={editingOrder.completionDate ? editingOrder.completionDate.split('T')[0] : ''}
                     onChange={(e) => setEditingOrder({ 
                       ...editingOrder, 
-                      completionDate: e.target.value ? new Date(e.target.value).toISOString() : null as any 
+                      completionDate: e.target.value ? new Date(e.target.value).toISOString() : null 
                     })}
                     className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 font-medium text-gray-800"
                   />
@@ -272,17 +266,16 @@ export const AdminOrders: React.FC = () => {
                     : null;
 
                   const statusInfo = getStatusInfo(order.status);
-                  const normalizedStatus = getNormalizedStatusForSelect(order.status);
                   
-                  const isFinished = normalizedStatus === 'Completed';
-                  const isCancelled = normalizedStatus === 'Cancelled';
+                  const isFinished = order.status === 'completed';
+                  const isCancelled = order.status === 'cancelled';
 
                   return (
                     <TableRow key={order.id}>
                       
                       <TableCell>
                         <div className="text-gray-900 font-bold mb-1">{new Date(order.date).toLocaleDateString('uk-UA')}</div>
-                        <div className="text-gray-500 font-mono text-[10px] tracking-tighter">{order.id}</div>
+                        <div className="text-gray-500 font-mono text-[11px]">{order.number || order.id}</div>
                       </TableCell>
                       
                       <TableCell>

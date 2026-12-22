@@ -1,6 +1,5 @@
 // src/components/admin/ImageManager.tsx
 import React, { useState, useEffect } from 'react';
-import { imagesAPI } from '@/services/api/images.api';
 import { API_CONFIG } from '@/config';
 
 interface ImageManagerProps {
@@ -22,6 +21,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
   // Генеруємо тимчасові прев'ю для локальних файлів
   useEffect(() => {
     const urls = localFiles.map(file => URL.createObjectURL(file));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URL треба звільняти в cleanup
     setLocalPreviews(urls);
     
     // Очищаємо пам'ять браузера при анмаунті
@@ -74,24 +74,10 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     }
   };
 
-  // 🔥 ОНОВЛЕНО: Видалення існуючого зображення на бекенді
-  const handleDeleteExisting = async (index: number) => {
-    if (!window.confirm("Видалити це зображення назавжди з сервера?")) return;
-
-    const urlToDelete = images[index];
-
-    // Оптимістично оновлюємо UI (одразу прибираємо картинку з екрану)
-    const newImages = images.filter((_, i) => i !== index);
-    onImagesChange(newImages);
-
-    try {
-      // Відправляємо запит на бекенд для фізичного видалення
-      await imagesAPI.delete(urlToDelete);
-    } catch (error) {
-      console.error("Помилка при видаленні зображення з сервера:", error);
-      // Примітка: навіть якщо запит впаде, ми вже видалили його з масиву `formData.images`
-      // Тому після збереження товару це зображення більше не буде прив'язане до нього.
-    }
+  // Прибираємо фото з товару. Із сервера його видалить AdminProducts після збереження,
+  // щоб скасування форми не лишило товар із зображенням, якого вже немає.
+  const handleDeleteExisting = (index: number) => {
+    onImagesChange(images.filter((_, i) => i !== index));
   };
 
   // Видалення локального файлу (ще не завантаженого)

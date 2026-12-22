@@ -7,6 +7,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   as?: React.ElementType;
   href?: string;
   to?: string;
+  state?: unknown; // стан маршруту, якщо as={Link}
 }
 
 export const Button: React.FC<ButtonProps> = ({ 
@@ -39,7 +40,7 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <Component 
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`} 
-      {...(props as any)}
+      {...props}
     >
       {children}
     </Component>

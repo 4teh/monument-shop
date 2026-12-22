@@ -2,12 +2,14 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { OrderModal } from '@/features/ordering/OrderModal';
-import { OrderSuccessModal } from '@/features/ordering/OrderSuccessModal';
 import { Spinner } from '@/components/shared/Spinner';
 import { PageHero } from '@/components/shared/PageHero';
 import { Button } from '@/components/shared/Button';
 import type { Product, Category } from '@/types/models';
-import { API_CONFIG } from '@/config';
+import { useCart } from '@/context/CartContext';
+import { notify } from '@/services/toast';
+import { getImageUrl } from '@/utils/imageUrl';
+import { usePageTitle } from '@/utils/usePageTitle';
 import { getProductByIdAsync, getProductsCached } from '@/services/api/products.api';
 import { getCategoriesAsync, getCategoriesCached } from '@/services/api/categories.api';
 
@@ -16,7 +18,6 @@ export const ProductDetail: React.FC = () => {
   const navigate = useNavigate();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [showOrderModal, setShowOrderModal] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const [product, setProduct] = useState<Product | null>(() => {
     const cached = getProductsCached();
@@ -29,6 +30,9 @@ export const ProductDetail: React.FC = () => {
   });
   
   const [isLoading, setIsLoading] = useState(!product);
+
+  const cart = useCart();
+  usePageTitle(product?.name);
 
   const thumbScrollRef = useRef<HTMLDivElement>(null);
   const [showStartArrow, setShowStartArrow] = useState(false);
@@ -81,7 +85,7 @@ export const ProductDetail: React.FC = () => {
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) return;
-      if (!product) setIsLoading(true);
+      if (!getProductsCached()?.some(p => p.id === id)) setIsLoading(true);
 
       try {
         const [foundProduct, categoriesData] = await Promise.all([
@@ -103,12 +107,6 @@ export const ProductDetail: React.FC = () => {
 
     fetchDetails();
   }, [id]);
-
-  const getImageUrl = (url: string) => {
-    if (!url) return '';
-    if (url.startsWith('http')) return url;
-    return `${API_CONFIG.BASE_URL}${url}`;
-  };
 
   if (isLoading) {
     return (
@@ -270,6 +268,11 @@ export const ProductDetail: React.FC = () => {
                   <div className="text-slate-600 leading-relaxed font-sans text-[15px] sm:text-[16px] whitespace-pre-line overflow-y-auto custom-scrollbar pr-3 flex-1 max-h-[250px] md:max-h-[300px] lg:max-h-none">
                     {product.fullDescription || product.description || <span className="italic text-slate-400">Детальний опис для цього виробу ще готується. Зверніться до нашого менеджера для отримання повної інформації.</span>}
                   </div>
+                  {product.specifications && product.specifications.length > 0 && (
+                    <ul className="mt-5 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-[14px] text-slate-600 flex-shrink-0">
+                      {product.specifications.map(spec => <li key={spec} className="border-l-2 border-[#B08A3C]/40 pl-3">{spec}</li>)}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="mt-auto pt-4 sm:pt-6 flex-shrink-0">
@@ -287,14 +290,19 @@ export const ProductDetail: React.FC = () => {
                       </p>
                     </div>
                     
-                    {/* Кнопка */}
-                    <Button
-                      onClick={() => setShowOrderModal(true)}
-                      variant="premiumV2"
-                      className="w-full xl:w-auto min-w-[250px] py-4 text-[15px] flex-shrink-0"
-                    >
-                      Оформити замовлення
-                    </Button>
+                    {/* Кнопки */}
+                    <div className="flex flex-col gap-2 w-full xl:w-auto min-w-[250px] flex-shrink-0">
+                      <Button
+                        onClick={() => { cart.add(product.id); notify.success('Додано в кошик'); }}
+                        variant="premiumV2"
+                        className="w-full py-4 text-[15px]"
+                      >
+                        Додати в кошик
+                      </Button>
+                      <button onClick={() => setShowOrderModal(true)} className="py-2 text-sm font-bold text-slate-500 hover:text-[#B08A3C] transition-colors">
+                        Купити в 1 клік
+                      </button>
+                    </div>
                     
                   </div>
                 </div>
@@ -310,21 +318,10 @@ export const ProductDetail: React.FC = () => {
           product={product}
           quantity={1}
           onClose={() => setShowOrderModal(false)}
-          onSuccess={() => {
-            setShowOrderModal(false);
-            setShowSuccessModal(true);
-          }}
+          onSuccess={(number, phone) => navigate('/order-success', { state: { number, phone } })}
         />
       )}
 
-      {showSuccessModal && (
-        <OrderSuccessModal
-          onClose={() => {
-            setShowSuccessModal(false);
-            navigate('/');
-          }}
-        />
-      )}
     </div>
   );
 };
