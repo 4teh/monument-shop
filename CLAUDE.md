@@ -1,4 +1,4 @@
-# monument-site
+# monument-shop
 
 Online shop of a monument company: ASP.NET Core API (.NET 10, MongoDB, SignalR, JWT) and a React UI.
 
