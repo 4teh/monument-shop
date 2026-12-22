@@ -29,7 +29,7 @@ export const CatalogFilters = ({ categories, categoryId, onCategoryChange, searc
       ))}
     </div>
 
-    <div className="relative w-full max-w-xl text-slate-400 focus-within:text-gold">
+    <div className="relative w-full max-w-xl text-slate-500 focus-within:text-gold">
       <SearchIcon className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
       <input
         type="text"
@@ -37,10 +37,10 @@ export const CatalogFilters = ({ categories, categoryId, onCategoryChange, searc
         placeholder="Знайти пам'ятник за назвою..."
         value={search}
         onChange={e => onSearchChange(e.target.value)}
-        className="w-full px-12 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-all text-[15px] text-slate-900 placeholder-slate-400"
+        className="w-full px-12 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-all text-[15px] text-slate-900 placeholder-slate-500"
       />
       {search && (
-        <button onClick={() => onSearchChange('')} aria-label="Очистити пошук" className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+        <button onClick={() => onSearchChange('')} aria-label="Очистити пошук" className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600">
           <CloseIcon strokeWidth={2} />
         </button>
       )}

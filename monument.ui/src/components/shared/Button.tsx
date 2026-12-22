@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 
 const VARIANTS = {
-  primary: 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm rounded-lg',
+  primary: 'bg-teal-700 hover:bg-teal-800 text-white shadow-sm rounded-lg',
   success: 'bg-green-500 hover:bg-green-600 text-white shadow-sm rounded-lg',
   danger: 'bg-red-500 hover:bg-red-600 text-white shadow-sm rounded-lg',
   cancel: 'bg-gray-200 hover:bg-gray-300 text-gray-700 shadow-sm rounded-lg',

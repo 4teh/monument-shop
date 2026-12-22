@@ -40,7 +40,7 @@ const ProductView = ({ product }: { product: Product }) => {
         <ProductGallery images={product.images} name={product.name} />
 
         <div className="flex flex-col">
-          <p className="text-[10px] text-gold font-bold tracking-[0.2em] uppercase mb-3">
+          <p className="text-[10px] text-gold-dark font-bold tracking-[0.2em] uppercase mb-3">
             {categories?.find(c => c.id === product.categoryId)?.name}
           </p>
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 mb-7 leading-tight">{product.name}</h1>
@@ -58,7 +58,7 @@ const ProductView = ({ product }: { product: Product }) => {
           <div className="mt-8 border-t border-slate-200 pt-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
             <div>
               <p className="text-3xl sm:text-4xl font-serif font-bold text-gold leading-none">{formatPrice(product.price)}</p>
-              <p className="text-xs text-slate-400 mt-2.5 font-medium max-w-sm">
+              <p className="text-xs text-slate-500 mt-2.5 font-medium max-w-sm">
                 Ціна вказана за базову комплектацію. Остаточна вартість залежить від розмірів та додаткового оформлення.
               </p>
             </div>

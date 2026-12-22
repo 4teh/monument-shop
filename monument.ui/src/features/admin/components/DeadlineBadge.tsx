@@ -7,7 +7,7 @@ const className = 'text-[11px] whitespace-nowrap';
 
 export const DeadlineBadge = ({ order }: { order: Order }) => {
   if (order.status === 'completed' || order.status === 'cancelled') return null;
-  if (!order.completionDate) return <span className="text-gray-400 italic text-xs">Не вказано</span>;
+  if (!order.completionDate) return <span className="text-gray-500 italic text-xs">Не вказано</span>;
 
   const days = daysUntil(order.completionDate);
   if (days < 0) return <Badge variant="red" className={className}>⚠️ Прострочено на {-days} дн.</Badge>;

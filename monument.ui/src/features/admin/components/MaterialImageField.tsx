@@ -39,7 +39,7 @@ export const MaterialImageField = ({ url, file, onFileChange, onRemove }: Materi
           </div>
         </div>
       ) : (
-        <label className={`${boxClass} border-dashed border-gray-300 bg-gray-50 hover:border-teal-400 focus-within:border-teal-400 text-gray-500 hover:text-teal-600 cursor-pointer transition-colors`}>
+        <label className={`${boxClass} border-dashed border-gray-300 bg-gray-50 hover:border-teal-400 focus-within:border-teal-400 text-gray-500 hover:text-teal-700 cursor-pointer transition-colors`}>
           <span className="absolute inset-0 flex flex-col items-center justify-center text-sm font-semibold">
             <span className="text-3xl mb-1">🖼️</span> Додати фото
           </span>

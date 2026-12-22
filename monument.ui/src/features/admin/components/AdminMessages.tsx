@@ -68,7 +68,7 @@ export const AdminMessages = () => {
                     </TableCell>
                     <TableCell className="text-gray-500">{formatDateTime(message.createdAt)}</TableCell>
                     <TableCell className="text-right">
-                      <button aria-expanded={isOpen} aria-label="Подробиці" className="text-gray-400 text-lg p-1">{isOpen ? '▴' : '▾'}</button>
+                      <button aria-expanded={isOpen} aria-label="Подробиці" className="text-gray-500 text-lg p-1">{isOpen ? '▴' : '▾'}</button>
                     </TableCell>
                   </TableRow>
                   {isOpen && (
