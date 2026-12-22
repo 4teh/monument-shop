@@ -1,5 +1,4 @@
-import { API_CONFIG } from '@/config';
+import { API_BASE_URL } from '@/config';
 
-/** Повна адреса зображення: сервер віддає шляхи відносно API. */
-export const getImageUrl = (url: string) =>
-  !url || url.startsWith('http') ? url : `${API_CONFIG.BASE_URL}${url}`;
+/** The API returns image paths relative to its own origin. */
+export const getImageUrl = (url: string) => (url.startsWith('http') ? url : `${API_BASE_URL}${url}`);

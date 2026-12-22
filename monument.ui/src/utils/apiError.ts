@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
 
-/** Повідомлення, яке сервер повернув для користувача, або запасний текст. */
+/** The message the API wrote for the user (ProblemDetails.detail), or the fallback. */
 export const getApiErrorMessage = (error: unknown, fallback: string) =>
-  (isAxiosError<{ message?: string }>(error) && error.response?.data?.message) || fallback;
+  (isAxiosError<{ detail?: string }>(error) && error.response?.data?.detail) || fallback;

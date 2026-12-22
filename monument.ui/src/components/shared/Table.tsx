@@ -1,46 +1,29 @@
-// src/components/shared/Table.tsx
-import React from 'react';
+import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
 
-// Головна обгортка (задає фон, тінь і заокруглення)
-export const TableWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Table = ({ children }: { children: ReactNode }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
-    <table className="w-full text-sm text-left">
-      {children}
-    </table>
+    <table className="w-full text-sm text-left">{children}</table>
   </div>
 );
 
-// Шапка таблиці
-export const TableHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const TableHeader = ({ children }: { children: ReactNode }) => (
   <thead className="bg-gray-50 border-b-2 border-gray-200 text-gray-700">
     <tr>{children}</tr>
   </thead>
 );
 
-// 3. Заголовок колонки (Th) з стилями для тексту та відступів
-export const TableHead: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({ children, className = '', ...props }) => (
-  <th className={`px-5 py-4 font-bold text-gray-700 uppercase tracking-wider text-xs ${className}`} {...props}>
-    {children}
-  </th>
+export const TableHead = ({ className = '', ...props }: ThHTMLAttributes<HTMLTableCellElement>) => (
+  <th className={`px-5 py-4 font-bold uppercase tracking-wider text-xs ${className}`} {...props} />
 );
 
-// Тіло таблиці (з розділювачами рядків)
-export const TableBody: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <tbody className="divide-y divide-gray-100">
-    {children}
-  </tbody>
+export const TableBody = ({ children }: { children: ReactNode }) => (
+  <tbody className="divide-y divide-gray-100">{children}</tbody>
 );
 
-// Рядок таблиці (з hover-ефектом)
-export const TableRow: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({ children, className = '', ...props }) => (
-  <tr className={`hover:bg-gray-50 transition-colors ${className}`} {...props}>
-    {children}
-  </tr>
+export const TableRow = ({ className = '', ...props }: HTMLAttributes<HTMLTableRowElement>) => (
+  <tr className={`hover:bg-gray-50 transition-colors ${className}`} {...props} />
 );
 
-// Клітинка таблиці (Td)
-export const TableCell: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({ children, className = '', ...props }) => (
-  <td className={`px-5 py-4 ${className}`} {...props}>
-    {children}
-  </td>
+export const TableCell = ({ className = '', ...props }: TdHTMLAttributes<HTMLTableCellElement>) => (
+  <td className={`px-5 py-4 ${className}`} {...props} />
 );

@@ -1,21 +1,14 @@
-// src/layouts/ScrollToTop.tsx
 import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 export const ScrollToTop = () => {
   const { pathname } = useLocation();
-  const navType = useNavigationType();
+  const navigationType = useNavigationType();
 
   useEffect(() => {
-    // PUSH — користувач клікнув на посилання (нова сторінка)
-    // REPLACE — заміна поточного шляху в історії
-    // POP — користувач натиснув "Назад" або "Вперед" у браузері
-
-    if (navType !== 'POP') {
-      // Скролимо вгору тільки якщо це НЕ кнопка "Назад"
-      window.scrollTo(0, 0);
-    }
-  }, [pathname, navType]);
+    // On back and forward the browser restores the position itself.
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   return null;
 };

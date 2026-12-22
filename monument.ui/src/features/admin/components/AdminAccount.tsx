@@ -1,48 +1,40 @@
-// src/features/admin/components/AdminAccount.tsx
-import React, { useState } from 'react';
-import { isAxiosError } from 'axios';
+import { useState, type FormEvent } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
-import { changePasswordAsync } from '@/services/auth/auth.api';
-import { notify } from '@/services/toast';
+import { changePassword } from '@/services/api/auth.api';
+import { getApiErrorMessage } from '@/utils/apiError';
 
-const MIN_LENGTH = 6; // Те саме обмеження перевіряє сервер
+// The API enforces the same limits.
+const NEW_PASSWORD_FIELD = { type: 'password', required: true, minLength: 6, maxLength: 72, autoComplete: 'new-password' };
 
-export const AdminAccount: React.FC = () => {
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [repeat, setRepeat] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+const EMPTY_FORM = { current: '', next: '', repeat: '' };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+export const AdminAccount = () => {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => changePassword(form.current, form.next),
+    onSuccess: () => {
+      toast.success('Пароль змінено');
+      setForm(EMPTY_FORM);
+    },
+    onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося змінити пароль')),
+  });
+
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (next !== repeat) {
-      notify.error('Нові паролі не збігаються');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      await changePasswordAsync(current, next);
-      notify.success('Пароль змінено');
-      setCurrent('');
-      setNext('');
-      setRepeat('');
-    } catch (error) {
-      const isWrongPassword = isAxiosError(error) && error.response?.status === 400;
-      notify.error(isWrongPassword ? 'Поточний пароль невірний' : 'Не вдалося змінити пароль');
-    } finally {
-      setIsSaving(false);
-    }
+    if (form.next === form.repeat) mutate();
+    else toast.error('Нові паролі не збігаються');
   };
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md space-y-5">
-      <h2 className="text-2xl font-bold text-gray-900">🔑 Зміна пароля</h2>
-      <Input label="Поточний пароль" type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-      <Input label="Новий пароль" type="password" required minLength={MIN_LENGTH} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-      <Input label="Повторіть новий пароль" type="password" required minLength={MIN_LENGTH} autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
-      <Button type="submit" disabled={isSaving}>{isSaving ? 'Збереження...' : 'Змінити пароль'}</Button>
+      <h2 className="text-xl font-bold text-gray-800">Зміна пароля</h2>
+      <Input label="Поточний пароль" type="password" required autoComplete="current-password" value={form.current} onChange={e => setForm({ ...form, current: e.target.value })} />
+      <Input label="Новий пароль" {...NEW_PASSWORD_FIELD} value={form.next} onChange={e => setForm({ ...form, next: e.target.value })} />
+      <Input label="Повторіть новий пароль" {...NEW_PASSWORD_FIELD} value={form.repeat} onChange={e => setForm({ ...form, repeat: e.target.value })} />
+      <Button type="submit" disabled={isPending}>{isPending ? 'Збереження...' : 'Змінити пароль'}</Button>
     </form>
   );
 };

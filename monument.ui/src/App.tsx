@@ -1,75 +1,62 @@
-import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { MainLayout } from './layouts/MainLayout';
-import { Home } from './pages/Home';
-import { About } from './pages/About';
-import { Delivery } from './pages/Delivery';
-import { Contacts } from './pages/Contacts';
-import { ProductDetail } from './pages/ProductDetail';
-import { Admin } from './pages/Admin';
-import { ScrollToTop } from './layouts/ScrollToTop';
-import { Cart } from './pages/Cart';
-import { Checkout } from './pages/Checkout';
-import { OrderSuccess } from './pages/OrderSuccess';
-import { TrackOrder } from './pages/TrackOrder';
-import { NotFound } from './pages/NotFound';
-import { Login } from './pages/Login';
-import { MapSharedLayout } from './layouts/MapSharedLayout';
-import { signalRService } from './services/api/signalr.service';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Spinner } from '@/components/shared/Spinner';
+import { MainLayout } from '@/layouts/MainLayout';
+import { MapLayout } from '@/layouts/MapLayout';
+import { RequireAuth } from '@/layouts/RequireAuth';
+import { ScrollToTop } from '@/layouts/ScrollToTop';
+import { About } from '@/pages/About';
+import { Cart } from '@/pages/Cart';
+import { Checkout } from '@/pages/Checkout';
+import { Contacts } from '@/pages/Contacts';
+import { Delivery } from '@/pages/Delivery';
+import { Home } from '@/pages/Home';
+import { Login } from '@/pages/Login';
+import { NotFound } from '@/pages/NotFound';
+import { OrderSuccess } from '@/pages/OrderSuccess';
+import { ProductDetail } from '@/pages/ProductDetail';
+import { TrackOrder } from '@/pages/TrackOrder';
+import { queryClient } from '@/services/queries';
+import { connectRealtime } from '@/services/realtime';
 
-/**
- * Application root component.
- * Sets up routing, real-time data sync via SignalR, and global notification system.
- */
-function App() {
-  useEffect(() => {
-    const initializeRealtime = async () => {
-      try {
-        await signalRService.startConnection();
-      } catch {
-        // Connection errors are handled by SignalR service
-      }
-    };
+// Visitors never need the admin panel, so it is a separate bundle.
+const Admin = lazy(() => import('@/pages/Admin').then(module => ({ default: module.Admin })));
 
-    initializeRealtime();
-
-    return () => {
-      signalRService.stopConnection();
-    };
-  }, []);
+const App = () => {
+  useEffect(connectRealtime, []);
 
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <Toaster position="top-center" />
-
-      <Router>
+      <BrowserRouter>
         <ScrollToTop />
-
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/order-success" element={<OrderSuccess />} />
-            <Route path="/track" element={<TrackOrder />} />
-
-            <Route element={<MapSharedLayout />}>
-              <Route path="/delivery" element={<Delivery />} />
-              <Route path="/contacts" element={<Contacts />} />
+        <Suspense fallback={<Spinner />}>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/cart" element={<Cart />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/order-success" element={<OrderSuccess />} />
+              <Route path="/track" element={<TrackOrder />} />
+              <Route element={<MapLayout />}>
+                <Route path="/delivery" element={<Delivery />} />
+                <Route path="/contacts" element={<Contacts />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
-
-            <Route path="*" element={<NotFound />} />
-          </Route>
-
-          <Route path="/login" element={<Login />} />
-          <Route path="/admin/*" element={<Admin />} />
-        </Routes>
-      </Router>
-    </>
+            <Route path="/login" element={<Login />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/admin" element={<Admin />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
-}
+};
 
 export default App;
