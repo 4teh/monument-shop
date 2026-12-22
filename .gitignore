@@ -16,3 +16,7 @@ dist/
 *.user
 .DS_Store
 Thumbs.db
+
+# Test reports
+test-results/
+playwright-report/
