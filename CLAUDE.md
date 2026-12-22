@@ -19,6 +19,7 @@ Comment only what the code cannot say: a reason, a limit, a trap.
 ## Checks
 - API: `dotnet test` in `Monument.api`
 - UI: `npm run build`, `npm run lint` and `npm test` in `monument.ui`
+- Whole purchase in a browser: `npm run e2e` in `monument.ui`, needs MongoDB; the first time run `npx playwright install chromium`
 
 ## Running locally
 - MongoDB: `docker run -d -p 27017:27017 mongo:8`

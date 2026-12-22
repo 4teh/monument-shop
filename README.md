@@ -48,7 +48,7 @@ monument.ui/src/               сайт
 | API | ASP.NET Core 10, SignalR, JWT, BCrypt |
 | База | MongoDB |
 | Сайт | React 19, TypeScript, Vite, TanStack Query, Tailwind CSS |
-| Тести | xUnit, Vitest, GitHub Actions |
+| Тести | xUnit, Vitest, Testing Library, Playwright, GitHub Actions |
 | Розгортання | Docker, Docker Compose, Render |
 
 ## Локальний запуск
@@ -77,6 +77,7 @@ Swagger: http://localhost:5000/swagger.
 ```bash
 cd Monument.api && dotnet test   # потрібна MongoDB на localhost:27017
 cd monument.ui && npm test
+npm run e2e                      # повний шлях покупця у браузері, теж потрібна MongoDB
 ```
 
 ## Розгортання на Render (безкоштовно)
