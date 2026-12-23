@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
 import { deleteCategory, updateCategory } from '@/services/api/categories.api';
-import { useCategories, useProducts } from '@/services/queries';
+import { useCategories } from '@/services/queries';
 import type { Category } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { AdminHeader } from './AdminHeader';
@@ -14,23 +13,21 @@ import { RowActions } from './RowActions';
 
 export const AdminCategories = () => {
   const categories = useCategories();
-  const products = useProducts();
   const [edited, setEdited] = useState<Category | 'new' | null>(null);
 
   const { mutate: toggleVisibility, isPending: isToggling } = useAdminMutation(
     (category: Category) => updateCategory(category.id, { ...category, isVisible: !category.isVisible }),
-    { invalidates: ['categories'], errorMessage: 'Не вдалося змінити видимість' },
+    { invalidates: ['categories', 'products'], errorMessage: 'Не вдалося змінити видимість' },
   );
   const { mutate: remove } = useAdminMutation(deleteCategory, {
     invalidates: ['categories', 'products'],
     errorMessage: 'Не вдалося видалити категорію',
   });
 
-  if (!categories.data || !products.data) return <QueryStatus queries={[categories, products]} />;
+  if (!categories.data) return <QueryStatus queries={[categories]} />;
   if (edited) return <CategoryForm category={edited === 'new' ? null : edited} onClose={() => setEdited(null)} />;
 
   const editable = categories.data.filter(c => !c.isSystem);
-  const productsByCategory = Map.groupBy(products.data, product => product.categoryId);
 
   return (
     <div className="space-y-6">
@@ -61,11 +58,7 @@ export const AdminCategories = () => {
                     {category.isVisible ? '👀 Видима' : '🙈 Прихована'}
                   </button>
                 </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {productsByCategory.get(category.id)?.map(({ id, name }) => <Badge key={id} variant="blue" className="text-[10px]">{name}</Badge>)}
-                  </div>
-                </TableCell>
+                <TableCell className="font-bold text-gray-700">{category.productCount}</TableCell>
                 <TableCell>
                   <RowActions onEdit={() => setEdited(category)} onDelete={() => remove(category.id)} confirmText={`Видалити категорію «${category.name}»? Її товари залишаться без категорії.`} />
                 </TableCell>

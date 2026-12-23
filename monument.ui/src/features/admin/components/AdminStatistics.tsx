@@ -9,7 +9,7 @@ const RECENT_COUNT = 10;
 
 export const AdminStatistics = () => {
   const statistics = useOrderStatistics();
-  const orders = useOrders();
+  const orders = useOrders({ pageSize: RECENT_COUNT });
 
   if (!statistics.data || !orders.data) return <QueryStatus queries={[statistics, orders]} />;
 
@@ -24,8 +24,8 @@ export const AdminStatistics = () => {
       </KpiBar>
 
       <h2 className="text-xl font-bold text-gray-800">Останні замовлення</h2>
-      {orders.data.length > 0
-        ? <OrdersTable orders={orders.data.slice(0, RECENT_COUNT)} />
+      {orders.data.items.length > 0
+        ? <OrdersTable orders={orders.data.items} />
         : <EmptyState icon="📭" title="Замовлень поки немає" />}
     </div>
   );

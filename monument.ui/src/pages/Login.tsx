@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
 import { login } from '@/services/api/auth.api';
@@ -16,12 +15,12 @@ const getLoginError = (error: unknown) => {
 
 export const Login = () => {
   usePageTitle('Вхід');
-  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const { mutate, error, isPending } = useMutation({
     mutationFn: () => login(username, password),
-    onSuccess: () => navigate('/admin', { replace: true }),
+    // A full page load: live updates have to connect again, now as staff.
+    onSuccess: () => window.location.replace('/admin'),
   });
 
   const handleSubmit = (e: FormEvent) => {

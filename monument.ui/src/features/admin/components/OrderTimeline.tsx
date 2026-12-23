@@ -9,10 +9,9 @@ interface OrderTimelineProps {
   onOrderClick: (order: Order) => void;
 }
 
-/** Orders in work grouped by deadline, the nearest first. */
+/** Orders grouped by deadline. */
 export const OrderTimeline = ({ orders, onOrderClick }: OrderTimelineProps) => {
-  const planned = orders.filter(o => o.completionDate && (o.status === 'pending' || o.status === 'inProgress'));
-  const groups = [...Map.groupBy(planned, order => order.completionDate!.slice(0, 10))].sort(([a], [b]) => a.localeCompare(b));
+  const groups = [...Map.groupBy(orders, order => order.completionDate!.slice(0, 10))];
 
   if (groups.length === 0) {
     return <EmptyState icon="📅" title="Планувальник порожній" text="Немає активних замовлень зі встановленими дедлайнами." />;

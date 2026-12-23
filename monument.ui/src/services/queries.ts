@@ -1,12 +1,14 @@
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { OrderQuery, PageQuery, ProductQuery } from '@/types/models';
 import { getCategories } from './api/categories.api';
 import { getMaterials } from './api/materials.api';
 import { getMessages, getMessageStatistics } from './api/messages.api';
-import { getOrders, getOrderStatistics } from './api/orders.api';
-import { getProduct, getProducts } from './api/products.api';
+import { getOrders, getOrderStatistics, getPlannedOrders } from './api/orders.api';
+import { getProduct, getProducts, getProductsByIds } from './api/products.api';
 import { getSettings } from './api/settings.api';
+import { getCurrentUser, getUsers } from './api/users.api';
 
-export type Resource = 'products' | 'categories' | 'materials' | 'orders' | 'messages' | 'settings';
+export type Resource = 'products' | 'categories' | 'materials' | 'orders' | 'messages' | 'settings' | 'users';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
@@ -16,17 +18,38 @@ export const queryClient = new QueryClient({
 export const invalidate = (...resources: Resource[]) =>
   Promise.all(resources.map(resource => queryClient.invalidateQueries({ queryKey: [resource] })));
 
-export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: getProducts });
+// While the next page or filter is loading, lists keep showing the previous one.
+const placeholderData = keepPreviousData;
+
+/** The catalog: visible products, loaded page by page. */
+export const useCatalog = (query: Omit<ProductQuery, 'page' | 'visibleOnly'>) => useInfiniteQuery({
+  queryKey: ['products', 'catalog', query],
+  queryFn: ({ pageParam }) => getProducts({ ...query, visibleOnly: true, page: pageParam }),
+  initialPageParam: 1,
+  getNextPageParam: ({ page, totalPages }) => (page < totalPages ? page + 1 : undefined),
+  placeholderData,
+});
+
+export const useProducts = (query: ProductQuery) =>
+  useQuery({ queryKey: ['products', 'list', query], queryFn: () => getProducts(query), placeholderData });
+
+export const useProductsByIds = (ids: string[]) =>
+  useQuery({ queryKey: ['products', 'ids', ids], queryFn: () => getProductsByIds(ids), enabled: ids.length > 0, placeholderData });
+
+export const useProduct = (id: string) => useQuery({ queryKey: ['products', 'item', id], queryFn: () => getProduct(id) });
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: getCategories });
 export const useMaterials = () => useQuery({ queryKey: ['materials'], queryFn: getMaterials });
-export const useOrders = () => useQuery({ queryKey: ['orders'], queryFn: getOrders });
+
+export const useOrders = (query: OrderQuery) =>
+  useQuery({ queryKey: ['orders', 'list', query], queryFn: () => getOrders(query), placeholderData });
+
+export const usePlannedOrders = () => useQuery({ queryKey: ['orders', 'planned'], queryFn: getPlannedOrders });
 export const useOrderStatistics = () => useQuery({ queryKey: ['orders', 'statistics'], queryFn: getOrderStatistics });
-export const useMessages = () => useQuery({ queryKey: ['messages'], queryFn: getMessages });
+
+export const useMessages = (query: PageQuery) =>
+  useQuery({ queryKey: ['messages', 'list', query], queryFn: () => getMessages(query), placeholderData });
+
 export const useMessageStatistics = () => useQuery({ queryKey: ['messages', 'statistics'], queryFn: getMessageStatistics });
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: getSettings });
-
-export const useProduct = (id: string) => useQuery({
-  queryKey: ['products', id],
-  queryFn: () => getProduct(id),
-  placeholderData: () => queryClient.getQueryData<Awaited<ReturnType<typeof getProducts>>>(['products'])?.find(p => p.id === id),
-});
+export const useUsers = () => useQuery({ queryKey: ['users', 'list'], queryFn: getUsers });
+export const useCurrentUser = () => useQuery({ queryKey: ['users', 'current'], queryFn: getCurrentUser });

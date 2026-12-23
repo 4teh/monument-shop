@@ -6,21 +6,26 @@ import { deleteProduct } from '@/services/api/products.api';
 import { useCategories, useMaterials, useProducts } from '@/services/queries';
 import type { Product } from '@/types/models';
 import { formatPrice } from '@/utils/format';
+import { useDebounced } from '@/utils/useDebounced';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { AdminHeader } from './AdminHeader';
 import { EmptyState } from './EmptyState';
+import { Pagination } from './Pagination';
 import { ProductForm } from './ProductForm';
 import { QueryStatus } from './QueryStatus';
 import { RowActions } from './RowActions';
+import { SearchField } from './SearchField';
 import { Thumbnail } from './Thumbnail';
 
 export const AdminProducts = () => {
-  const products = useProducts();
+  const [filter, setFilter] = useState({ search: '', page: 1 });
+  const search = useDebounced(filter.search.trim());
+  const products = useProducts({ ...filter, search: search || undefined });
   const categories = useCategories();
   const materials = useMaterials();
   const [edited, setEdited] = useState<Product | 'new' | null>(null);
   const { mutate: remove } = useAdminMutation(deleteProduct, {
-    invalidates: ['products'],
+    invalidates: ['products', 'categories'],
     errorMessage: 'Не вдалося видалити товар',
   });
 
@@ -48,8 +53,10 @@ export const AdminProducts = () => {
         <Button onClick={() => setEdited('new')}>+ Додати товар</Button>
       </AdminHeader>
 
-      {products.data.length === 0 ? (
-        <EmptyState icon="📦" title="Каталог порожній" text="Додайте перший пам'ятник, щоб він з'явився на сайті." />
+      <SearchField label="Назва товару" value={filter.search} onChange={search => setFilter({ search, page: 1 })} />
+
+      {products.data.totalItems === 0 ? (
+        <EmptyState icon="📦" title="Товарів не знайдено" />
       ) : (
         <Table>
           <TableHeader>
@@ -61,7 +68,7 @@ export const AdminProducts = () => {
             <TableHead className="text-center">Дії</TableHead>
           </TableHeader>
           <TableBody>
-            {products.data.map(product => (
+            {products.data.items.map(product => (
               <TableRow key={product.id}>
                 <TableCell><Thumbnail url={product.images[0]} /></TableCell>
                 <TableCell className="font-bold text-gray-900 text-base">{product.name}</TableCell>
@@ -80,6 +87,7 @@ export const AdminProducts = () => {
           </TableBody>
         </Table>
       )}
+      <Pagination page={filter.page} totalPages={products.data.totalPages} onChange={page => setFilter({ ...filter, page })} />
     </div>
   );
 };

@@ -39,7 +39,7 @@ export const ProductForm = ({ product, categories, materials, onClose }: Product
     }
 
     return product ? updateProduct(product.id, input) : createProduct(input);
-  }, { invalidates: ['products'], errorMessage: 'Не вдалося зберегти товар', onSuccess: onClose });
+  }, { invalidates: ['products', 'categories'], errorMessage: 'Не вдалося зберегти товар', onSuccess: onClose });
 
   const fieldErrors = getFieldErrors(error);
 

@@ -4,10 +4,8 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
 import { changePassword } from '@/services/api/auth.api';
+import { NEW_PASSWORD_FIELD } from '../utils/passwordField';
 import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
-
-// The API enforces the same limits.
-const NEW_PASSWORD_FIELD = { type: 'password', required: true, minLength: 6, maxLength: 72, autoComplete: 'new-password' };
 
 const EMPTY_FORM = { current: '', next: '', repeat: '' };
 
