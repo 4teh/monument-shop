@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ButtonLink } from '@/components/shared/Button';
+import { Button } from '@/components/shared/Button';
 import { ClockIcon, CloseIcon, PhoneIcon } from '@/components/shared/icons';
 import type { SiteSettings } from '@/types/models';
 import { phoneHref } from '@/utils/format';
@@ -9,10 +9,11 @@ import { NAV_LINKS, TRACK_LINK } from './navigation';
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
+  onCallback: () => void;
   settings?: SiteSettings;
 }
 
-export const MobileMenu = ({ isOpen, onClose, settings }: MobileMenuProps) => {
+export const MobileMenu = ({ isOpen, onClose, onCallback, settings }: MobileMenuProps) => {
   useEffect(() => {
     if (!isOpen) return;
     document.body.style.overflow = 'hidden';
@@ -51,7 +52,7 @@ export const MobileMenu = ({ isOpen, onClose, settings }: MobileMenuProps) => {
               </span>
             </div>
           )}
-          <ButtonLink to="/contacts" variant="gold" className="w-full">Отримати прорахунок</ButtonLink>
+          <Button onClick={() => { onClose(); onCallback(); }} variant="gold" className="w-full">Замовити дзвінок</Button>
           <Link to="/admin" className="text-center text-[11px] text-mist/50 uppercase tracking-widest">Панель управління</Link>
         </div>
       </div>

@@ -75,3 +75,25 @@ test('a customer pays online: the bank refuses, the second card works, the admin
   await expect(row).toContainText('Оплачено');
   await expect(row.getByTitle('Оплачене замовлення не можна видалити')).toBeDisabled();
 });
+
+test('a visitor asks for a call from any page, the admin gets the request', async ({ page, browser }) => {
+  const visitor = `Ганна ${Date.now()}`;
+  await page.goto('/contacts');
+  await page.getByRole('button', { name: 'Замовити дзвінок' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Замовити дзвінок' });
+  await dialog.getByLabel("Ваше ім'я").fill(visitor);
+  await dialog.getByLabel('Номер телефону').fill('+380 50 111 22 55');
+  await dialog.getByRole('button', { name: 'Надіслати' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Дякуємо');
+  await dialog.getByRole('button', { name: 'Закрити' }).click();
+  await expect(dialog).toBeHidden();
+
+  const admin = await browser.newPage();
+  await admin.goto('/admin');
+  await admin.getByLabel('Логін').fill('admin');
+  await admin.getByLabel('Пароль').fill('e2e-password');
+  await admin.getByRole('button', { name: 'Увійти' }).click();
+  await admin.getByRole('button', { name: /Повідомлення/ }).click();
+  await admin.getByRole('row').filter({ hasText: visitor }).click();
+  await expect(admin.getByText('Прошу зателефонувати мені.')).toBeVisible();
+});

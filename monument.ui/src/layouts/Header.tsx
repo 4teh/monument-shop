@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ButtonLink } from '@/components/shared/Button';
+import { Button } from '@/components/shared/Button';
 import { CartIcon, ClockIcon, LockIcon, MapPinIcon, MenuIcon, MonumentIcon, PhoneIcon } from '@/components/shared/icons';
 import { useCart } from '@/context/CartContext';
+import { CallbackModal } from '@/features/callback/CallbackModal';
 import { useSettings } from '@/services/queries';
 import { phoneHref } from '@/utils/format';
 import { GraniteTexture } from './GraniteTexture';
 import { MobileMenu } from './MobileMenu';
-import { NAV_LINKS } from './navigation';
+import { NAV_LINKS, TRACK_LINK } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `whitespace-nowrap py-2 text-[17px] border-b transition-colors duration-300 ${isActive ? 'text-ivory border-gold' : 'text-mist border-transparent hover:text-ivory'}`;
@@ -28,6 +29,7 @@ export const Header = () => {
   const { data: settings } = useSettings();
   const location = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isCallbackOpen, setIsCallbackOpen] = useState(false);
 
   // The menu belongs to the page it was opened on, so navigation closes it.
   const [menuLocationKey, setMenuLocationKey] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export const Header = () => {
         </div>
         {settings && (
           <div className="flex items-center gap-6">
+            <Link to={TRACK_LINK.to} className="hover:text-ivory transition-colors">{TRACK_LINK.label}</Link>
             <span className="flex items-center gap-2"><MapPinIcon className="w-4 h-4" /> {settings.address}</span>
             <span className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {settings.workingHoursWeekdays}</span>
             <a href={phoneHref(settings.phone)} className="flex items-center gap-2 text-gold hover:text-gold-light transition-colors font-medium">
@@ -78,7 +81,7 @@ export const Header = () => {
                 <a href={phoneHref(settings.phone)} className="text-ivory font-medium hover:text-gold transition-colors">{settings.phone}</a>
               </div>
             )}
-            <ButtonLink to="/contacts" variant="gold" className="hidden xl:inline-flex whitespace-nowrap">Замовити дзвінок</ButtonLink>
+            <Button onClick={() => setIsCallbackOpen(true)} variant="gold" className="hidden xl:inline-flex whitespace-nowrap">Замовити дзвінок</Button>
             <CartLink />
             <Link to="/admin" aria-label="Панель управління" title="Панель управління" className="ml-2 text-mist hover:text-gold transition-colors opacity-50 hover:opacity-100">
               <LockIcon />
@@ -97,7 +100,8 @@ export const Header = () => {
         </div>
       </header>
 
-      <MobileMenu isOpen={menuLocationKey === location.key} onClose={() => setMenuLocationKey(null)} settings={settings} />
+      <MobileMenu isOpen={menuLocationKey === location.key} onClose={() => setMenuLocationKey(null)} onCallback={() => setIsCallbackOpen(true)} settings={settings} />
+      {isCallbackOpen && <CallbackModal onClose={() => setIsCallbackOpen(false)} />}
     </>
   );
 };
