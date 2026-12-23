@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
+using MongoDB.Driver;
 using Monument.Api.Contracts;
+using Monument.Api.Data;
 using Monument.Api.Models;
 using System.Net;
 using System.Net.Http.Headers;
@@ -140,6 +144,22 @@ public class AccessTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.OK, (await current.GetAsync("/api/orders", Cancellation)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await other.GetAsync("/api/orders", Cancellation)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(0, "Admin")]
+    [InlineData(1, "Manager")]
+    public async Task Role_stored_as_a_number_becomes_the_same_role_as_text(int number, string expected)
+    {
+        var user = await api.CreateManagerAsync($"stored-as-{number}", "old-password");
+        await using var scope = api.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<MongoContext>().Users;
+        await users.UpdateOneAsync(u => u.Id == user.Id, new BsonDocument("$set", new BsonDocument("role", number)), cancellationToken: Cancellation);
+
+        await scope.ServiceProvider.GetRequiredService<DatabaseMigrations>().RunAsync();
+
+        var stored = await users.Find(u => u.Id == user.Id).Project<BsonDocument>("{ role: 1 }").FirstAsync(Cancellation);
+        Assert.Equal(expected, stored["role"].AsString);
     }
 
     [Fact]
