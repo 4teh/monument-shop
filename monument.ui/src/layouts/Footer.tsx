@@ -4,7 +4,7 @@ import { ClockIcon, EmailIcon, MapPinIcon, PhoneIcon } from '@/components/shared
 import { useSettings } from '@/services/queries';
 import { phoneHref } from '@/utils/format';
 import { GraniteTexture } from './GraniteTexture';
-import { NAV_LINKS, TRACK_LINK } from './navigation';
+import { ACCOUNT_LINK, NAV_LINKS } from './navigation';
 
 const iconClass = 'w-4 h-4 text-gold flex-shrink-0 mt-0.5';
 const linkClass = 'hover:text-gold transition-colors';
@@ -32,7 +32,7 @@ export const Footer = () => {
           </div>
 
           <FooterColumn title="Навігація">
-            {[...NAV_LINKS, TRACK_LINK].map(({ to, label }) => (
+            {[...NAV_LINKS, ACCOUNT_LINK].map(({ to, label }) => (
               <li key={to}><Link to={to} className={linkClass}>{label}</Link></li>
             ))}
           </FooterColumn>

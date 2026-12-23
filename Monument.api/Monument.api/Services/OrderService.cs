@@ -29,6 +29,8 @@ public class OrderService(
         var filter = Builders<Order>.Filter.Empty;
         if (query.Status is { } status)
             filter &= Builders<Order>.Filter.Eq(o => o.Status, status);
+        if (query.OnlyUnread)
+            filter &= Builders<Order>.Filter.Where(o => o.HasUnreadMessage);
         if (!string.IsNullOrWhiteSpace(query.Search))
             filter &= MongoContext.Contains<Order>(o => o.Number, query.Search)
                 | MongoContext.Contains<Order>(o => o.CustomerName, query.Search)
@@ -89,6 +91,7 @@ public class OrderService(
             TotalPrice = totalPrice,
             CustomerName = request.CustomerName.Trim(),
             CustomerPhone = request.CustomerPhone.Trim(),
+            CustomerPhoneKey = PhoneNumber.Normalize(request.CustomerPhone),
             CustomerEmail = request.CustomerEmail?.Trim(),
             CustomerComment = request.Comment?.Trim(),
             DeliveryType = request.DeliveryType,
@@ -111,14 +114,6 @@ public class OrderService(
         logger.LogInformation("Order {Number} created: {ItemCount} products, {TotalPrice} UAH", order.Number, items.Count, order.TotalPrice);
         await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
         return OrderTracking.From(order);
-    }
-
-    /// <summary>Finds an order for its customer, who has to know both the number and the phone.</summary>
-    public async Task<OrderTracking?> TrackAsync(string number, string phone, CancellationToken cancellationToken)
-    {
-        var order = await db.Orders.Find(o => o.Number == Order.NormalizeNumber(number)).FirstOrDefaultAsync(cancellationToken);
-
-        return order != null && order.IsForPhone(phone) ? OrderTracking.From(order) : null;
     }
 
     /// <summary>A completed or cancelled order is closed: its status is final, the notes and the deadline are not.</summary>
@@ -177,6 +172,7 @@ public class OrderService(
             CancelledOrders: CountOf(OrderStatus.Cancelled),
             TotalRevenue: groups.Find(g => g.Status == OrderStatus.Completed)?.Total ?? 0,
             PaidOnline: await GetPaidOnlineAsync(cancellationToken),
+            UnreadOrders: (int)await db.Orders.CountDocumentsAsync(o => o.HasUnreadMessage, cancellationToken: cancellationToken),
             LastDays: await GetLastDaysAsync(cancellationToken));
     }
 

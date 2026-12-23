@@ -39,5 +39,7 @@ services:
         value: "true"
       - key: Payments__Provider # demo: orders become paid, but no money is charged
         value: Fake
+      - key: Sms__Provider # demo: the code to sign in is shown on the site instead of a message
+        value: Fake
       - key: VITE_DEMO # Render passes variables to Docker as build arguments
         value: "true"

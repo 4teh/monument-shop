@@ -4,7 +4,7 @@ import { Button } from '@/components/shared/Button';
 import { ClockIcon, CloseIcon, PhoneIcon } from '@/components/shared/icons';
 import type { SiteSettings } from '@/types/models';
 import { phoneHref } from '@/utils/format';
-import { NAV_LINKS, TRACK_LINK } from './navigation';
+import { ACCOUNT_LINK, NAV_LINKS } from './navigation';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -36,7 +36,7 @@ export const MobileMenu = ({ isOpen, onClose, onCallback, settings }: MobileMenu
         </div>
 
         <nav className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-6 text-lg">
-          {[...NAV_LINKS, TRACK_LINK].map(({ to, label }) => (
+          {[...NAV_LINKS, ACCOUNT_LINK].map(({ to, label }) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-gold' : 'text-ivory')}>{label}</NavLink>
           ))}
         </nav>

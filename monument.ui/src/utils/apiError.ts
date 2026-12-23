@@ -5,6 +5,8 @@ interface ApiProblem {
   errors?: Record<string, string[]>;
 }
 
+export const isUnauthorized = (error: unknown) => isAxiosError(error) && error.response?.status === 401;
+
 /** Validation messages of the API by field name. */
 export const getFieldErrors = (error: unknown): Record<string, string | undefined> => {
   const errors = isAxiosError<ApiProblem>(error) ? error.response?.data?.errors : undefined;

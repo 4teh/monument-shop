@@ -12,7 +12,7 @@ namespace Monument.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class OrdersController(OrderService orders) : ControllerBase
+public class OrdersController(OrderService orders, OrderMessageService messages) : ControllerBase
 {
     [HttpGet]
     public Task<PagedResponse<OrderResponse>> GetPage([FromQuery] OrderQuery query, CancellationToken cancellationToken) =>
@@ -36,18 +36,20 @@ public class OrdersController(OrderService orders) : ControllerBase
         [FromHeader(Name = "Idempotency-Key"), StringLength(100)] string? idempotencyKey) =>
         StatusCode(StatusCodes.Status201Created, await orders.CreateAsync(request, idempotencyKey));
 
-    // POST keeps the phone out of the URL, which ends up in logs and browser history.
-    [HttpPost("track")]
-    [AllowAnonymous]
-    [EnableRateLimiting(RateLimits.PublicForms)]
-    public async Task<ActionResult<OrderTracking>> Track(TrackOrderRequest request, CancellationToken cancellationToken) =>
-        await orders.TrackAsync(request.Number, request.Phone, cancellationToken) is { } order
-            ? order
-            : Problem("Замовлення не знайдено. Перевірте номер і телефон", statusCode: StatusCodes.Status404NotFound);
-
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<OrderResponse>> Update(Guid id, UpdateOrderRequest request) =>
         await orders.UpdateAsync(id, request) is { } order ? order : NotFound();
+
+    [HttpPost("{id:guid}/messages")]
+    public async Task<ActionResult<OrderResponse>> AddMessage(Guid id, OrderMessageRequest request) =>
+        await messages.AddFromStaffAsync(id, request.Text) is { } order ? order : NotFound();
+
+    [HttpPatch("{id:guid}/messages/read")]
+    public async Task<IActionResult> MarkMessagesAsRead(Guid id, MarkMessagesReadRequest request)
+    {
+        await messages.MarkAsReadAsync(id, request.Count!.Value);
+        return NoContent();
+    }
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = nameof(UserRole.Admin))]

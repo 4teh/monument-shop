@@ -36,6 +36,7 @@ public class MongoContext
     public IMongoCollection<SiteSettings> SiteSettings => _database.GetCollection<SiteSettings>("SiteSettings");
     public IMongoCollection<User> Users => _database.GetCollection<User>("Users");
     public IMongoCollection<ContactMessage> ContactMessages => _database.GetCollection<ContactMessage>("ContactMessages");
+    public IMongoCollection<PhoneCode> PhoneCodes => _database.GetCollection<PhoneCode>("PhoneCodes");
     public IMongoCollection<ImageDocument> Images => _database.GetCollection<ImageDocument>("Images");
 
     public Task PingAsync(CancellationToken cancellationToken) =>
@@ -67,6 +68,11 @@ public class MongoContext
         // Sparse: most orders are not paid online.
         await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
             "{ 'payments._id': 1 }", new CreateIndexOptions { Sparse = true }));
+
+        await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
+            Builders<Order>.IndexKeys.Ascending(o => o.CustomerPhoneKey).Descending(o => o.Date)));
+        await PhoneCodes.Indexes.CreateOneAsync(new CreateIndexModel<PhoneCode>(
+            Builders<PhoneCode>.IndexKeys.Ascending(c => c.DeleteAt), new CreateIndexOptions { ExpireAfter = TimeSpan.Zero }));
 
         await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
             Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));

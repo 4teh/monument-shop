@@ -167,23 +167,6 @@ public class OrderTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("0501112233", HttpStatusCode.OK)]
-    [InlineData("+380501112233", HttpStatusCode.OK)]
-    [InlineData("0509999999", HttpStatusCode.NotFound)]
-    [InlineData("33", HttpStatusCode.NotFound)]
-    public async Task Track_requires_the_phone_of_the_order(string phone, HttpStatusCode expected)
-    {
-        var product = await api.CreateProductAsync();
-        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
-
-        var response = await api.Visitor.PostAsJsonAsync(
-            "/api/orders/track", new TrackOrderRequest(order.Number.ToLowerInvariant(), phone), Cancellation);
-
-        Assert.Equal(expected, response.StatusCode);
-        Assert.DoesNotContain("Олена", await response.Content.ReadAsStringAsync(Cancellation));
-    }
-
     [Fact]
     public async Task Update_changes_only_status_deadline_and_notes()
     {

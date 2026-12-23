@@ -24,6 +24,8 @@ public class AccessTests(ApiFixture api)
         { "GET", "orders/planned" },
         { "PUT", $"orders/{Guid.Empty}" },
         { "DELETE", $"orders/{Guid.Empty}" },
+        { "POST", $"orders/{Guid.Empty}/messages" },
+        { "PATCH", $"orders/{Guid.Empty}/messages/read" },
         { "POST", "products" },
         { "PUT", $"products/{Guid.Empty}" },
         { "DELETE", $"products/{Guid.Empty}" },

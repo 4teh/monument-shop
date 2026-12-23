@@ -41,13 +41,13 @@ export const Pay = () => {
   if (!payment) {
     if (!error) return <Spinner />;
     if (isAxiosError(error) && error.response?.status === 404) {
-      return <PageMessage title="Платіж не знайдено" text="Відкрийте оплату зі сторінки замовлення."><ButtonLink to="/track" variant="gold">Статус замовлення</ButtonLink></PageMessage>;
+      return <PageMessage title="Платіж не знайдено" text="Відкрийте оплату зі свого кабінету."><ButtonLink to="/account" variant="gold">Мій кабінет</ButtonLink></PageMessage>;
     }
     return <PageMessage title="Не вдалося завантажити платіж" text="Перевірте з'єднання й спробуйте ще раз."><Button variant="gold" onClick={() => refetch()}>Спробувати ще раз</Button></PageMessage>;
   }
 
-  const trackLink = (
-    <ButtonLink to="/track" state={order ?? { number: payment.orderNumber }} variant={payment.status === 'paid' ? 'gold' : 'secondary'}>Статус замовлення</ButtonLink>
+  const accountLink = (
+    <ButtonLink to="/account" state={{ phone: order?.phone }} variant={payment.status === 'paid' ? 'gold' : 'secondary'}>Мій кабінет</ButtonLink>
   );
 
   return (
@@ -68,12 +68,12 @@ export const Pay = () => {
         </dl>
 
         {payment.status === 'paid' && (
-          <Result title="Оплачено" text="Дякуємо! Менеджер зателефонує, щоб підтвердити деталі.">{trackLink}</Result>
+          <Result title="Оплачено" text="Дякуємо! Менеджер зателефонує, щоб підтвердити деталі.">{accountLink}</Result>
         )}
         {payment.status === 'failed' && (
           <Result title="Оплата не пройшла" text="Банк відхилив платіж, гроші не списано.">
             {order && <PayButton order={order} label="Спробувати ще раз" />}
-            {trackLink}
+            {accountLink}
           </Result>
         )}
         {payment.status === 'pending' && (isSuccess

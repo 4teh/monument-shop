@@ -6,7 +6,7 @@ namespace Monument.Api.Infrastructure;
 
 public static class RateLimits
 {
-    /// <summary>Guessing of passwords.</summary>
+    /// <summary>Guessing of passwords and codes.</summary>
     public const string Passwords = "passwords";
 
     /// <summary>Spam in forms that are open to everyone.</summary>

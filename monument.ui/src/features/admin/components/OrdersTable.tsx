@@ -1,3 +1,4 @@
+import { Badge } from '@/components/shared/Badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
 import { PaymentBadge } from '@/features/payments/PaymentBadge';
 import type { Order } from '@/types/models';
@@ -49,6 +50,7 @@ export const OrdersTable = ({ orders, actions }: OrdersTableProps) => (
           <TableCell>
             <StatusBadge status={order.status} />
             <NextStep order={order} />
+            {order.hasUnreadMessage && <div className="mt-1"><Badge variant="yellow">Нове повідомлення</Badge></div>}
           </TableCell>
           {actions && (
             <TableCell>
