@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { ArrowLeftIcon } from '@/components/shared/icons';
 import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { useCart } from '@/context/CartContext';
 import { ProductGallery } from '@/features/catalog/components/ProductGallery';
+import { SimilarProducts } from '@/features/catalog/components/SimilarProducts';
 import { OrderModal } from '@/features/orders/OrderModal';
-import { useCategories, useProduct } from '@/services/queries';
+import { useCategories, useMaterials, useProduct } from '@/services/queries';
 import type { Product } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
@@ -19,7 +20,8 @@ const ProductView = ({ product }: { product: Product }) => {
   const navigate = useNavigate();
   const { key: locationKey } = useLocation();
   const cart = useCart();
-  const { data: categories } = useCategories();
+  const category = useCategories().data?.find(c => c.id === product.categoryId && c.isVisible && !c.isSystem);
+  const materials = useMaterials().data?.filter(m => product.materialIds.includes(m.id)) ?? [];
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
 
   // Going back restores the scroll position. The first page of a visit has the key 'default' and nothing behind it.
@@ -40,9 +42,11 @@ const ProductView = ({ product }: { product: Product }) => {
         <ProductGallery images={product.images} name={product.name} />
 
         <div className="flex flex-col">
-          <p className="text-[10px] text-gold-dark font-bold tracking-[0.2em] uppercase mb-3">
-            {categories?.find(c => c.id === product.categoryId)?.name}
-          </p>
+          {category && (
+            <Link to={`/?category=${category.id}`} className="self-start text-[10px] text-gold-dark font-bold tracking-[0.2em] uppercase mb-3 hover:underline">
+              {category.name}
+            </Link>
+          )}
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 mb-7 leading-tight">{product.name}</h1>
 
           <h2 className="text-sm font-bold text-slate-900 mb-3 uppercase tracking-widest">Опис виробу</h2>
@@ -53,6 +57,20 @@ const ProductView = ({ product }: { product: Product }) => {
             <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-600">
               {product.specifications.map(spec => <li key={spec} className="border-l-2 border-gold/40 pl-3">{spec}</li>)}
             </ul>
+          )}
+
+          {materials.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-sm font-bold text-slate-900 mb-3 uppercase tracking-widest">Камінь</h2>
+              <ul className="space-y-3">
+                {materials.map(({ id, name, description }) => (
+                  <li key={id} className="text-sm text-slate-600 leading-relaxed">
+                    <Link to={`/?material=${id}`} className="font-bold text-slate-900 hover:text-gold-dark hover:underline">{name}</Link>
+                    {description && <p>{description}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           <div className="mt-8 border-t border-slate-200 pt-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
@@ -71,6 +89,8 @@ const ProductView = ({ product }: { product: Product }) => {
           </div>
         </div>
       </div>
+
+      <SimilarProducts product={product} />
 
       {isOrderModalOpen && (
         <OrderModal

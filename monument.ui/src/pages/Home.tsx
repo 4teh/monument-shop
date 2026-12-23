@@ -1,23 +1,30 @@
 import { Button } from '@/components/shared/Button';
+import { fieldClass } from '@/components/shared/Input';
 import { PageHero } from '@/components/shared/PageHero';
 import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { SORT_LABELS, useCatalogFilter } from '@/features/catalog/catalogFilter';
 import { CatalogFilters } from '@/features/catalog/components/CatalogFilters';
+import { PriceField } from '@/features/catalog/components/PriceField';
 import { ProductCard } from '@/features/catalog/components/ProductCard';
-import { useCatalog, useCategories } from '@/services/queries';
+import { useCatalog, useCategories, useMaterials } from '@/services/queries';
 
 const PAGE_SIZE = 24;
 
+const selectClass = `${fieldClass} max-w-full border-slate-200 text-sm sm:max-w-60`;
+
 const Catalog = () => {
-  const { categoryId, search, searchText, sort, setFilter, setSearch } = useCatalogFilter();
+  const { categoryId, materialId, minPrice, maxPrice, search, searchText, sort, setFilter, resetFilters, setSearch } = useCatalogFilter();
   const { data: categories, isPending: areCategoriesPending } = useCategories();
   const visibleCategories = categories?.filter(c => c.isVisible && !c.isSystem) ?? [];
   // The category in the link could have been hidden or deleted since.
   const category = visibleCategories.find(c => c.id === categoryId);
-  const catalog = useCatalog({ categoryId: category?.id, search: search || undefined, sort, pageSize: PAGE_SIZE });
+  const { data: materials, isPending: areMaterialsPending } = useMaterials();
+  const material = materials?.find(m => m.id === materialId);
+  const catalog = useCatalog({ categoryId: category?.id, materialId: material?.id, minPrice, maxPrice, search: search || undefined, sort, pageSize: PAGE_SIZE });
+  const isFiltered = Boolean(category || material || search) || minPrice !== undefined || maxPrice !== undefined;
 
-  if (catalog.isPending || areCategoriesPending) return <Spinner text="Завантажуємо каталог пам'ятників..." />;
+  if (catalog.isPending || areCategoriesPending || areMaterialsPending) return <Spinner text="Завантажуємо каталог пам'ятників..." />;
   if (!catalog.data || !categories) {
     return <PageMessage title="Каталог тимчасово недоступний" text="Перевірте з'єднання та оновіть сторінку." />;
   }
@@ -36,18 +43,26 @@ const Catalog = () => {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
         <span>Знайдено: {catalog.data.pages[0].totalItems}</span>
-        <label className="flex items-center gap-2">
-          Сортування
-          <select value={sort} onChange={e => setFilter('sort', e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-800 focus:outline-none focus:border-gold">
+        <div className="flex flex-wrap items-center gap-3">
+          {isFiltered && <button onClick={resetFilters} className="px-1 py-2 font-medium text-gold-dark hover:underline">Скинути фільтри</button>}
+          <select aria-label="Камінь" value={material?.id ?? ''} onChange={e => setFilter('material', e.target.value)} className={selectClass}>
+            <option value="">Будь-який камінь</option>
+            {materials?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <div className="flex items-center gap-2">
+            <PriceField label="Ціна від" placeholder="Від, ₴" value={minPrice} onCommit={value => setFilter('minPrice', value)} />
+            <PriceField label="Ціна до" placeholder="До, ₴" value={maxPrice} onCommit={value => setFilter('maxPrice', value)} />
+          </div>
+          <select aria-label="Сортування" value={sort} onChange={e => setFilter('sort', e.target.value)} className={selectClass}>
             {Object.entries(SORT_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
-        </label>
+        </div>
       </div>
 
       {products.length === 0 ? (
         <div className="max-w-2xl mx-auto text-center p-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
           <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">Товарів не знайдено</h2>
-          <p className="text-slate-500 text-sm">Спробуйте змінити категорію або параметри пошуку.</p>
+          <p className="text-slate-500 text-sm">Спробуйте змінити категорію, камінь, ціну або пошук.</p>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 lg:gap-10">

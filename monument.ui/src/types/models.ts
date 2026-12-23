@@ -51,6 +51,9 @@ export type ProductSort = 'newest' | 'priceAsc' | 'priceDesc' | 'name';
 
 export interface ProductQuery extends PageQuery {
   categoryId?: string;
+  materialId?: string;
+  minPrice?: number;
+  maxPrice?: number;
   search?: string;
   sort?: ProductSort;
   /** Skips products of hidden categories. */

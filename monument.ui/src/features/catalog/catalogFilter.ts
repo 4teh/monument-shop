@@ -13,6 +13,11 @@ const SEARCH_DELAY = 300;
 
 const isSort = (value: string | null): value is ProductSort => value !== null && value in SORT_LABELS;
 
+/** Only digits: the link can be edited by hand. */
+const parsePrice = (value: string | null) => (value && /^\d{1,8}$/.test(value) ? Number(value) : undefined);
+
+export type FilterName = 'category' | 'material' | 'minPrice' | 'maxPrice' | 'search' | 'sort';
+
 /** The filter lives in the URL, so it survives going back and can be shared. */
 export const useCatalogFilter = () => {
   const [params, setParams] = useSearchParams();
@@ -25,12 +30,18 @@ export const useCatalogFilter = () => {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   /** An empty value removes the parameter. */
-  const setFilter = (name: 'category' | 'search' | 'sort', value: string) => {
+  const setFilter = (name: FilterName, value: string) => {
     // Not params: they can be outdated by the time the pause is over.
     const next = new URLSearchParams(window.location.search);
     if (value) next.set(name, value);
     else next.delete(name);
     setParams(next, { replace: true, preventScrollReset: true });
+  };
+
+  const resetFilters = () => {
+    clearTimeout(timer.current);
+    setDraft(null);
+    setParams(sort ? { sort } : {}, { replace: true, preventScrollReset: true });
   };
 
   const setSearch = (text: string) => {
@@ -45,10 +56,14 @@ export const useCatalogFilter = () => {
 
   return {
     categoryId: params.get('category') ?? undefined,
+    materialId: params.get('material') ?? undefined,
+    minPrice: parsePrice(params.get('minPrice')),
+    maxPrice: parsePrice(params.get('maxPrice')),
     search,
     searchText: draft ?? search,
     sort: isSort(sort) ? sort : 'newest',
     setFilter,
+    resetFilters,
     setSearch,
   };
 };
