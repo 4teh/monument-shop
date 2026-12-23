@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { Spinner } from '@/components/shared/Spinner';
 import { MainLayout } from '@/layouts/MainLayout';
@@ -25,39 +25,48 @@ import { connectRealtime } from '@/services/realtime';
 // Visitors never need the admin panel, so it is a separate bundle.
 const Admin = lazy(() => import('@/pages/Admin').then(module => ({ default: module.Admin })));
 
+const Root = () => (
+  <>
+    <ScrollToTop />
+    <ErrorBoundary>
+      <Suspense fallback={<Spinner />}>
+        <Outlet />
+      </Suspense>
+    </ErrorBoundary>
+  </>
+);
+
+// Not BrowserRouter: only this router can stop the back button, see useLeaveConfirmation.
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<Root />}>
+    <Route element={<MainLayout />}>
+      <Route path="/" element={<Home />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/product/:id" element={<ProductDetail />} />
+      <Route path="/cart" element={<Cart />} />
+      <Route path="/checkout" element={<Checkout />} />
+      <Route path="/order-success" element={<OrderSuccess />} />
+      <Route path="/track" element={<TrackOrder />} />
+      <Route element={<MapLayout />}>
+        <Route path="/delivery" element={<Delivery />} />
+        <Route path="/contacts" element={<Contacts />} />
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Route>
+    <Route path="/login" element={<Login />} />
+    <Route element={<RequireAuth />}>
+      <Route path="/admin" element={<Admin />} />
+    </Route>
+  </Route>,
+));
+
 const App = () => {
   useEffect(connectRealtime, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster position="top-center" />
-      <BrowserRouter>
-        <ScrollToTop />
-        <ErrorBoundary>
-          <Suspense fallback={<Spinner />}>
-            <Routes>
-              <Route element={<MainLayout />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/product/:id" element={<ProductDetail />} />
-                <Route path="/cart" element={<Cart />} />
-                <Route path="/checkout" element={<Checkout />} />
-                <Route path="/order-success" element={<OrderSuccess />} />
-                <Route path="/track" element={<TrackOrder />} />
-                <Route element={<MapLayout />}>
-                  <Route path="/delivery" element={<Delivery />} />
-                  <Route path="/contacts" element={<Contacts />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
-              </Route>
-              <Route path="/login" element={<Login />} />
-              <Route element={<RequireAuth />}>
-                <Route path="/admin" element={<Admin />} />
-              </Route>
-            </Routes>
-          </Suspense>
-        </ErrorBoundary>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
 };
