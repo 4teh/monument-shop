@@ -64,6 +64,10 @@ public class MongoContext
                 PartialFilterExpression = Builders<Order>.Filter.Gt(o => o.IdempotencyKey, string.Empty)
             }));
 
+        // Sparse: most orders are not paid online.
+        await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
+            "{ 'payments._id': 1 }", new CreateIndexOptions { Sparse = true }));
+
         await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
             Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));
         await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(

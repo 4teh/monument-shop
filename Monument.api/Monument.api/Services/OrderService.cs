@@ -5,19 +5,21 @@ using Monument.Api.Contracts;
 using Monument.Api.Data;
 using Monument.Api.Infrastructure;
 using Monument.Api.Models;
+using Monument.Api.Services.Payments;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Monument.Api.Services;
 
-public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncClient> hub, ILogger<OrderService> logger)
+public class OrderService(
+    MongoContext db,
+    PaymentService payments,
+    IHubContext<DataSyncHub, IDataSyncClient> hub,
+    ILogger<OrderService> logger)
 {
     // No look-alike characters (0/O, 1/I): customers dictate the number over the phone.
     private const string NumberAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private const int NumberLength = 7;
-    private const int PhoneKeyLength = 9;
-
-    private static readonly OrderStatus[] OpenStatuses = [OrderStatus.Pending, OrderStatus.InProgress];
 
     public Task<PagedResponse<OrderResponse>> GetPageAsync(OrderQuery query, CancellationToken cancellationToken)
     {
@@ -39,7 +41,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     public async Task<List<OrderResponse>> GetPlannedAsync(CancellationToken cancellationToken)
     {
         var orders = await db.Orders
-            .Find(o => o.CompletionDate != null && OpenStatuses.Contains(o.Status))
+            .Find(o => o.CompletionDate != null && Order.OpenStatuses.Contains(o.Status))
             .SortBy(o => o.CompletionDate)
             .ToListAsync(cancellationToken);
         return orders.ConvertAll(OrderResponse.From);
@@ -62,6 +64,9 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         var needsAddress = request.DeliveryType is DeliveryType.Delivery or DeliveryType.DeliveryWithInstallation;
         if (needsAddress && string.IsNullOrWhiteSpace(request.DeliveryAddress))
             throw new BusinessRuleException("Вкажіть адресу доставки");
+
+        if (request.PaymentMethod is { } method && !payments.GetMethods().Contains(method))
+            throw new BusinessRuleException("Онлайн-оплата зараз недоступна. Оберіть інший спосіб");
 
         var items = await BuildItemsAsync(request.Items);
         var totalPrice = items.Sum(i => i.Price * i.Quantity);
@@ -108,10 +113,9 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     /// <summary>Finds an order for its customer, who has to know both the number and the phone.</summary>
     public async Task<OrderTracking?> TrackAsync(string number, string phone, CancellationToken cancellationToken)
     {
-        var normalizedNumber = number.Trim().ToUpperInvariant();
-        var order = await db.Orders.Find(o => o.Number == normalizedNumber).FirstOrDefaultAsync(cancellationToken);
+        var order = await db.Orders.Find(o => o.Number == Order.NormalizeNumber(number)).FirstOrDefaultAsync(cancellationToken);
 
-        return order != null && IsSamePhone(order.CustomerPhone, phone) ? OrderTracking.From(order) : null;
+        return order != null && order.IsForPhone(phone) ? OrderTracking.From(order) : null;
     }
 
     /// <summary>A completed or cancelled order is closed: its status is final, the notes and the deadline are not.</summary>
@@ -119,7 +123,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     {
         // The rule is a part of the filter, so two employees cannot get around it at the same time.
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
-            o => o.Id == id && (o.Status == request.Status || OpenStatuses.Contains(o.Status)),
+            o => o.Id == id && (o.Status == request.Status || Order.OpenStatuses.Contains(o.Status)),
             Builders<Order>.Update
                 .Set(o => o.Status, request.Status!.Value)
                 .Set(o => o.CompletionDate, request.CompletionDate)
@@ -140,9 +144,13 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
 
     public async Task<bool> DeleteAsync(Guid id)
     {
-        var result = await db.Orders.DeleteOneAsync(o => o.Id == id);
+        var result = await db.Orders.DeleteOneAsync(o => o.Id == id && !o.Payments.Any(p => p.Status == PaymentStatus.Paid));
         if (result.DeletedCount == 0)
+        {
+            if (await db.Orders.Find(o => o.Id == id).AnyAsync())
+                throw new BusinessRuleException("Оплачене замовлення не можна видалити");
             return false;
+        }
 
         logger.LogInformation("Order {Id} deleted", id);
         await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
@@ -203,17 +211,4 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
 
     private static string GenerateNumber() =>
         "GS-" + RandomNumberGenerator.GetString(NumberAlphabet, NumberLength);
-
-    private static bool IsSamePhone(string first, string second)
-    {
-        var key = PhoneKey(first);
-        return key.Length == PhoneKeyLength && key == PhoneKey(second);
-    }
-
-    // The last 9 digits: "+380 50 111 22 33" and "0501112233" are the same number.
-    private static string PhoneKey(string phone)
-    {
-        var digits = string.Concat(phone.Where(char.IsAsciiDigit));
-        return digits.Length > PhoneKeyLength ? digits[^PhoneKeyLength..] : digits;
-    }
 }

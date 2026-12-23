@@ -11,6 +11,7 @@ using System.Net.Http.Json;
 
 namespace Monument.Api.Tests;
 
+[Collection("Orders")]
 public class AccessTests(ApiFixture api)
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

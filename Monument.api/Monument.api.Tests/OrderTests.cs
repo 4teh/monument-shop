@@ -9,6 +9,8 @@ using System.Net.Http.Json;
 
 namespace Monument.Api.Tests;
 
+// One after another with the other tests that create orders: the statistics count all of them.
+[Collection("Orders")]
 public class OrderTests(ApiFixture api)
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

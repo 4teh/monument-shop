@@ -4,6 +4,7 @@ using Monument.Api.Configuration;
 using Monument.Api.Data;
 using Monument.Api.Infrastructure;
 using Monument.Api.Services;
+using Monument.Api.Services.Payments;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -33,6 +34,7 @@ services.AddScoped<MessageService>();
 services.AddScoped<SettingsService>();
 services.AddScoped<ImageService>();
 services.AddScoped<UserService>();
+services.AddPayments(configuration);
 
 var isTemporaryJwtKey = string.IsNullOrWhiteSpace(configuration["Jwt:SecretKey"]);
 services.AddOptions<JwtSettings>()

@@ -69,10 +69,10 @@ public record OrderItemResponse(Guid ProductId, string ProductName, decimal Pric
 }
 
 /// <summary>What the customer sees: no contacts and no notes of the staff.</summary>
-public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItemResponse> Items)
+public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItemResponse> Items, PaymentStatus? PaymentStatus)
 {
     public static OrderTracking From(Order order) => new(
-        order.Number, order.Date, order.Status, order.TotalPrice, order.Items.ConvertAll(OrderItemResponse.From));
+        order.Number, order.Date, order.Status, order.TotalPrice, order.Items.ConvertAll(OrderItemResponse.From), order.PaymentStatus);
 }
 
 /// <summary>What the staff sees.</summary>
@@ -92,6 +92,8 @@ public record OrderResponse(
     DeliveryType? DeliveryType,
     string? DeliveryAddress,
     PaymentMethod? PaymentMethod,
+    PaymentStatus? PaymentStatus,
+    List<PaymentAttempt> Payments,
     DateTime? CompletionDate,
     string? Notes)
 {
@@ -99,6 +101,7 @@ public record OrderResponse(
         order.Id, order.Number, order.Date, order.Status, order.Items.ConvertAll(OrderItemResponse.From),
         order.ProductName, order.Quantity, order.TotalPrice, order.CustomerName, order.CustomerPhone,
         order.CustomerEmail, order.CustomerComment, order.DeliveryType, order.DeliveryAddress, order.PaymentMethod,
+        order.PaymentStatus, order.Payments.ConvertAll(PaymentAttempt.From),
         order.CompletionDate, order.Notes);
 }
 

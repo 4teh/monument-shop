@@ -5,6 +5,11 @@ namespace Monument.Api.Models;
 
 public class Order
 {
+    /// <summary>Completed and cancelled orders are closed.</summary>
+    public static readonly OrderStatus[] OpenStatuses = [OrderStatus.Pending, OrderStatus.InProgress];
+
+    private const int PhoneKeyLength = 9;
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = string.Empty;
     public List<OrderItem> Items { get; set; } = [];
@@ -33,6 +38,9 @@ public class Order
     [BsonRepresentation(BsonType.String)]
     public PaymentMethod? PaymentMethod { get; set; }
 
+    /// <summary>Attempts to pay online, the last one is current.</summary>
+    public List<Payment> Payments { get; set; } = [];
+
     public DateTime Date { get; set; } = DateTime.UtcNow;
 
     [BsonRepresentation(BsonType.String)]
@@ -41,6 +49,27 @@ public class Order
     /// <summary>The date the order has to be ready by.</summary>
     public DateTime? CompletionDate { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Null when the order is not paid online.</summary>
+    [BsonIgnore]
+    public PaymentStatus? PaymentStatus =>
+        PaymentMethod != Models.PaymentMethod.Online ? null : Payments.LastOrDefault()?.Status ?? Models.PaymentStatus.Pending;
+
+    public static string NormalizeNumber(string number) => number.Trim().ToUpperInvariant();
+
+    /// <summary>Customers have no accounts: they prove that an order is theirs with its number and phone.</summary>
+    public bool IsForPhone(string phone)
+    {
+        var key = PhoneKey(CustomerPhone);
+        return key.Length == PhoneKeyLength && key == PhoneKey(phone);
+    }
+
+    // The last 9 digits: "+380 50 111 22 33" and "0501112233" are the same number.
+    private static string PhoneKey(string phone)
+    {
+        var digits = string.Concat(phone.Where(char.IsAsciiDigit));
+        return digits.Length > PhoneKeyLength ? digits[^PhoneKeyLength..] : digits;
+    }
 }
 
 public class OrderItem
@@ -61,7 +90,8 @@ public enum DeliveryType
 public enum PaymentMethod
 {
     Cash,
-    BankTransfer
+    BankTransfer,
+    Online
 }
 
 public enum OrderStatus

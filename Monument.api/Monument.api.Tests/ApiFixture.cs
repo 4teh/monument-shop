@@ -79,6 +79,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("MongoDb:ConnectionString", _connectionString);
         builder.UseSetting("MongoDb:DatabaseName", _databaseName);
         builder.UseSetting("Admin:Password", AdminPassword);
+        builder.UseSetting("Payments:Provider", "Fake");
 
         // All tests come from one address.
         builder.UseSetting("RateLimits:Passwords", "1000");
