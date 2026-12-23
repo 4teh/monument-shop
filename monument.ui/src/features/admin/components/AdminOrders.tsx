@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fieldClass } from '@/components/shared/Input';
 import { deleteOrder } from '@/services/api/orders.api';
-import { useOrders, usePlannedOrders } from '@/services/queries';
+import { useOrders, useOrderStatistics, usePlannedOrders } from '@/services/queries';
 import { STATUS_LABELS } from '@/features/orders/orderLabels';
 import type { Order, OrderStatus } from '@/types/models';
 import { useDebounced } from '@/utils/useDebounced';
@@ -9,6 +9,7 @@ import { useAdminMutation } from '../hooks/useAdminMutation';
 import { useIsAdmin } from '../hooks/useIsAdmin';
 import { AdminHeader } from './AdminHeader';
 import { EmptyState } from './EmptyState';
+import { OrderConversation } from './OrderConversation';
 import { OrderForm } from './OrderForm';
 import { OrdersTable } from './OrdersTable';
 import { OrderTimeline } from './OrderTimeline';
@@ -23,7 +24,8 @@ interface ViewProps {
 
 const TableView = ({ onEdit }: ViewProps) => {
   const isAdmin = useIsAdmin();
-  const [filter, setFilter] = useState<{ search: string; status?: OrderStatus; page: number }>({ search: '', page: 1 });
+  const [filter, setFilter] = useState<{ search: string; status?: OrderStatus; onlyUnread?: boolean; page: number }>({ search: '', page: 1 });
+  const { data: statistics } = useOrderStatistics();
   const search = useDebounced(filter.search.trim());
   const orders = useOrders({ ...filter, search: search || undefined });
   const { mutate: remove } = useAdminMutation((order: Order) => deleteOrder(order.id), {
@@ -44,6 +46,10 @@ const TableView = ({ onEdit }: ViewProps) => {
           <option value="">Усі статуси</option>
           {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
         </select>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={filter.onlyUnread ?? false} onChange={e => setFilter({ ...filter, onlyUnread: e.target.checked || undefined, page: 1 })} className="h-4 w-4 accent-gold" />
+          З новими повідомленнями: {statistics?.unreadOrders ?? 0}
+        </label>
       </div>
 
       {!orders.data && <QueryStatus queries={[orders]} />}
@@ -74,7 +80,14 @@ export const AdminOrders = () => {
   const [edited, setEdited] = useState<Order | null>(null);
   const { Content } = VIEWS[view];
 
-  if (edited) return <OrderForm order={edited} onClose={() => setEdited(null)} />;
+  if (edited) {
+    return (
+      <>
+        <OrderForm order={edited} onClose={() => setEdited(null)} />
+        <OrderConversation order={edited} />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">

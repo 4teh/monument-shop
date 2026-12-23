@@ -19,10 +19,10 @@ it('shows the steps in order and the questions, and hides an empty part', async 
 it('turns the name of a page in an answer into a link', async () => {
   vi.spyOn(settingsApi, 'getSettings').mockResolvedValue({
     orderSteps: [],
-    questions: [{ question: 'Де моє замовлення?', answer: 'Відкрийте «Статус замовлення» або «Щось інше».' }],
+    questions: [{ question: 'Де моє замовлення?', answer: 'Відкрийте «Мій кабінет» або «Щось інше».' }],
   } as unknown as SiteSettings);
   await renderPage(<OrderGuide />);
 
-  expect(screen.getByRole('link', { name: 'Статус замовлення', hidden: true }).getAttribute('href')).toBe('/track');
+  expect(screen.getByRole('link', { name: 'Мій кабінет', hidden: true }).getAttribute('href')).toBe('/account');
   expect(screen.getByText(/або «Щось інше»\.$/)).toBeTruthy();
 });

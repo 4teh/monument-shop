@@ -14,7 +14,7 @@ public record CreateOrderRequest
     [Required, StringLength(100)]
     public string CustomerName { get; set; } = string.Empty;
 
-    [Required, StringLength(25), RegularExpression(@"^\+?(?:[\s()\-]*[0-9]){9,15}[\s()\-]*$", ErrorMessage = "Наприклад, +380 50 111 22 33")]
+    [Required, StringLength(25), RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Example)]
     public string CustomerPhone { get; set; } = string.Empty;
 
     [EmailAddress, StringLength(200)]
@@ -52,11 +52,12 @@ public class UpdateOrderRequest
     public string? Notes { get; set; }
 }
 
-public record TrackOrderRequest([Required, StringLength(20)] string Number, [Required, StringLength(25)] string Phone);
-
 public class OrderQuery : PageQuery
 {
     public OrderStatus? Status { get; set; }
+
+    /// <summary>Only orders where the customer wrote something new.</summary>
+    public bool OnlyUnread { get; set; }
 
     /// <summary>Part of the number, the customer's name or phone.</summary>
     [StringLength(100)]
@@ -68,7 +69,7 @@ public record OrderItemResponse(Guid ProductId, string ProductName, decimal Pric
     public static OrderItemResponse From(OrderItem item) => new(item.ProductId, item.ProductName, item.Price, item.Quantity);
 }
 
-/// <summary>What the customer sees: no contacts and no notes of the staff.</summary>
+/// <summary>The answer to a new order. Nobody has proved whose phone it is, so there are no contacts.</summary>
 public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItemResponse> Items, PaymentStatus? PaymentStatus)
 {
     public static OrderTracking From(Order order) => new(
@@ -94,6 +95,8 @@ public record OrderResponse(
     PaymentMethod? PaymentMethod,
     PaymentStatus? PaymentStatus,
     List<PaymentAttempt> Payments,
+    List<OrderMessageResponse> Messages,
+    bool HasUnreadMessage,
     DateTime? CompletionDate,
     string? Notes)
 {
@@ -102,8 +105,19 @@ public record OrderResponse(
         order.ProductName, order.Quantity, order.TotalPrice, order.CustomerName, order.CustomerPhone,
         order.CustomerEmail, order.CustomerComment, order.DeliveryType, order.DeliveryAddress, order.PaymentMethod,
         order.PaymentStatus, order.Payments.ConvertAll(PaymentAttempt.From),
+        order.Messages.ConvertAll(OrderMessageResponse.From), order.HasUnreadMessage,
         order.CompletionDate, order.Notes);
 }
+
+public record OrderMessageResponse(Guid Id, MessageAuthor Author, string Text, DateTime CreatedAt)
+{
+    public static OrderMessageResponse From(OrderMessage message) => new(message.Id, message.Author, message.Text, message.CreatedAt);
+}
+
+public record OrderMessageRequest([Required, StringLength(2000)] string Text);
+
+/// <summary>The count tells which messages were on the screen: one that came in the meantime stays unread.</summary>
+public record MarkMessagesReadRequest([Required] int? Count);
 
 public record OrderStatistics(
     int TotalOrders,
@@ -113,6 +127,7 @@ public record OrderStatistics(
     int CancelledOrders,
     decimal TotalRevenue,
     decimal PaidOnline,
+    int UnreadOrders,
     List<DailyOrders> LastDays);
 
 /// <summary>Orders of one day in Ukraine, without the cancelled ones.</summary>

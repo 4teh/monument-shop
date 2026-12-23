@@ -23,7 +23,7 @@ public class PaymentTests(ApiFixture api)
     {
         var number = await CreateOrderAsync();
         var id = await StartAsync(number);
-        Assert.Equal(PaymentStatus.Pending, (await TrackAsync(number)).PaymentStatus);
+        Assert.Equal(PaymentStatus.Pending, (await FindOrderAsync(number)).PaymentStatus);
 
         var charge = await api.Visitor.PostAsJsonAsync($"/api/payments/{id}/fake-charge", new FakeChargeRequest(scenario), ApiFixture.Json, Cancellation);
         Assert.Equal(HttpStatusCode.Accepted, charge.StatusCode);
@@ -31,8 +31,8 @@ public class PaymentTests(ApiFixture api)
             await Task.Delay(100, Cancellation);
 
         Assert.Equal(expected, (await GetAsync(id)).Status);
-        Assert.Equal(expected, (await TrackAsync(number)).PaymentStatus);
-        Assert.Equal(OrderStatus.Pending, (await TrackAsync(number)).Status);
+        Assert.Equal(expected, (await FindOrderAsync(number)).PaymentStatus);
+        Assert.Equal(OrderStatus.Pending, (await FindOrderAsync(number)).Status);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class PaymentTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await PostStartAsync(online, "0509999999")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostStartAsync(cash, Phone)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostStartAsync(cancelled, Phone)).StatusCode);
-        Assert.Null((await TrackAsync(cash)).PaymentStatus);
+        Assert.Null((await FindOrderAsync(cash)).PaymentStatus);
     }
 
     [Fact]
@@ -197,12 +197,6 @@ public class PaymentTests(ApiFixture api)
 
     private async Task<PaymentResponse> GetAsync(Guid id) =>
         (await api.Visitor.GetFromJsonAsync<PaymentResponse>($"/api/payments/{id}", ApiFixture.Json, Cancellation))!;
-
-    private async Task<OrderTracking> TrackAsync(string number)
-    {
-        var response = await api.Visitor.PostAsJsonAsync("/api/orders/track", new TrackOrderRequest(number, Phone), Cancellation);
-        return (await response.Content.ReadFromJsonAsync<OrderTracking>(ApiFixture.Json, Cancellation))!;
-    }
 
     private async Task<OrderResponse> FindOrderAsync(string number) =>
         (await api.Admin.GetFromJsonAsync<PagedResponse<OrderResponse>>($"/api/orders?search={number}", ApiFixture.Json, Cancellation))!.Items.Single();

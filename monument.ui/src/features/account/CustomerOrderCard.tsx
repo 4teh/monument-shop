@@ -1,0 +1,73 @@
+import { useMutation } from '@tanstack/react-query';
+import { Badge } from '@/components/shared/Badge';
+import { MessageThread } from '@/features/orders/MessageThread';
+import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
+import { PayButton } from '@/features/payments/PayButton';
+import { getShownPayment, needsRefund, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_VARIANTS } from '@/features/payments/paymentLabels';
+import { sendCustomerMessage } from '@/services/api/account.api';
+import { invalidate } from '@/services/queries';
+import type { CustomerOrder } from '@/types/models';
+import { getApiErrorMessage } from '@/utils/apiError';
+import { formatDate, formatPrice } from '@/utils/format';
+
+const sectionClass = 'border-t border-slate-100 pt-5';
+
+export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phone: string }) => {
+  const { mutate: send, error, isPending } = useMutation({
+    mutationFn: (text: string) => sendCustomerMessage(order.id, text),
+    onSuccess: () => invalidate('account'),
+  });
+  const payment = getShownPayment(order);
+  const details = [
+    order.deliveryType && DELIVERY_LABELS[order.deliveryType],
+    order.deliveryAddress,
+    order.paymentMethod && PAYMENT_LABELS[order.paymentMethod],
+  ].filter(Boolean);
+
+  return (
+    <article aria-label={`Замовлення ${order.number}`} className="space-y-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-mono font-bold text-slate-900">{order.number || 'Замовлення'}</h2>
+          <p className="text-sm text-slate-500">від {formatDate(order.date)}</p>
+        </div>
+        <Badge variant={STATUS_VARIANTS[order.status]}>{TRACKING_LABELS[order.status]}</Badge>
+      </div>
+
+      <div className={`${sectionClass} text-sm`}>
+        <ul className="space-y-2">
+          {order.items.map(item => (
+            <li key={item.productId} className="flex justify-between gap-4">
+              <span className="text-slate-600">{item.productName} × {item.quantity}</span>
+              <span className="whitespace-nowrap font-bold tabular-nums">{formatPrice(item.price * item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 flex justify-between text-base font-bold"><span>Разом</span><span className="tabular-nums">{formatPrice(order.totalPrice)}</span></p>
+        {details.length > 0 && <p className="mt-3 text-slate-600">{details.join(', ')}</p>}
+        {order.customerComment && <p className="mt-2 whitespace-pre-line text-slate-600">Ваш коментар: {order.customerComment}</p>}
+      </div>
+
+      {payment && (
+        <div className={`${sectionClass} flex flex-wrap items-center justify-between gap-3`}>
+          <Badge variant={PAYMENT_STATUS_VARIANTS[payment]}>{PAYMENT_STATUS_LABELS[payment]}</Badge>
+          {payment !== 'paid' && !isClosed(order.status) && <PayButton order={{ number: order.number, phone }} />}
+          {needsRefund(order) && <p className="text-sm text-slate-600">Менеджер зв'яжеться з вами, щоб повернути кошти.</p>}
+        </div>
+      )}
+
+      <div className={sectionClass}>
+        <h3 className="mb-3 font-bold text-slate-900">Побажання й правки</h3>
+        <MessageThread
+          viewer="customer"
+          messages={order.messages}
+          emptyText="Напишіть майстрові, що змінити або врахувати. Відповідь з'явиться тут."
+          placeholder="Наприклад: зробіть висоту 110 см"
+          isSending={isPending}
+          error={error ? getApiErrorMessage(error, 'Не вдалося надіслати. Спробуйте ще раз.') : undefined}
+          onSend={(text, onSent) => send(text, { onSuccess: onSent })}
+        />
+      </div>
+    </article>
+  );
+};

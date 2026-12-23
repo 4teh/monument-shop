@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { NAV_LINKS, TRACK_LINK } from './navigation';
+import { ACCOUNT_LINK, NAV_LINKS } from './navigation';
 
-const LINKS = [...NAV_LINKS, TRACK_LINK];
+const LINKS = [...NAV_LINKS, ACCOUNT_LINK];
 
 /** Text written by an administrator, where the name of a page in quotes, such as «Контакти», becomes a link to it. */
 export const PageLinks = ({ text }: { text: string }) => text.split(/(«[^»]+»)/).map((part, index) => {

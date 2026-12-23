@@ -1,4 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** A code can be sent once a minute, so every run needs its own phone. */
+const newPhone = () => `+380 67 ${String(Date.now()).slice(-7)}`;
+
+/** The phone is already filled in after an order. */
+const signIn = async (page: Page) => {
+  await page.getByRole('button', { name: 'Отримати код' }).click();
+  await page.getByLabel('Код із SMS').fill(await page.getByRole('status').locator('strong').innerText());
+  await page.getByRole('button', { name: 'Увійти' }).click();
+};
 
 test('a customer buys a product, the admin processes the order, the customer sees the new status', async ({ page, browser }) => {
   // The database is kept between local runs, so the customer has to be unique.
@@ -12,7 +22,7 @@ test('a customer buys a product, the admin processes the order, the customer see
   await page.getByRole('link', { name: 'Оформити замовлення' }).click();
 
   await page.getByLabel("Ім'я та прізвище").fill(customer);
-  await page.getByRole('textbox', { name: 'Телефон' }).fill('+380 50 111 22 33');
+  await page.getByRole('textbox', { name: 'Телефон' }).fill(newPhone());
   await page.getByLabel('Самовивіз із майстерні').check();
   await page.getByRole('button', { name: 'Підтвердити замовлення' }).click();
 
@@ -34,9 +44,24 @@ test('a customer buys a product, the admin processes the order, the customer see
   await admin.getByRole('button', { name: 'Зберегти' }).click();
   await expect(row).toContainText('В роботі');
 
-  await page.getByRole('link', { name: 'Перевірити статус' }).click();
-  await page.getByRole('button', { name: 'Перевірити' }).click();
-  await expect(page.getByText('Виготовляється')).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Мій кабінет' }).click();
+  await signIn(page);
+  const order = page.getByRole('article', { name: `Замовлення ${orderNumber}` });
+  await expect(order.getByText('Виготовляється')).toBeVisible();
+  await order.getByLabel('Повідомлення').fill('Зробіть висоту 110 см');
+  await order.getByRole('button', { name: 'Надіслати' }).click();
+  await expect(order.getByText('Зробіть висоту 110 см')).toBeVisible();
+
+  await expect(row).toContainText('Нове повідомлення');
+  await row.getByTitle('Редагувати').click();
+  await expect(admin.getByText('Зробіть висоту 110 см')).toBeVisible();
+  await admin.getByLabel('Повідомлення').fill('Зробимо');
+  await admin.getByRole('button', { name: 'Надіслати' }).click();
+  await admin.getByRole('button', { name: 'Назад до списку' }).click();
+  await expect(row).not.toContainText('Нове повідомлення');
+
+  await page.reload();
+  await expect(order.getByText('Зробимо')).toBeVisible();
 });
 
 test('a customer pays online: the bank refuses, the second card works, the admin sees the payment', async ({ page, browser }) => {
@@ -45,7 +70,7 @@ test('a customer pays online: the bank refuses, the second card works, the admin
   await page.getByRole('button', { name: 'Додати в кошик', exact: true }).click();
   await page.goto('/checkout');
   await page.getByLabel("Ім'я та прізвище").fill('Іван Онлайн');
-  await page.getByRole('textbox', { name: 'Телефон' }).fill('+380 50 111 22 44');
+  await page.getByRole('textbox', { name: 'Телефон' }).fill(newPhone());
   await page.getByLabel('Самовивіз із майстерні').check();
   await page.getByLabel('Карткою онлайн').check();
   await page.getByRole('button', { name: 'Перейти до оплати' }).click();
@@ -60,10 +85,11 @@ test('a customer pays online: the bank refuses, the second card works, the admin
   await expect(page.getByRole('heading', { name: 'Оплачено' })).toBeVisible();
   const orderNumber = await page.getByText(/^GS-/).innerText();
 
-  await page.getByRole('status').getByRole('link', { name: 'Статус замовлення' }).click();
-  await page.getByRole('button', { name: 'Перевірити' }).click();
-  await expect(page.getByText('Оплачено')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Оплатити' })).toBeHidden();
+  await page.getByRole('status').getByRole('link', { name: 'Мій кабінет' }).click();
+  await signIn(page);
+  const order = page.getByRole('article', { name: `Замовлення ${orderNumber}` });
+  await expect(order.getByText('Оплачено')).toBeVisible();
+  await expect(order.getByRole('button', { name: 'Оплатити' })).toBeHidden();
 
   const admin = await browser.newPage();
   await admin.goto('/admin?tab=orders');

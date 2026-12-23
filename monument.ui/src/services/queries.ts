@@ -1,15 +1,17 @@
 import { keepPreviousData, QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { OrderQuery, PageQuery, ProductQuery } from '@/types/models';
+import { getCustomerOrders } from './api/account.api';
 import { getCategories } from './api/categories.api';
 import { getMaterials } from './api/materials.api';
 import { getMessages, getMessageStatistics } from './api/messages.api';
-import { getOrders, getOrderStatistics, getPlannedOrders } from './api/orders.api';
+import { getOrder, getOrders, getOrderStatistics, getPlannedOrders } from './api/orders.api';
 import { getPayment, getPaymentMethods } from './api/payments.api';
 import { getProduct, getProducts, getProductsByIds } from './api/products.api';
 import { getSettings } from './api/settings.api';
 import { getCurrentUser, getUsers } from './api/users.api';
+import { isUnauthorized } from '@/utils/apiError';
 
-export type Resource = 'products' | 'categories' | 'materials' | 'orders' | 'messages' | 'settings' | 'users';
+export type Resource = 'products' | 'categories' | 'materials' | 'orders' | 'messages' | 'settings' | 'users' | 'account';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
@@ -44,12 +46,22 @@ export const useMaterials = () => useQuery({ queryKey: ['materials'], queryFn: g
 export const useOrders = (query: OrderQuery) =>
   useQuery({ queryKey: ['orders', 'list', query], queryFn: () => getOrders(query), placeholderData });
 
+export const useOrder = (id: string) => useQuery({ queryKey: ['orders', 'item', id], queryFn: () => getOrder(id) });
 export const usePlannedOrders = () => useQuery({ queryKey: ['orders', 'planned'], queryFn: getPlannedOrders });
 export const useOrderStatistics = () => useQuery({ queryKey: ['orders', 'statistics'], queryFn: getOrderStatistics });
 
 export const usePaymentMethods = () => useQuery({ queryKey: ['payments', 'methods'], queryFn: getPaymentMethods });
 
-/** Live updates about orders go only to the staff, so the customer asks for the result. */
+/** Live updates about orders go only to the staff, so the open page asks for answers and new statuses. */
+export const useCustomerOrders = (phone: string) => useQuery({
+  queryKey: ['account', 'orders', phone],
+  queryFn: getCustomerOrders,
+  staleTime: 0,
+  refetchInterval: 15_000,
+  retry: (failures, error) => failures < 1 && !isUnauthorized(error),
+});
+
+/** The customer waits for the result here too. */
 export const usePayment = (id: string) => useQuery({
   queryKey: ['payments', 'item', id],
   queryFn: () => getPayment(id),

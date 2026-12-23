@@ -50,7 +50,8 @@ export const Admin = () => {
   const { data: messages } = useMessageStatistics();
 
   const counters: Partial<Record<Tab, number>> = {
-    orders: orders?.pendingOrders,
+    // Things to do: an order can be new and have a new message too.
+    orders: orders && orders.pendingOrders + orders.unreadOrders,
     messages: messages?.unreadMessages,
   };
   const tabs = user?.role === 'admin' ? ADMIN_TABS : MANAGER_TABS;

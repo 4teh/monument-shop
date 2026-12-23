@@ -19,6 +19,7 @@ export default defineConfig({
         Admin__Password: 'e2e-password',
         Seed__DemoCatalog: 'true',
         Payments__Provider: 'Fake',
+        Sms__Provider: 'Fake',
       },
     },
     {

@@ -8,8 +8,6 @@ public class Order
     /// <summary>Completed and cancelled orders are closed.</summary>
     public static readonly OrderStatus[] OpenStatuses = [OrderStatus.Pending, OrderStatus.InProgress];
 
-    private const int PhoneKeyLength = 9;
-
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = string.Empty;
     public List<OrderItem> Items { get; set; } = [];
@@ -28,6 +26,9 @@ public class Order
 
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
+
+    /// <summary>The phone as <see cref="PhoneNumber.Normalize"/> writes it, to find all orders of a customer.</summary>
+    public string? CustomerPhoneKey { get; set; }
     public string? CustomerEmail { get; set; }
     public string? CustomerComment { get; set; }
 
@@ -40,6 +41,12 @@ public class Order
 
     /// <summary>Attempts to pay online, the last one is current.</summary>
     public List<Payment> Payments { get; set; } = [];
+
+    /// <summary>The conversation about wishes and corrections.</summary>
+    public List<OrderMessage> Messages { get; set; } = [];
+
+    /// <summary>The customer wrote something the staff has not opened yet.</summary>
+    public bool HasUnreadMessage { get; set; }
 
     public DateTime Date { get; set; } = DateTime.UtcNow;
 
@@ -57,19 +64,8 @@ public class Order
 
     public static string NormalizeNumber(string number) => number.Trim().ToUpperInvariant();
 
-    /// <summary>Customers have no accounts: they prove that an order is theirs with its number and phone.</summary>
-    public bool IsForPhone(string phone)
-    {
-        var key = PhoneKey(CustomerPhone);
-        return key.Length == PhoneKeyLength && key == PhoneKey(phone);
-    }
-
-    // The last 9 digits: "+380 50 111 22 33" and "0501112233" are the same number.
-    private static string PhoneKey(string phone)
-    {
-        var digits = string.Concat(phone.Where(char.IsAsciiDigit));
-        return digits.Length > PhoneKeyLength ? digits[^PhoneKeyLength..] : digits;
-    }
+    public bool IsForPhone(string phone) =>
+        PhoneNumber.Normalize(phone) is { Length: > 0 } key && key == PhoneNumber.Normalize(CustomerPhone);
 }
 
 public class OrderItem

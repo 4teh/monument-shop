@@ -15,6 +15,7 @@ export const ClockIcon = (props: IconProps) => <Icon {...props} path="M12 6v6h4.
 export const MapPinIcon = (props: IconProps) => <Icon {...props} path="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />;
 export const MonumentIcon = (props: IconProps) => <Icon {...props} path="M8 21h8M10 21v-2a2 2 0 012-2h0a2 2 0 012 2v2M7 17V8a5 5 0 0110 0v9a1 1 0 01-1 1H8a1 1 0 01-1-1z M12 8v4m-2-2h4" />;
 export const CartIcon = (props: IconProps) => <Icon {...props} path="M2.25 3h1.4c.5 0 1 .35 1.1.85l.4 1.4m0 0L7.5 14.25h11.2c1.1-2.3 2.1-4.7 2.9-7.2A60 60 0 005.15 5.25zM7.5 14.25a3 3 0 00-3 3h15.75M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />;
+export const UserIcon = (props: IconProps) => <Icon {...props} path="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0A17.9 17.9 0 0112 21.75c-2.7 0-5.2-.6-7.5-1.65z" />;
 export const LockIcon = (props: IconProps) => <Icon {...props} path="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />;
 export const MenuIcon = (props: IconProps) => <Icon {...props} path="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />;
 export const CloseIcon = (props: IconProps) => <Icon {...props} path="M6 18L18 6M6 6l12 12" />;

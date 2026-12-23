@@ -22,7 +22,7 @@ public class HostTests(ApiFixture api)
 
         for (var i = 0; i < 3; i++)
         {
-            var response = await client.PostAsJsonAsync("/api/orders/track", new TrackOrderRequest("GS-0000000", "0501112233"), Cancellation);
+            var response = await client.PostAsJsonAsync("/api/payments", new StartPaymentRequest("GS-0000000", "0501112233"), Cancellation);
             statuses.Add(response.StatusCode);
         }
 

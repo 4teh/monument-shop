@@ -27,6 +27,7 @@ services:
       Admin__Password: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       Seed__DemoCatalog: ${DEMO:-false}
       Payments__Provider: ${PAYMENTS_PROVIDER:-None}
+      Sms__Provider: ${SMS_PROVIDER:-None}
 
   # Public entry point, gets the HTTPS certificate for the domain by itself
   proxy:

@@ -114,6 +114,23 @@ export interface PaymentAttempt {
   completedAt?: string;
 }
 
+export interface OrderMessage {
+  id: string;
+  author: 'customer' | 'staff';
+  text: string;
+  createdAt: string;
+}
+
+/** An order as its customer sees it in the account. */
+export interface CustomerOrder extends OrderTracking {
+  id: string;
+  customerComment?: string;
+  deliveryType?: DeliveryType;
+  deliveryAddress?: string;
+  paymentMethod?: PaymentMethod;
+  messages: OrderMessage[];
+}
+
 export interface Order extends OrderTracking {
   id: string;
   productName: string;
@@ -126,6 +143,8 @@ export interface Order extends OrderTracking {
   deliveryAddress?: string;
   paymentMethod?: PaymentMethod;
   payments: PaymentAttempt[];
+  messages: OrderMessage[];
+  hasUnreadMessage: boolean;
   /** The date the order has to be ready by. */
   completionDate?: string;
   notes?: string;
@@ -133,6 +152,7 @@ export interface Order extends OrderTracking {
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus;
+  onlyUnread?: boolean;
   search?: string;
 }
 
@@ -147,6 +167,8 @@ export interface OrderStatistics {
   totalRevenue: number;
   /** Without cancelled orders. */
   paidOnline: number;
+  /** Orders with a new message of the customer. */
+  unreadOrders: number;
   /** The last 30 days, the oldest first, without cancelled orders. */
   lastDays: DailyOrders[];
 }

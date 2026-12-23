@@ -46,6 +46,21 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         return client;
     }
 
+    /// <summary>A new code can be sent once a minute, so every test needs its own phone.</summary>
+    public async Task<HttpClient> LoginCustomerAsync(string phone)
+    {
+        var sent = await Visitor.PostAsJsonAsync("/api/account/codes", new PhoneCodeRequest(phone));
+        sent.EnsureSuccessStatusCode();
+        var code = (await sent.Content.ReadFromJsonAsync<PhoneCodeResponse>(Json))!.DemoCode!;
+        var response = await Visitor.PostAsJsonAsync("/api/account/login", new CustomerLoginRequest(phone, code));
+        response.EnsureSuccessStatusCode();
+
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", (await response.Content.ReadFromJsonAsync<CustomerLoginResponse>(Json))!.Token);
+        return client;
+    }
+
     public async Task<UserProfile> CreateManagerAsync(string username, string password)
     {
         var response = await Admin.PostAsJsonAsync("/api/auth/users", new RegisterRequest(username, password), Json);
@@ -80,6 +95,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("MongoDb:DatabaseName", _databaseName);
         builder.UseSetting("Admin:Password", AdminPassword);
         builder.UseSetting("Payments:Provider", "Fake");
+        builder.UseSetting("Sms:Provider", "Fake");
 
         // All tests come from one address.
         builder.UseSetting("RateLimits:Passwords", "1000");

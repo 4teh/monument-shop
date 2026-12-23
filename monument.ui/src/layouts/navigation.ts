@@ -7,4 +7,4 @@ export const NAV_LINKS = [
   { to: '/contacts', label: 'Контакти' },
 ];
 
-export const TRACK_LINK = { to: '/track', label: 'Статус замовлення' };
+export const ACCOUNT_LINK = { to: '/account', label: 'Мій кабінет' };

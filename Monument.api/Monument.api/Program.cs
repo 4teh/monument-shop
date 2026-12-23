@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi;
 using Monument.Api.Configuration;
+using Monument.Api.Controllers;
 using Monument.Api.Data;
 using Monument.Api.Infrastructure;
 using Monument.Api.Services;
+using Monument.Api.Services.Accounts;
 using Monument.Api.Services.Payments;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -30,11 +32,13 @@ services.AddScoped<ProductService>();
 services.AddScoped<CategoryService>();
 services.AddScoped<MaterialService>();
 services.AddScoped<OrderService>();
+services.AddScoped<OrderMessageService>();
 services.AddScoped<MessageService>();
 services.AddScoped<SettingsService>();
 services.AddScoped<ImageService>();
 services.AddScoped<UserService>();
 services.AddPayments(configuration);
+services.AddAccounts(configuration);
 
 var isTemporaryJwtKey = string.IsNullOrWhiteSpace(configuration["Jwt:SecretKey"]);
 services.AddOptions<JwtSettings>()
@@ -48,12 +52,14 @@ services.AddOptions<JwtSettings>()
     .ValidateOnStart();
 
 services.AddSingleton<JwtTokenService>();
-services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer().AddJwtBearer(AccountController.CustomerScheme);
 services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<JwtTokenService>((options, tokens) =>
 {
-    options.TokenValidationParameters = tokens.ValidationParameters;
+    options.TokenValidationParameters = tokens.StaffValidation;
     options.Events = new JwtBearerEvents { OnMessageReceived = ReadHubToken, OnTokenValidated = RejectEndedSessionAsync };
 });
+services.AddOptions<JwtBearerOptions>(AccountController.CustomerScheme).Configure<JwtTokenService>((options, tokens) =>
+    options.TokenValidationParameters = tokens.CustomerValidation);
 services.AddAuthorization();
 
 services.AddRateLimits();
