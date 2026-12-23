@@ -1,5 +1,6 @@
-import { useState, type ComponentType } from 'react';
-import { Link } from 'react-router-dom';
+import type { ComponentType } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Spinner } from '@/components/shared/Spinner';
 import { AdminAccount } from '@/features/admin/components/AdminAccount';
 import { AdminCategories } from '@/features/admin/components/AdminCategories';
 import { AdminMaterials } from '@/features/admin/components/AdminMaterials';
@@ -9,9 +10,8 @@ import { AdminProducts } from '@/features/admin/components/AdminProducts';
 import { AdminSettings } from '@/features/admin/components/AdminSettings';
 import { AdminStatistics } from '@/features/admin/components/AdminStatistics';
 import { AdminUsers } from '@/features/admin/components/AdminUsers';
-import { useIsAdmin } from '@/features/admin/hooks/useIsAdmin';
 import { confirmLeave } from '@/features/admin/utils/unsavedChanges';
-import { useMessageStatistics, useOrderStatistics } from '@/services/queries';
+import { useCurrentUser, useMessageStatistics, useOrderStatistics } from '@/services/queries';
 import { logout } from '@/services/session';
 import { usePageTitle } from '@/utils/usePageTitle';
 
@@ -42,8 +42,8 @@ const actionClass = 'bg-white border-2 border-gray-200 text-gray-700 font-bold p
 
 export const Admin = () => {
   usePageTitle('Адмін-панель');
-  const [activeTab, setActiveTab] = useState<Tab>('statistics');
-  const isAdmin = useIsAdmin();
+  const [params, setParams] = useSearchParams();
+  const { data: user, isPending: isUserPending } = useCurrentUser();
   const { data: orders } = useOrderStatistics();
   const { data: messages } = useMessageStatistics();
 
@@ -51,6 +51,11 @@ export const Admin = () => {
     orders: orders?.pendingOrders,
     messages: messages?.unreadMessages,
   };
+  const tabs = user?.role === 'admin' ? ADMIN_TABS : MANAGER_TABS;
+  const requestedTab = params.get('tab');
+  const activeTab = tabs.find(tab => tab === requestedTab) ?? 'statistics';
+  // The link may lead to a tab for administrators, and the role is not known yet.
+  const isTabUnknown = isUserPending && requestedTab !== null && requestedTab !== activeTab;
   const { Content } = TABS[activeTab];
 
   return (
@@ -65,10 +70,10 @@ export const Admin = () => {
         </div>
 
         <nav className="bg-white rounded-t-lg shadow-md border-b-2 border-gray-200 flex flex-wrap p-4">
-          {(isAdmin ? ADMIN_TABS : MANAGER_TABS).map(tab => (
+          {tabs.map(tab => (
             <button
               key={tab}
-              onClick={() => { if (confirmLeave()) setActiveTab(tab); }}
+              onClick={() => { if (confirmLeave()) setParams({ tab }, { replace: true }); }}
               className={`px-4 sm:px-5 py-3 font-semibold transition-colors border-b-4 ${activeTab === tab ? 'text-teal-700 border-teal-500 bg-teal-50' : 'text-gray-600 border-transparent hover:text-gray-900 hover:bg-gray-50'}`}
             >
               {TABS[tab].label}
@@ -80,7 +85,7 @@ export const Admin = () => {
         </nav>
 
         <div className="bg-white rounded-b-lg shadow-md p-6 min-h-[50vh]">
-          <Content />
+          {isTabUnknown ? <Spinner /> : <Content />}
         </div>
       </div>
     </main>

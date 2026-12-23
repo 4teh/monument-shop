@@ -58,6 +58,7 @@ export const Checkout = () => {
     e.preventDefault();
     mutate({
       items: lines,
+      expectedTotal: total,
       customerName: contact.name,
       customerPhone: contact.phone,
       customerEmail: contact.email || undefined,

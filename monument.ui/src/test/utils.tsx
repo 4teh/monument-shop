@@ -18,9 +18,9 @@ export const fillCart = (...lines: CartLine[]) => localStorage.setItem('cart', J
 
 export const apiError = (data: unknown) => new AxiosError('', '', undefined, undefined, { status: 400, data } as AxiosResponse);
 
-/** Renders a page at "/". The cart finds only the given products. */
-export const renderPage = async (page: ReactNode, products: Product[] = []) => {
-  window.history.replaceState(null, '', '/');
+/** Renders a page at "/", with an optional query string. The cart finds only the given products. */
+export const renderPage = async (page: ReactNode, products: Product[] = [], search = '') => {
+  window.history.replaceState(null, '', `/${search}`);
   vi.spyOn(productsApi, 'getProductsByIds').mockImplementation(async ids => products.filter(p => ids.includes(p.id)));
   render(
     <QueryClientProvider client={queryClient}>

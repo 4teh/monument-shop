@@ -23,7 +23,7 @@ export const OrderModal = ({ product, onClose, onSuccess }: OrderModalProps) => 
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    mutate({ items: [{ productId: product.id, quantity: 1 }], customerName: name, customerPhone: phone });
+    mutate({ items: [{ productId: product.id, quantity: 1 }], expectedTotal: product.price, customerName: name, customerPhone: phone });
   };
 
   return (
