@@ -29,7 +29,7 @@ Comment only what the code cannot say: a reason, a limit, a trap.
 - UI: `npm run dev`, http://localhost:5173
 
 ## Git
-- Commit without asking. Author is the repository owner, with no AI attribution lines or session links.
+- Commit without asking. Author is the repository owner.
 - Messages: English, imperative, one short line; add a body only when the reason is not obvious.
 - Work on a branch and open a pull request. Merge into `main` only when the user says so.
 - Never commit keys or passwords.
