@@ -66,14 +66,14 @@ export const Header = () => {
             <span className="text-[9px] lg:text-[11px] text-mist uppercase tracking-[0.25em] mt-0.5">Гранітна майстерня</span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-10">
+          <nav className="hidden lg:flex items-center gap-6">
             {NAV_LINKS.map(({ to, label }) => <NavLink key={to} to={to} className={navLinkClass}>{label}</NavLink>)}
           </nav>
 
           <div className="hidden lg:flex items-center gap-5">
             {settings && (
               // On narrower screens the phone is only in the bar above.
-              <div className="hidden min-[1440px]:flex flex-col items-end mr-2">
+              <div className="hidden min-[1440px]:flex flex-col items-end mr-2 whitespace-nowrap">
                 <span className="text-[10px] text-mist uppercase tracking-wider mb-0.5">Безкоштовна консультація</span>
                 <a href={phoneHref(settings.phone)} className="text-ivory font-medium hover:text-gold transition-colors">{settings.phone}</a>
               </div>
