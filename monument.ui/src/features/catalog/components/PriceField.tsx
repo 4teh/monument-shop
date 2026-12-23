@@ -23,6 +23,6 @@ export const PriceField = ({ label, placeholder, value, onCommit }: PriceFieldPr
       e.currentTarget.value = digits;
       if (digits !== String(value ?? '')) onCommit(digits);
     }}
-    className={`${fieldClass} w-28 border-slate-200 text-sm`}
+    className={`${fieldClass} w-full border-slate-200 text-sm sm:w-28`}
   />
 );

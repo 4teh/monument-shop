@@ -11,7 +11,7 @@ import { useCatalog, useCategories, useMaterials } from '@/services/queries';
 
 const PAGE_SIZE = 24;
 
-const selectClass = `${fieldClass} max-w-full border-slate-200 text-sm sm:max-w-60`;
+const selectClass = `${fieldClass} w-full border-slate-200 text-sm sm:w-auto sm:max-w-60`;
 
 const Catalog = () => {
   const { categoryId, materialId, minPrice, maxPrice, search, searchText, sort, setFilter, resetFilters, setSearch } = useCatalogFilter();
@@ -43,13 +43,13 @@ const Catalog = () => {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
         <span>Знайдено: {catalog.data.pages[0].totalItems}</span>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {isFiltered && <button onClick={resetFilters} className="px-1 py-2 font-medium text-gold-dark hover:underline">Скинути фільтри</button>}
           <select aria-label="Камінь" value={material?.id ?? ''} onChange={e => setFilter('material', e.target.value)} className={selectClass}>
             <option value="">Будь-який камінь</option>
             {materials?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-3 sm:w-auto">
             <PriceField label="Ціна від" placeholder="Від, ₴" value={minPrice} onCommit={value => setFilter('minPrice', value)} />
             <PriceField label="Ціна до" placeholder="До, ₴" value={maxPrice} onCommit={value => setFilter('maxPrice', value)} />
           </div>
