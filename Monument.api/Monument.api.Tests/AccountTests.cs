@@ -46,7 +46,7 @@ public class AccountTests(ApiFixture api)
         const string phone = "0671000004";
         var code = await SendCodeAsync(phone);
 
-        var logins = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => LoginAsync(phone, code)));
+        var logins = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => LoginAsync(phone, code)));
 
         Assert.Single(logins, login => login.StatusCode == HttpStatusCode.OK);
         Assert.Equal(HttpStatusCode.BadRequest, (await LoginAsync(phone, code)).StatusCode);

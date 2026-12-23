@@ -77,9 +77,10 @@ public class AccountService(MongoContext db, JwtTokenService tokens, IOptions<Jw
         if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hash), Encoding.UTF8.GetBytes(sent.CodeHash)))
             throw new BusinessRuleException("Невірний код");
 
+        // Clearing the hash lets only one of the requests with the right code through.
         var used = await db.PhoneCodes.UpdateOneAsync(
-            c => c.Phone == key && c.CodeHash == hash && c.ExpiresAt > now,
-            Builders<PhoneCode>.Update.Set(c => c.ExpiresAt, now));
+            c => c.Phone == key && c.CodeHash == hash,
+            Builders<PhoneCode>.Update.Set(c => c.CodeHash, string.Empty).Set(c => c.AttemptsLeft, 0));
         if (used.ModifiedCount == 0)
             throw new BusinessRuleException("Код уже не діє. Отримайте новий");
 
