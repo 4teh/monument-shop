@@ -142,6 +142,16 @@ export interface OrderStatistics {
   completedOrders: number;
   cancelledOrders: number;
   totalRevenue: number;
+  /** Without cancelled orders. */
+  paidOnline: number;
+  /** The last 30 days, the oldest first, without cancelled orders. */
+  lastDays: DailyOrders[];
+}
+
+export interface DailyOrders {
+  date: string;
+  count: number;
+  total: number;
 }
 
 export interface AboutValue {

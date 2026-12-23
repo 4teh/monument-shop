@@ -25,6 +25,15 @@ it('asks before a final status', async () => {
   expect(updateOrder.mock.calls[0]).toMatchObject(['o1', { status: 'completed' }]);
 });
 
+it('takes the deadline as dd.mm.yyyy', async () => {
+  updateOrder.mockResolvedValue(order);
+  const user = await renderForm('inProgress');
+  await user.type(screen.getByLabelText(/Дедлайн/), '05.12.2030');
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+
+  expect(updateOrder.mock.lastCall).toMatchObject(['o1', { completionDate: '2030-12-05T00:00:00Z' }]);
+});
+
 it('lets only the notes and the deadline of a closed order change', async () => {
   updateOrder.mockResolvedValue(order);
   const user = await renderForm('completed');

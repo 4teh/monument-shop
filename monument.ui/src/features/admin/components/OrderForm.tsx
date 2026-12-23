@@ -8,6 +8,7 @@ import type { Order, OrderStatus, OrderUpdate } from '@/types/models';
 import { formatDateTime, formatPrice, phoneHref } from '@/utils/format';
 import { getFieldErrors } from '@/utils/apiError';
 import { useAdminMutation } from '../hooks/useAdminMutation';
+import { DateField } from './DateField';
 import { FormCard } from './FormCard';
 
 const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -92,11 +93,10 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
           <Input as="select" label="Статус замовлення" disabled={isClosed(order.status)} value={form.status} onChange={e => setForm({ ...form, status: e.target.value as OrderStatus })}>
             {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
           </Input>
-          <Input
-            type="date"
+          <DateField
             label="Дедлайн (дата виготовлення)"
             value={form.completionDate?.slice(0, 10) ?? ''}
-            onChange={e => setForm({ ...form, completionDate: e.target.value ? `${e.target.value}T00:00:00Z` : undefined })}
+            onChange={day => setForm({ ...form, completionDate: day ? `${day}T00:00:00Z` : undefined })}
           />
           <Input as="textarea" label="Нотатки для майстра" maxLength={2000} className="h-32 resize-y" error={getFieldErrors(error).notes} value={form.notes ?? ''} onChange={e => setForm({ ...form, notes: e.target.value })} />
         </div>

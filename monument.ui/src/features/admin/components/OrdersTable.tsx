@@ -3,6 +3,7 @@ import { PaymentBadge } from '@/features/payments/PaymentBadge';
 import type { Order } from '@/types/models';
 import { formatDate, formatPrice } from '@/utils/format';
 import { DeadlineBadge } from './DeadlineBadge';
+import { NextStep } from './NextStep';
 import { RowActions } from './RowActions';
 import { StatusBadge } from './StatusBadge';
 
@@ -45,10 +46,18 @@ export const OrdersTable = ({ orders, actions }: OrdersTableProps) => (
             <PaymentBadge order={order} />
           </TableCell>
           <TableCell><DeadlineBadge order={order} /></TableCell>
-          <TableCell><StatusBadge status={order.status} /></TableCell>
+          <TableCell>
+            <StatusBadge status={order.status} />
+            <NextStep order={order} />
+          </TableCell>
           {actions && (
             <TableCell>
-              <RowActions onEdit={() => actions.onEdit(order)} onDelete={actions.onDelete && order.paymentStatus !== 'paid' ? (() => actions.onDelete?.(order)) : undefined} confirmText={`Видалити замовлення ${order.number}?`} />
+              <RowActions
+                onEdit={() => actions.onEdit(order)}
+                onDelete={actions.onDelete && (() => actions.onDelete?.(order))}
+                deleteBlockedReason={order.paymentStatus === 'paid' ? 'Оплачене замовлення не можна видалити' : undefined}
+                confirmText={`Видалити замовлення ${order.number}?`}
+              />
             </TableCell>
           )}
         </TableRow>

@@ -22,6 +22,7 @@ export const SearchIcon = (props: IconProps) => <Icon {...props} path="M21 21l-6
 export const CheckIcon = (props: IconProps) => <Icon {...props} path="M5 13l4 4L19 7" />;
 export const WarningIcon = (props: IconProps) => <Icon {...props} path="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />;
 export const ImageIcon = (props: IconProps) => <Icon {...props} path="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />;
+export const CalendarIcon = (props: IconProps) => <Icon {...props} path="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />;
 export const ArrowLeftIcon = (props: IconProps) => <Icon {...props} path="M10 19l-7-7m0 0l7-7m-7 7h18" />;
 export const ChevronLeftIcon = (props: IconProps) => <Icon {...props} path="M15 19l-7-7 7-7" />;
 export const ChevronDownIcon = (props: IconProps) => <Icon {...props} path="M19.5 8.25l-7.5 7.5-7.5-7.5" />;
