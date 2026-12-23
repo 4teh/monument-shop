@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Monument.Api.Contracts;
+using Monument.Api.Infrastructure;
 using Monument.Api.Models;
 using Monument.Api.Services;
 using System.ComponentModel.DataAnnotations;
@@ -24,6 +26,7 @@ public class OrdersController(OrderService orders) : ControllerBase
 
     [HttpPost]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.PublicForms)]
     public async Task<ActionResult<Order>> Create(
         CreateOrderRequest request,
         [FromHeader(Name = "Idempotency-Key"), StringLength(100)] string? idempotencyKey)
@@ -32,14 +35,16 @@ public class OrdersController(OrderService orders) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
     }
 
-    [HttpGet("track")]
+    // POST keeps the phone out of the URL, which ends up in logs and browser history.
+    [HttpPost("track")]
     [AllowAnonymous]
-    public async Task<ActionResult<OrderTracking>> Track([FromQuery] string number, [FromQuery] string phone) =>
-        await orders.TrackAsync(number, phone) is { } order
+    [EnableRateLimiting(RateLimits.PublicForms)]
+    public async Task<ActionResult<OrderTracking>> Track(TrackOrderRequest request) =>
+        await orders.TrackAsync(request.Number, request.Phone) is { } order
             ? order
             : Problem("Замовлення не знайдено. Перевірте номер і телефон", statusCode: StatusCodes.Status404NotFound);
 
-    [HttpPatch("{id:guid}")]
+    [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(UserRole.Admin))]
     public async Task<ActionResult<Order>> Update(Guid id, UpdateOrderRequest request) =>
         await orders.UpdateAsync(id, request) is { } order ? order : NotFound();

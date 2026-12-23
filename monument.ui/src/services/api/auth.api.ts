@@ -6,6 +6,8 @@ export const login = async (username: string, password: string) => {
   saveToken(data.token);
 };
 
+/** Ends all other sessions. This one continues with a new token. */
 export const changePassword = async (currentPassword: string, newPassword: string) => {
-  await apiClient.post('/auth/change-password', { currentPassword, newPassword });
+  const { data } = await apiClient.post<{ token: string }>('/auth/change-password', { currentPassword, newPassword });
+  saveToken(data.token);
 };

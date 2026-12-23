@@ -13,11 +13,9 @@ namespace Monument.Api.Controllers;
 [Authorize]
 public class AuthController(UserService users) : ControllerBase
 {
-    public const string LoginRateLimit = "login";
-
     [HttpPost("login")]
     [AllowAnonymous]
-    [EnableRateLimiting(LoginRateLimit)]
+    [EnableRateLimiting(RateLimits.Passwords)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request) =>
         await users.LoginAsync(request) is { } response ? response : Unauthorized();
 
@@ -25,9 +23,11 @@ public class AuthController(UserService users) : ControllerBase
     public async Task<ActionResult<UserProfile>> GetProfile() =>
         await users.GetProfileAsync(User.GetUserId()) is { } profile ? profile : NotFound();
 
+    /// <summary>Ends all other sessions of the user. The current one continues with the returned token.</summary>
     [HttpPost("change-password")]
-    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request) =>
-        await users.ChangePasswordAsync(User.GetUserId(), request) ? NoContent() : NotFound();
+    [EnableRateLimiting(RateLimits.Passwords)]
+    public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request) =>
+        await users.ChangePasswordAsync(User.GetUserId(), request) is { } response ? response : NotFound();
 
     [HttpGet("users")]
     [Authorize(Roles = nameof(UserRole.Admin))]
@@ -40,5 +40,5 @@ public class AuthController(UserService users) : ControllerBase
     [HttpPatch("users/{id:guid}")]
     [Authorize(Roles = nameof(UserRole.Admin))]
     public async Task<ActionResult<UserProfile>> SetActive(Guid id, SetActiveRequest request) =>
-        await users.SetActiveAsync(id, request.IsActive) is { } user ? user : NotFound();
+        await users.SetActiveAsync(User.GetUserId(), id, request.IsActive!.Value) is { } user ? user : NotFound();
 }

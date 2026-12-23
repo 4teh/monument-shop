@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Monument.Api.Contracts;
 using Monument.Api.Models;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace Monument.Api.Tests;
@@ -15,7 +16,7 @@ public class AccessTests(ApiFixture api)
         { "GET", "orders" },
         { "GET", $"orders/{Guid.Empty}" },
         { "GET", "orders/statistics" },
-        { "PATCH", $"orders/{Guid.Empty}" },
+        { "PUT", $"orders/{Guid.Empty}" },
         { "DELETE", $"orders/{Guid.Empty}" },
         { "POST", "products" },
         { "PUT", $"products/{Guid.Empty}" },
@@ -55,8 +56,7 @@ public class AccessTests(ApiFixture api)
     [Fact]
     public async Task Manager_reads_orders_but_cannot_change_the_catalog()
     {
-        await api.Admin.PostAsJsonAsync("/api/auth/users",
-            new RegisterRequest("manager", "manager-password", UserRole.Manager), ApiFixture.Json, Cancellation);
+        await api.CreateManagerAsync("manager", "manager-password");
         var manager = await api.LoginAsync("MANAGER", "manager-password");
 
         var orders = await manager.GetAsync("/api/orders", Cancellation);
@@ -69,13 +69,11 @@ public class AccessTests(ApiFixture api)
     [Fact]
     public async Task Disabled_user_loses_access_at_once()
     {
-        var created = await api.Admin.PostAsJsonAsync("/api/auth/users",
-            new RegisterRequest("former-manager", "manager-password", UserRole.Manager), ApiFixture.Json, Cancellation);
-        var user = await created.Content.ReadFromJsonAsync<UserProfile>(ApiFixture.Json, Cancellation);
+        var user = await api.CreateManagerAsync("former-manager", "manager-password");
         var manager = await api.LoginAsync("former-manager", "manager-password");
         var before = await manager.GetAsync("/api/orders", Cancellation);
 
-        await api.Admin.PatchAsJsonAsync($"/api/auth/users/{user!.Id}", new { isActive = false }, Cancellation);
+        await api.Admin.PatchAsJsonAsync($"/api/auth/users/{user.Id}", new { isActive = false }, Cancellation);
         var after = await manager.GetAsync("/api/orders", Cancellation);
 
         Assert.Equal(HttpStatusCode.OK, before.StatusCode);
@@ -111,14 +109,42 @@ public class AccessTests(ApiFixture api)
         Assert.Equal(["Некоректний email"], problem.Errors["customerEmail"]);
     }
 
-    [Fact]
-    public async Task Password_length_error_states_both_limits()
+    [Theory]
+    [InlineData(5, "Щонайменше 6 символів")]
+    [InlineData(37, "Пароль задовгий: до 72 латинських або 36 українських літер")]
+    public async Task Password_length_is_limited_by_what_bcrypt_can_check(int length, string expected)
     {
         var response = await api.Admin.PostAsJsonAsync("/api/auth/change-password",
-            new ChangePasswordRequest(ApiFixture.AdminPassword, "123"), Cancellation);
+            new ChangePasswordRequest(ApiFixture.AdminPassword, new string('я', length)), Cancellation);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Cancellation);
 
-        Assert.Equal(["Від 6 до 72 символів"], problem!.Errors["newPassword"]);
+        Assert.Equal([expected], problem!.Errors["newPassword"]);
+    }
+
+    [Fact]
+    public async Task Changing_the_password_ends_other_sessions()
+    {
+        await api.CreateManagerAsync("careful", "old-password");
+        var current = await api.LoginAsync("careful", "old-password");
+        var other = await api.LoginAsync("careful", "old-password");
+
+        var response = await current.PostAsJsonAsync("/api/auth/change-password",
+            new ChangePasswordRequest("old-password", "new-password"), Cancellation);
+        var login = await response.Content.ReadFromJsonAsync<LoginResponse>(ApiFixture.Json, Cancellation);
+        current.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
+
+        Assert.Equal(HttpStatusCode.OK, (await current.GetAsync("/api/orders", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await other.GetAsync("/api/orders", Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_cannot_disable_themselves()
+    {
+        var admin = await api.Admin.GetFromJsonAsync<UserProfile>("/api/auth/profile", ApiFixture.Json, Cancellation);
+
+        var response = await api.Admin.PatchAsJsonAsync($"/api/auth/users/{admin!.Id}", new { isActive = false }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Theory]

@@ -10,6 +10,9 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
 {
     private static readonly UpdateDefinitionBuilder<User> Update = Builders<User>.Update;
 
+    // Checked when there is no such user, so that the response time does not tell which names exist.
+    private static readonly string AbsentUserHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
     /// <returns>Null when the credentials are wrong or the user is disabled.</returns>
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
@@ -17,14 +20,15 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
             .Find(u => u.Username == request.Username, new FindOptions { Collation = MongoContext.CaseInsensitive })
             .FirstOrDefaultAsync();
 
-        if (user is not { IsActive: true } || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        var isPasswordCorrect = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? AbsentUserHash);
+        if (user is not { IsActive: true } || !isPasswordCorrect)
         {
             logger.LogWarning("Failed login attempt for {Username}", request.Username);
             return null;
         }
 
         await db.Users.UpdateOneAsync(u => u.Id == user.Id, Update.Set(u => u.LastLogin, DateTime.UtcNow));
-        return new LoginResponse(tokens.GenerateToken(user), user.Username, user.Role);
+        return ToLoginResponse(user);
     }
 
     public async Task<UserProfile> RegisterAsync(RegisterRequest request)
@@ -45,6 +49,7 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
             throw new BusinessRuleException("Користувач із таким іменем уже існує");
         }
 
+        logger.LogInformation("User {Username} created with role {Role}", user.Username, user.Role);
         return UserProfile.From(user);
     }
 
@@ -54,7 +59,11 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
         return users.ConvertAll(UserProfile.From);
     }
 
-    public Task<bool> IsActiveAsync(Guid id) => db.Users.Find(u => u.Id == id && u.IsActive).AnyAsync();
+    public async Task<bool> IsSessionActiveAsync(Guid id, int? tokenVersion)
+    {
+        var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync();
+        return user is { IsActive: true } && user.TokenVersion == tokenVersion;
+    }
 
     public async Task<UserProfile?> GetProfileAsync(Guid id)
     {
@@ -62,26 +71,40 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
         return user == null ? null : UserProfile.From(user);
     }
 
-    public async Task<bool> ChangePasswordAsync(Guid id, ChangePasswordRequest request)
+    public async Task<LoginResponse?> ChangePasswordAsync(Guid id, ChangePasswordRequest request)
     {
         var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync();
         if (user == null)
-            return false;
+            return null;
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
             throw new BusinessRuleException("Поточний пароль невірний");
 
         var hash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
-        await db.Users.UpdateOneAsync(u => u.Id == id, Update.Set(u => u.PasswordHash, hash));
-        return true;
-    }
-
-    public async Task<UserProfile?> SetActiveAsync(Guid id, bool isActive)
-    {
-        var user = await db.Users.FindOneAndUpdateAsync<User>(
+        var updated = await db.Users.FindOneAndUpdateAsync<User>(
             u => u.Id == id,
-            Update.Set(u => u.IsActive, isActive),
+            Update.Set(u => u.PasswordHash, hash).Inc(u => u.TokenVersion, 1),
             new() { ReturnDocument = ReturnDocument.After });
 
-        return user == null ? null : UserProfile.From(user);
+        return updated == null ? null : ToLoginResponse(updated);
     }
+
+    public async Task<UserProfile?> SetActiveAsync(Guid currentUserId, Guid id, bool isActive)
+    {
+        // Otherwise the last administrator could lock everyone out.
+        if (id == currentUserId && !isActive)
+            throw new BusinessRuleException("Не можна вимкнути власний обліковий запис");
+
+        var user = await db.Users.FindOneAndUpdateAsync<User>(
+            u => u.Id == id,
+            Update.Set(u => u.IsActive, isActive).Inc(u => u.TokenVersion, 1),
+            new() { ReturnDocument = ReturnDocument.After });
+
+        if (user == null)
+            return null;
+
+        logger.LogInformation("User {Username} is now {State}", user.Username, isActive ? "active" : "disabled");
+        return UserProfile.From(user);
+    }
+
+    private LoginResponse ToLoginResponse(User user) => new(tokens.GenerateToken(user), user.Username, user.Role);
 }

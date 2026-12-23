@@ -28,8 +28,8 @@ export const TrackOrder = () => {
       <p className="text-slate-500 mb-8">Вкажіть номер замовлення і телефон, який ви залишили під час оформлення.</p>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
-        <Input label="Номер замовлення" required placeholder="GS-XXXXXXX" value={number} onChange={(e) => setNumber(e.target.value)} />
-        <Input label="Телефон" type="tel" required placeholder="+380 __ ___ __ __" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Input label="Номер замовлення" required maxLength={20} placeholder="GS-XXXXXXX" value={number} onChange={(e) => setNumber(e.target.value)} />
+        <Input label="Телефон" type="tel" required maxLength={25} placeholder="+380 __ ___ __ __" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <Button type="submit" variant="gold" className="w-full" disabled={isPending}>{isPending ? 'Перевіряємо...' : 'Перевірити'}</Button>
       </form>
 

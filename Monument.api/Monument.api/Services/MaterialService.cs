@@ -31,7 +31,7 @@ public class MaterialService(MongoContext db, ImageService images, IHubContext<D
             return null;
 
         if (previous.ImageUrl != material.ImageUrl)
-            await images.DeleteAsync([previous.ImageUrl]);
+            await images.DeleteUnusedAsync([previous.ImageUrl]);
         await hub.Clients.All.MaterialsChanged();
         return material;
     }
@@ -45,7 +45,7 @@ public class MaterialService(MongoContext db, ImageService images, IHubContext<D
         await db.Products.UpdateManyAsync(
             p => p.MaterialIds.Contains(id),
             Builders<Product>.Update.Pull(p => p.MaterialIds, id));
-        await images.DeleteAsync([material.ImageUrl]);
+        await images.DeleteUnusedAsync([material.ImageUrl]);
         await hub.Clients.All.MaterialsChanged();
         await hub.Clients.All.ProductsChanged();
         return true;

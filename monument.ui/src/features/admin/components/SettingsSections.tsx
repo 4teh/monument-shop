@@ -13,17 +13,17 @@ const Cell = ({ span, ...props }: { span: string } & Parameters<typeof Input>[0]
 
 export const ContactSection = ({ settings, onChange }: SectionProps) => (
   <div className="grid sm:grid-cols-2 gap-5">
-    <Input label="Головний телефон" value={settings.phone} onChange={e => onChange({ phone: e.target.value })} />
-    <Input label="Email" type="email" value={settings.email} onChange={e => onChange({ email: e.target.value })} />
-    <Cell span="sm:col-span-2" label="Адреса" value={settings.address} onChange={e => onChange({ address: e.target.value })} />
-    <Input label="Будні дні" value={settings.workingHoursWeekdays} onChange={e => onChange({ workingHoursWeekdays: e.target.value })} />
-    <Input label="Вихідні дні" value={settings.workingHoursWeekend} onChange={e => onChange({ workingHoursWeekend: e.target.value })} />
+    <Input label="Головний телефон" maxLength={50} value={settings.phone} onChange={e => onChange({ phone: e.target.value })} />
+    <Input label="Email" type="email" maxLength={200} value={settings.email} onChange={e => onChange({ email: e.target.value })} />
+    <Cell span="sm:col-span-2" label="Адреса" maxLength={300} value={settings.address} onChange={e => onChange({ address: e.target.value })} />
+    <Input label="Будні дні" maxLength={100} value={settings.workingHoursWeekdays} onChange={e => onChange({ workingHoursWeekdays: e.target.value })} />
+    <Input label="Вихідні дні" maxLength={100} value={settings.workingHoursWeekend} onChange={e => onChange({ workingHoursWeekend: e.target.value })} />
   </div>
 );
 
 export const AboutSection = ({ settings, onChange }: SectionProps) => (
   <div className="space-y-8">
-    <Input as="textarea" label="Наша історія" className="h-40 resize-y" value={settings.aboutHistory} onChange={e => onChange({ aboutHistory: e.target.value })} />
+    <Input as="textarea" label="Наша історія" className="h-40 resize-y" maxLength={10000} value={settings.aboutHistory} onChange={e => onChange({ aboutHistory: e.target.value })} />
     <ListEditor
       title="Наші цінності"
       items={settings.aboutValues}
@@ -31,9 +31,9 @@ export const AboutSection = ({ settings, onChange }: SectionProps) => (
       onChange={aboutValues => onChange({ aboutValues })}
       renderFields={(value, change) => (
         <>
-          <Input label="Іконка" value={value.icon} onChange={e => change({ icon: e.target.value })} />
-          <Cell span="sm:col-span-5" label="Назва" value={value.title} onChange={e => change({ title: e.target.value })} />
-          <Cell span="sm:col-span-6" label="Опис" value={value.description} onChange={e => change({ description: e.target.value })} />
+          <Input label="Іконка" maxLength={200} value={value.icon} onChange={e => change({ icon: e.target.value })} />
+          <Cell span="sm:col-span-5" label="Назва" maxLength={200} value={value.title} onChange={e => change({ title: e.target.value })} />
+          <Cell span="sm:col-span-6" label="Опис" maxLength={1000} value={value.description} onChange={e => change({ description: e.target.value })} />
         </>
       )}
     />
@@ -44,8 +44,8 @@ export const AboutSection = ({ settings, onChange }: SectionProps) => (
       onChange={aboutStats => onChange({ aboutStats })}
       renderFields={(stat, change) => (
         <>
-          <Cell span="sm:col-span-2" label="Число" value={stat.value} onChange={e => change({ value: e.target.value })} />
-          <Cell span="sm:col-span-4" label="Підпис" value={stat.label} onChange={e => change({ label: e.target.value })} />
+          <Cell span="sm:col-span-2" label="Число" maxLength={200} value={stat.value} onChange={e => change({ value: e.target.value })} />
+          <Cell span="sm:col-span-4" label="Підпис" maxLength={200} value={stat.label} onChange={e => change({ label: e.target.value })} />
         </>
       )}
     />
@@ -61,10 +61,10 @@ export const DeliverySection = ({ settings, onChange }: SectionProps) => (
       onChange={deliveryMethods => onChange({ deliveryMethods })}
       renderFields={(method, change) => (
         <>
-          <Input label="Іконка" value={method.icon} onChange={e => change({ icon: e.target.value })} />
-          <Cell span="sm:col-span-5" label="Назва" value={method.title} onChange={e => change({ title: e.target.value })} />
-          <Cell span="sm:col-span-6" label="Опис" value={method.description} onChange={e => change({ description: e.target.value })} />
-          <Cell span="sm:col-span-6" as="textarea" className="h-24 resize-y" label="Переваги (кожна з нового рядка)" value={method.features} onChange={e => change({ features: e.target.value })} />
+          <Input label="Іконка" maxLength={200} value={method.icon} onChange={e => change({ icon: e.target.value })} />
+          <Cell span="sm:col-span-5" label="Назва" maxLength={200} value={method.title} onChange={e => change({ title: e.target.value })} />
+          <Cell span="sm:col-span-6" label="Опис" maxLength={1000} value={method.description} onChange={e => change({ description: e.target.value })} />
+          <Cell span="sm:col-span-6" as="textarea" className="h-24 resize-y" label="Переваги (кожна з нового рядка)" maxLength={1000} value={method.features} onChange={e => change({ features: e.target.value })} />
         </>
       )}
     />
@@ -75,12 +75,12 @@ export const DeliverySection = ({ settings, onChange }: SectionProps) => (
       onChange={deliveryRates => onChange({ deliveryRates })}
       renderFields={(rate, change) => (
         <>
-          <Cell span="sm:col-span-2" label="Регіон" value={rate.region} onChange={e => change({ region: e.target.value })} />
-          <Cell span="sm:col-span-2" label="Ціна" value={rate.price} onChange={e => change({ price: e.target.value })} />
-          <Cell span="sm:col-span-2" label="Термін" value={rate.time} onChange={e => change({ time: e.target.value })} />
+          <Cell span="sm:col-span-2" label="Регіон" maxLength={200} value={rate.region} onChange={e => change({ region: e.target.value })} />
+          <Cell span="sm:col-span-2" label="Ціна" maxLength={200} value={rate.price} onChange={e => change({ price: e.target.value })} />
+          <Cell span="sm:col-span-2" label="Термін" maxLength={200} value={rate.time} onChange={e => change({ time: e.target.value })} />
         </>
       )}
     />
-    <Input as="textarea" label="Важлива примітка" className="h-24 resize-y" value={settings.deliveryNote} onChange={e => onChange({ deliveryNote: e.target.value })} />
+    <Input as="textarea" label="Важлива примітка" className="h-24 resize-y" maxLength={1000} value={settings.deliveryNote} onChange={e => onChange({ deliveryNote: e.target.value })} />
   </div>
 );

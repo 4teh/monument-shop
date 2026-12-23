@@ -6,10 +6,11 @@ using Monument.Api.Data;
 using Monument.Api.Infrastructure;
 using Monument.Api.Models;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Monument.Api.Services;
 
-public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncClient> hub)
+public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncClient> hub, ILogger<OrderService> logger)
 {
     // No look-alike characters (0/O, 1/I): customers dictate the number over the phone.
     private const string NumberAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -24,7 +25,8 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
 
     public async Task<Order> CreateAsync(CreateOrderRequest request, string? idempotencyKey)
     {
-        if (await FindByKeyAsync(idempotencyKey) is { } existing)
+        var requestHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
+        if (await FindByKeyAsync(idempotencyKey, requestHash) is { } existing)
             return existing;
 
         var needsAddress = request.DeliveryType is DeliveryType.Delivery or DeliveryType.DeliveryWithInstallation;
@@ -38,6 +40,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         {
             Number = GenerateNumber(),
             IdempotencyKey = idempotencyKey,
+            RequestHash = requestHash,
             Items = items,
             ProductId = items[0].ProductId,
             ProductName = items.Count == 1 ? firstName : $"{firstName} та ще {items.Count - 1}",
@@ -59,11 +62,12 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {
             // Two equal requests ran at the same time and the other one was first.
-            if (await FindByKeyAsync(idempotencyKey) is { } concurrent)
+            if (await FindByKeyAsync(idempotencyKey, requestHash) is { } concurrent)
                 return concurrent;
             throw;
         }
 
+        logger.LogInformation("Order {Number} created: {ItemCount} products, {TotalPrice} UAH", order.Number, items.Count, order.TotalPrice);
         await hub.Clients.All.OrdersChanged();
         return order;
     }
@@ -85,13 +89,16 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
             o => o.Id == id,
             Builders<Order>.Update
-                .Set(o => o.Status, request.Status)
+                .Set(o => o.Status, request.Status!.Value)
                 .Set(o => o.CompletionDate, request.CompletionDate)
                 .Set(o => o.Notes, request.Notes),
             new() { ReturnDocument = ReturnDocument.After });
 
-        if (order != null)
-            await hub.Clients.All.OrdersChanged();
+        if (order == null)
+            return null;
+
+        logger.LogInformation("Order {Number} updated, status {Status}", order.Number, order.Status);
+        await hub.Clients.All.OrdersChanged();
         return order;
     }
 
@@ -101,6 +108,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         if (result.DeletedCount == 0)
             return false;
 
+        logger.LogInformation("Order {Id} deleted", id);
         await hub.Clients.All.OrdersChanged();
         return true;
     }
@@ -145,10 +153,16 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             .ToList();
     }
 
-    private async Task<Order?> FindByKeyAsync(string? idempotencyKey) =>
-        string.IsNullOrEmpty(idempotencyKey)
-            ? null
-            : await db.Orders.Find(o => o.IdempotencyKey == idempotencyKey).FirstOrDefaultAsync();
+    private async Task<Order?> FindByKeyAsync(string? idempotencyKey, string requestHash)
+    {
+        if (string.IsNullOrEmpty(idempotencyKey))
+            return null;
+
+        var order = await db.Orders.Find(o => o.IdempotencyKey == idempotencyKey).FirstOrDefaultAsync();
+        if (order != null && order.RequestHash != requestHash)
+            throw new BusinessRuleException("Цей ключ уже використано для іншого замовлення");
+        return order;
+    }
 
     private static string GenerateNumber() =>
         "GS-" + RandomNumberGenerator.GetString(NumberAlphabet, NumberLength);

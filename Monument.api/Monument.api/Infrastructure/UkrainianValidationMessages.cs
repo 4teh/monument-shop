@@ -21,6 +21,7 @@ public class UkrainianValidationMessages : IValidationMetadataProvider
         RequiredAttribute => "Заповніть це поле",
         StringLengthAttribute { MinimumLength: > 0 } => "Від {2} до {1} символів",
         StringLengthAttribute => "Не більше {1} символів",
+        MaxLengthAttribute => "Не більше {1} елементів",
         RangeAttribute => "Значення має бути від {1} до {2}",
         EmailAddressAttribute => "Некоректний email",
         _ => "Некоректне значення"

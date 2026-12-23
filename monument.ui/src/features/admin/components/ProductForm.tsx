@@ -59,8 +59,8 @@ export const ProductForm = ({ product, categories, materials, onClose }: Product
             </Input>
             <Input type="number" label="Ціна (₴)" min="0" step="any" error={fieldErrors.price} value={form.price || ''} onChange={e => change({ price: Number(e.target.value) })} />
           </div>
-          <Input as="textarea" label="Короткий опис" className="h-24 resize-y" value={form.description} onChange={e => change({ description: e.target.value })} />
-          <Input as="textarea" label="Повний опис" className="h-40 resize-y" value={form.fullDescription} onChange={e => change({ fullDescription: e.target.value })} />
+          <Input as="textarea" label="Короткий опис" maxLength={1000} className="h-24 resize-y" value={form.description} onChange={e => change({ description: e.target.value })} />
+          <Input as="textarea" label="Повний опис" maxLength={10000} className="h-40 resize-y" value={form.fullDescription} onChange={e => change({ fullDescription: e.target.value })} />
           <Input as="textarea" label="Характеристики (кожна з нового рядка)" className="h-28 resize-y" placeholder="Розміри: 100×50×8 см" value={specifications} onChange={e => setSpecifications(e.target.value)} />
 
           <fieldset className="bg-gray-50 p-5 rounded-xl border border-gray-200">

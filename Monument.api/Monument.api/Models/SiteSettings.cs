@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Monument.Api.Models;
 
 public class SiteSettings
@@ -21,28 +23,48 @@ public class SiteSettings
 
 public class AboutValue
 {
+    [StringLength(200)]
     public string Icon { get; set; } = string.Empty;
+
+    [StringLength(200)]
     public string Title { get; set; } = string.Empty;
+
+    [StringLength(1000)]
     public string Description { get; set; } = string.Empty;
 }
 
 public class AboutStat
 {
+    [StringLength(200)]
     public string Value { get; set; } = string.Empty;
+
+    [StringLength(200)]
     public string Label { get; set; } = string.Empty;
 }
 
 public class DeliveryMethod
 {
+    [StringLength(200)]
     public string Icon { get; set; } = string.Empty;
+
+    [StringLength(200)]
     public string Title { get; set; } = string.Empty;
+
+    [StringLength(1000)]
     public string Description { get; set; } = string.Empty;
+
+    [StringLength(1000)]
     public string Features { get; set; } = string.Empty;
 }
 
 public class DeliveryRate
 {
+    [StringLength(200)]
     public string Region { get; set; } = string.Empty;
+
+    [StringLength(200)]
     public string Price { get; set; } = string.Empty;
+
+    [StringLength(200)]
     public string Time { get; set; } = string.Empty;
 }

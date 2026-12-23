@@ -74,6 +74,40 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Create_rejects_a_used_key_for_another_order()
+    {
+        var product = await api.CreateProductAsync();
+        var key = Guid.NewGuid().ToString();
+        await PostWithKeyAsync(RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 1 }), key);
+
+        var response = await SendWithKeyAsync(RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 2 }), key);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain("Олена", await response.Content.ReadAsStringAsync(Cancellation));
+    }
+
+    [Theory]
+    [InlineData("deliveryType", 99)]
+    [InlineData("paymentMethod", 0)]
+    [InlineData("customerPhone", "---------")]
+    [InlineData("customerPhone", "+380 50 111")]
+    public async Task Create_rejects_unknown_options_and_phones_without_enough_digits(string field, object value)
+    {
+        var product = await api.CreateProductAsync();
+        var body = new Dictionary<string, object>
+        {
+            ["items"] = new[] { new { productId = product.Id, quantity = 1 } },
+            ["customerName"] = "Олена",
+            ["customerPhone"] = "0501112233",
+            [field] = value
+        };
+
+        var response = await api.Visitor.PostAsJsonAsync("/api/orders", body, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_rejects_unknown_product()
     {
         var response = await PostAsync(RequestFor(new CreateOrderItem { ProductId = Guid.NewGuid(), Quantity = 1 }));
@@ -104,8 +138,8 @@ public class OrderTests(ApiFixture api)
         var product = await api.CreateProductAsync();
         var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
 
-        var response = await api.Visitor.GetAsync(
-            $"/api/orders/track?number={order.Number.ToLowerInvariant()}&phone={Uri.EscapeDataString(phone)}", Cancellation);
+        var response = await api.Visitor.PostAsJsonAsync(
+            "/api/orders/track", new TrackOrderRequest(order.Number.ToLowerInvariant(), phone), Cancellation);
 
         Assert.Equal(expected, response.StatusCode);
         Assert.DoesNotContain("Олена", await response.Content.ReadAsStringAsync(Cancellation));
@@ -117,7 +151,7 @@ public class OrderTests(ApiFixture api)
         var product = await api.CreateProductAsync(price: 700);
         var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
 
-        var response = await api.Admin.PatchAsJsonAsync($"/api/orders/{order.Id}",
+        var response = await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}",
             new { status = "completed", notes = "Готово", totalPrice = 1, customerName = "Хтось" }, Cancellation);
         var updated = await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation);
 
@@ -128,13 +162,27 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Update_without_a_status_does_not_reset_the_order()
+    {
+        var product = await api.CreateProductAsync();
+        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}", new { status = "completed" }, Cancellation);
+
+        var response = await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}", new { notes = "Дзвонили" }, Cancellation);
+        var current = await api.Admin.GetFromJsonAsync<Order>($"/api/orders/{order.Id}", ApiFixture.Json, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(OrderStatus.Completed, current!.Status);
+    }
+
+    [Fact]
     public async Task Statistics_count_revenue_of_completed_orders_only()
     {
         var before = await GetStatisticsAsync();
         var product = await api.CreateProductAsync(price: 900);
         var completed = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 2 });
         await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
-        await api.Admin.PatchAsJsonAsync($"/api/orders/{completed.Id}", new { status = "completed" }, Cancellation);
+        await api.Admin.PutAsJsonAsync($"/api/orders/{completed.Id}", new { status = "completed" }, Cancellation);
 
         var after = await GetStatisticsAsync();
 
@@ -145,14 +193,19 @@ public class OrderTests(ApiFixture api)
 
     private async Task<Order> PostWithKeyAsync(CreateOrderRequest request, string key)
     {
+        var response = await SendWithKeyAsync(request, key);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
+    }
+
+    private Task<HttpResponseMessage> SendWithKeyAsync(CreateOrderRequest request, string key)
+    {
         var message = new HttpRequestMessage(HttpMethod.Post, "/api/orders")
         {
             Content = JsonContent.Create(request, options: ApiFixture.Json),
             Headers = { { "Idempotency-Key", key } }
         };
-        var response = await api.Visitor.SendAsync(message, Cancellation);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
+        return api.Visitor.SendAsync(message, Cancellation);
     }
 
     private async Task<OrderStatistics> GetStatisticsAsync() =>

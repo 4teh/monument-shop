@@ -7,6 +7,7 @@ public class CategoryRequest
     [Required, StringLength(100)]
     public string Name { get; set; } = string.Empty;
 
+    [StringLength(100)]
     public string Icon { get; set; } = string.Empty;
     public bool IsVisible { get; set; } = true;
 }
@@ -19,7 +20,10 @@ public class MaterialRequest
     [StringLength(2000)]
     public string Description { get; set; } = string.Empty;
 
+    [StringLength(500)]
     public string ImageUrl { get; set; } = string.Empty;
+
+    [StringLength(500)]
     public string IconUrl { get; set; } = string.Empty;
 }
 
@@ -29,14 +33,26 @@ public class ProductRequest
     public string Name { get; set; } = string.Empty;
 
     public Guid CategoryId { get; set; }
+
+    [MaxLength(50)]
     public List<Guid> MaterialIds { get; set; } = [];
 
-    [Range(0, 100_000_000)]
-    public decimal Price { get; set; }
+    // Nullable, so that a request without a price is an error and not a free product.
+    [Required, Range(0, 100_000_000)]
+    public decimal? Price { get; set; }
 
+    [StringLength(1000)]
     public string Description { get; set; } = string.Empty;
+
+    [StringLength(10_000)]
     public string FullDescription { get; set; } = string.Empty;
+
+    [MaxLength(50)]
     public List<string> Images { get; set; } = [];
+
+    [StringLength(100)]
     public string? Color { get; set; }
+
+    [MaxLength(50)]
     public List<string>? Specifications { get; set; }
 }

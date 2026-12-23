@@ -1,6 +1,7 @@
 using MongoDB.Driver;
 using Monument.Api.Contracts;
 using Monument.Api.Data;
+using Monument.Api.Infrastructure;
 using Monument.Api.Models;
 
 namespace Monument.Api.Services;
@@ -10,7 +11,6 @@ public class ImageService(MongoContext db)
     public const long MaxFileSize = 10 * 1024 * 1024;
 
     private const string UrlPrefix = "/api/images/";
-    private static readonly string[] AllowedContentTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
     public Task<ImageDocument?> FindAsync(Guid id) =>
         db.Images.Find(i => i.Id == id).FirstOrDefaultAsync()!;
@@ -21,19 +21,32 @@ public class ImageService(MongoContext db)
 
         foreach (var file in files)
         {
-            if (Validate(file) is { } error)
+            var (image, error) = await ReadAsync(file, category);
+            if (image == null)
+            {
                 result.Errors.Add($"{file.FileName}: {error}");
-            else
-                result.Images.Add(await SaveAsync(file, category));
+                continue;
+            }
+
+            await db.Images.InsertOneAsync(image);
+            result.Images.Add(new UploadedImage(UrlPrefix + image.Id, image.FileName, image.Size));
         }
 
         return result;
     }
 
-    /// <summary>Deletes stored images by URL. External links and bundled demo images are skipped.</summary>
-    public async Task DeleteAsync(IEnumerable<string> urls)
+    /// <summary>
+    /// Deletes stored images that no product or material uses any more. External links and demo images are skipped.
+    /// </summary>
+    public async Task DeleteUnusedAsync(IEnumerable<string> urls)
     {
-        var ids = urls
+        var candidates = urls.ToList();
+        var products = await db.Products.Find(p => p.Images.Any(url => candidates.Contains(url))).ToListAsync();
+        var materials = await db.Materials.Find(m => candidates.Contains(m.ImageUrl)).ToListAsync();
+        var usedUrls = products.SelectMany(p => p.Images).Concat(materials.Select(m => m.ImageUrl));
+
+        var ids = candidates
+            .Except(usedUrls)
             .Where(url => url.StartsWith(UrlPrefix, StringComparison.Ordinal))
             .Select(url => Guid.TryParse(url[UrlPrefix.Length..], out var id) ? id : Guid.Empty)
             .Where(id => id != Guid.Empty)
@@ -43,32 +56,25 @@ public class ImageService(MongoContext db)
             await db.Images.DeleteManyAsync(i => ids.Contains(i.Id));
     }
 
-    private async Task<UploadedImage> SaveAsync(IFormFile file, ImageCategory category)
+    private static async Task<(ImageDocument? Image, string? Error)> ReadAsync(IFormFile file, ImageCategory category)
     {
+        if (file.Length > MaxFileSize)
+            return (null, "файл більший за 10 МБ");
+
         using var stream = new MemoryStream();
         await file.CopyToAsync(stream);
+        var data = stream.ToArray();
 
-        var image = new ImageDocument
+        if (ImageFormat.Detect(data) is not { } contentType)
+            return (null, "підтримуються лише JPEG, PNG, GIF і WebP");
+
+        return (new ImageDocument
         {
             FileName = file.FileName,
-            ContentType = file.ContentType,
-            Data = stream.ToArray(),
+            ContentType = contentType,
+            Data = data,
             Category = category.ToString().ToLowerInvariant(),
-            Size = file.Length
-        };
-        await db.Images.InsertOneAsync(image);
-
-        return new UploadedImage(UrlPrefix + image.Id, image.FileName, image.Size);
-    }
-
-    private static string? Validate(IFormFile file)
-    {
-        if (file.Length == 0)
-            return "файл порожній";
-        if (file.Length > MaxFileSize)
-            return "файл більший за 10 МБ";
-        if (!AllowedContentTypes.Contains(file.ContentType, StringComparer.OrdinalIgnoreCase))
-            return "підтримуються лише JPEG, PNG, GIF і WebP";
-        return null;
+            Size = data.Length
+        }, null);
     }
 }
