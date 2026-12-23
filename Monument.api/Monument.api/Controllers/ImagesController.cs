@@ -32,6 +32,6 @@ public class ImagesController(ImageService images) : ControllerBase
         if (files.Count is 0 or > MaxFiles)
             return Problem($"Додайте від 1 до {MaxFiles} зображень", statusCode: StatusCodes.Status400BadRequest);
 
-        return await images.SaveAsync(files, category);
+        return await images.SaveAsync(files.Select(f => new ImageFile(f.FileName, f.Length, f.OpenReadStream())), category);
     }
 }

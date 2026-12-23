@@ -1,9 +1,11 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as ordersApi from '@/services/api/orders.api';
+import * as productsApi from '@/services/api/products.api';
 import { apiError, fillCart, product, renderPage } from '@/test/utils';
 import type { OrderTracking } from '@/types/models';
+import { formatPrice } from '@/utils/format';
 import { Checkout } from './Checkout';
 
 const createOrder = vi.spyOn(ordersApi, 'createOrder');
@@ -68,6 +70,23 @@ it('shows an API validation error next to its field and keeps the cart', async (
   const message = await screen.findByText('Наприклад, +380 50 111 22 33');
   expect(screen.getByLabelText('Телефон').getAttribute('aria-describedby')).toBe(message.id);
   expect(localStorage.getItem('cart')).toContain('"quantity":2');
+});
+
+it('shows the new total when prices changed and orders with it', async () => {
+  createOrder.mockRejectedValueOnce(apiError({ detail: 'Ціни в каталозі змінилися' })).mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
+  const user = await renderCheckout();
+  await fillContacts(user);
+  await user.type(screen.getByLabelText('Адреса'), 'Рівне');
+  vi.spyOn(productsApi, 'getProductsByIds').mockResolvedValue([product('a', 1700)]);
+  await submit(user);
+
+  await waitFor(() => expect(document.body.textContent).toContain(`Разом${formatPrice(3400)}`));
+  await submit(user);
+
+  await screen.findByText('Замовлення прийнято');
+  const [first, second] = createOrder.mock.calls;
+  expect([first[0].expectedTotal, second[0].expectedTotal]).toEqual([2000, 3400]);
+  expect(second[1]).toBe(first[1]);
 });
 
 it('returns to the cart when there is nothing to order', async () => {

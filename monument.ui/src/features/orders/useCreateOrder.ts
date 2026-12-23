@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { createOrder } from '@/services/api/orders.api';
+import { invalidate } from '@/services/queries';
 import type { CreateOrderRequest, OrderTracking } from '@/types/models';
 
 // Not randomUUID: it is missing on pages opened over plain HTTP.
@@ -12,10 +14,13 @@ export const useCreateOrder = (onSuccess: (order: OrderTracking) => void) => {
 
   return useMutation({
     mutationFn: (order: CreateOrderRequest) => {
-      const body = JSON.stringify(order);
+      // Without the total: after a lost response and a price change it is still the same order.
+      const body = JSON.stringify({ ...order, expectedTotal: undefined });
       if (body !== last.current.body) last.current = { body, key: createKey() };
       return createOrder(order, last.current.key);
     },
     onSuccess,
+    // The catalog may be outdated: the next attempt has to show current prices.
+    onError: error => (isAxiosError(error) && error.response?.status === 400 ? invalidate('products') : undefined),
   });
 };

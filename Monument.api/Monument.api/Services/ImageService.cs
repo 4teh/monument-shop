@@ -6,6 +6,9 @@ using Monument.Api.Models;
 
 namespace Monument.Api.Services;
 
+/// <summary>An uploaded file, independent of how it was sent.</summary>
+public record ImageFile(string Name, long Size, Stream Content);
+
 public class ImageService(MongoContext db)
 {
     public const long MaxFileSize = 10 * 1024 * 1024;
@@ -15,7 +18,7 @@ public class ImageService(MongoContext db)
     public Task<ImageDocument?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Images.Find(i => i.Id == id).FirstOrDefaultAsync(cancellationToken)!;
 
-    public async Task<ImageUploadResult> SaveAsync(IEnumerable<IFormFile> files, ImageCategory category)
+    public async Task<ImageUploadResult> SaveAsync(IEnumerable<ImageFile> files, ImageCategory category)
     {
         var result = new ImageUploadResult([], []);
 
@@ -24,7 +27,7 @@ public class ImageService(MongoContext db)
             var (image, error) = await ReadAsync(file, category);
             if (image == null)
             {
-                result.Errors.Add($"{file.FileName}: {error}");
+                result.Errors.Add($"{file.Name}: {error}");
                 continue;
             }
 
@@ -45,24 +48,46 @@ public class ImageService(MongoContext db)
         var materials = await db.Materials.Find(m => candidates.Contains(m.ImageUrl)).ToListAsync();
         var usedUrls = products.SelectMany(p => p.Images).Concat(materials.Select(m => m.ImageUrl));
 
-        var ids = candidates
-            .Except(usedUrls)
-            .Where(url => url.StartsWith(UrlPrefix, StringComparison.Ordinal))
-            .Select(url => Guid.TryParse(url[UrlPrefix.Length..], out var id) ? id : Guid.Empty)
-            .Where(id => id != Guid.Empty)
-            .ToList();
+        var ids = ReadIds(candidates.Except(usedUrls));
 
         if (ids.Count > 0)
             await db.Images.DeleteManyAsync(i => ids.Contains(i.Id));
     }
 
-    private static async Task<(ImageDocument? Image, string? Error)> ReadAsync(IFormFile file, ImageCategory category)
+    /// <summary>Deletes images uploaded before the given time that nothing uses: the form was closed without saving.</summary>
+    public async Task<long> DeleteAbandonedAsync(DateTime uploadedBefore, CancellationToken cancellationToken)
     {
-        if (file.Length > MaxFileSize)
+        // Before the links are read: an image attached in between is then in the links.
+        var old = await db.Images.Find(i => i.CreatedAt < uploadedBefore).Project(i => i.Id).ToListAsync(cancellationToken);
+        if (old.Count == 0)
+            return 0;
+
+        var productUrls = await db.Products.Find(FilterDefinition<Product>.Empty).Project(p => p.Images).ToListAsync(cancellationToken);
+        var materials = await db.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync(cancellationToken);
+        var used = ReadIds(productUrls.SelectMany(urls => urls).Concat(materials.SelectMany(m => new[] { m.ImageUrl, m.IconUrl })));
+
+        var abandoned = old.Except(used).ToList();
+        if (abandoned.Count == 0)
+            return 0;
+
+        var result = await db.Images.DeleteManyAsync(i => abandoned.Contains(i.Id), cancellationToken);
+        return result.DeletedCount;
+    }
+
+    // Links to stored images can also be saved with the address of the site.
+    private static List<Guid> ReadIds(IEnumerable<string> urls) => urls
+        .Select(url => url.Split(UrlPrefix))
+        .Select(parts => parts.Length == 2 && Guid.TryParse(parts[1], out var id) ? id : Guid.Empty)
+        .Where(id => id != Guid.Empty)
+        .ToList();
+
+    private static async Task<(ImageDocument? Image, string? Error)> ReadAsync(ImageFile file, ImageCategory category)
+    {
+        if (file.Size > MaxFileSize)
             return (null, "файл більший за 10 МБ");
 
         using var stream = new MemoryStream();
-        await file.CopyToAsync(stream);
+        await file.Content.CopyToAsync(stream);
         var data = stream.ToArray();
 
         if (ImageFormat.Detect(data) is not { } contentType)
@@ -70,7 +95,7 @@ public class ImageService(MongoContext db)
 
         return (new ImageDocument
         {
-            FileName = file.FileName,
+            FileName = file.Name,
             ContentType = contentType,
             Data = data,
             Category = category.ToString().ToLowerInvariant(),

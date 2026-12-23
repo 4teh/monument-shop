@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Monument.Api.Models;
 
 namespace Monument.Api.Infrastructure;
-
-/// <summary>A broken business rule. The message is shown to the user.</summary>
-public class BusinessRuleException(string message) : Exception(message);
 
 /// <summary>Turns <see cref="BusinessRuleException"/> into a 400; other exceptions become a generic 500.</summary>
 public class ApiExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler

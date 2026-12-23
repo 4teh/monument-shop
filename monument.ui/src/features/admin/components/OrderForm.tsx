@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Input } from '@/components/shared/Input';
-import { DELIVERY_LABELS, PAYMENT_LABELS, STATUS_LABELS } from '@/features/orders/orderLabels';
+import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_LABELS } from '@/features/orders/orderLabels';
 import { updateOrder } from '@/services/api/orders.api';
 import type { Order, OrderStatus, OrderUpdate } from '@/types/models';
 import { formatPrice, phoneHref } from '@/utils/format';
@@ -29,13 +29,18 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
     onSuccess: onClose,
   });
 
+  const handleSubmit = () => {
+    const isClosing = isClosed(form.status) && form.status !== order.status;
+    if (!isClosing || window.confirm(`Статус «${STATUS_LABELS[form.status]}» остаточний, змінити його потім не можна. Зберегти?`)) save();
+  };
+
   // Orders created before the cart existed have no item list.
   const items = order.items.length > 0
     ? order.items
     : [{ productId: order.id, productName: order.productName, quantity: order.quantity, price: order.totalPrice / order.quantity }];
 
   return (
-    <FormCard title={`📋 Замовлення ${order.number}`} isSaving={isPending} onSubmit={save} onCancel={onClose}>
+    <FormCard title={`📋 Замовлення ${order.number}`} isSaving={isPending} onSubmit={handleSubmit} onCancel={onClose}>
       <div className="grid lg:grid-cols-2 gap-8">
         <div className="space-y-8 text-sm">
           <dl className="grid sm:grid-cols-2 gap-4">
@@ -64,7 +69,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
         </div>
 
         <div className="space-y-5">
-          <Input as="select" label="Статус замовлення" value={form.status} onChange={e => setForm({ ...form, status: e.target.value as OrderStatus })}>
+          <Input as="select" label="Статус замовлення" disabled={isClosed(order.status)} value={form.status} onChange={e => setForm({ ...form, status: e.target.value as OrderStatus })}>
             {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
           </Input>
           <Input

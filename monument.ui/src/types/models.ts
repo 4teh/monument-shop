@@ -68,9 +68,11 @@ export interface OrderItem {
   quantity: number;
 }
 
-/** Names, prices and the total are set by the server. */
+/** Names and prices are set by the server. */
 export interface CreateOrderRequest {
   items: { productId: string; quantity: number }[];
+  /** What the customer saw: the server refuses the order when prices have changed since. */
+  expectedTotal: number;
   customerName: string;
   customerPhone: string;
   customerEmail?: string;

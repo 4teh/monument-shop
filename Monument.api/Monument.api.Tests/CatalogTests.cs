@@ -1,5 +1,9 @@
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Driver;
 using Monument.Api.Contracts;
+using Monument.Api.Data;
 using Monument.Api.Models;
+using Monument.Api.Services;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -149,6 +153,27 @@ public class CatalogTests(ApiFixture api)
 
         await api.Admin.DeleteAsync($"/api/products/{second.Id}", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, (await api.Visitor.GetAsync(url, Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_old_images_that_nothing_uses_are_abandoned()
+    {
+        var (abandoned, used, recent) = (await UploadImageAsync(), await UploadImageAsync(), await UploadImageAsync());
+        await api.CreateProductAsync(images: [$"https://example.com{used}"]);
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MongoContext>();
+        foreach (var url in new[] { abandoned, used })
+        {
+            var id = Guid.Parse(url.Split('/')[^1]);
+            await db.Images.UpdateOneAsync(i => i.Id == id, Builders<ImageDocument>.Update.Set(i => i.CreatedAt, DateTime.UtcNow.AddDays(-2)), cancellationToken: Cancellation);
+        }
+
+        var count = await scope.ServiceProvider.GetRequiredService<ImageService>().DeleteAbandonedAsync(DateTime.UtcNow.AddDays(-1), Cancellation);
+
+        Assert.Equal(1, count);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Visitor.GetAsync(abandoned, Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.Visitor.GetAsync(used, Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.Visitor.GetAsync(recent, Cancellation)).StatusCode);
     }
 
     [Fact]

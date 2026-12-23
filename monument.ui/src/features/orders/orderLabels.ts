@@ -27,6 +27,9 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: '✕ Скасовано',
 };
 
+/** The API does not let such an order change its status any more. */
+export const isClosed = (status: OrderStatus) => status === 'completed' || status === 'cancelled';
+
 export const STATUS_VARIANTS = {
   pending: 'yellow',
   inProgress: 'blue',

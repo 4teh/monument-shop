@@ -30,6 +30,7 @@ public class DatabaseInitializer(IServiceScopeFactory scopes, ILogger<DatabaseIn
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DatabaseMigrations>().RunAsync();
             await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
             IsDone = true;
         }
