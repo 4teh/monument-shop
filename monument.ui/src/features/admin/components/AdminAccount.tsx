@@ -6,6 +6,7 @@ import { Input } from '@/components/shared/Input';
 import { changePassword } from '@/services/api/auth.api';
 import { NEW_PASSWORD_FIELD } from '../utils/passwordField';
 import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
+import { AdminHeader } from './AdminHeader';
 
 const EMPTY_FORM = { current: '', next: '', repeat: '' };
 
@@ -28,7 +29,7 @@ export const AdminAccount = () => {
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md space-y-5">
-      <h2 className="text-xl font-bold text-gray-800">Зміна пароля</h2>
+      <AdminHeader title="Зміна пароля" />
       <Input label="Поточний пароль" type="password" required autoComplete="current-password" value={form.current} onChange={e => setForm({ ...form, current: e.target.value })} />
       <Input label="Новий пароль" {...NEW_PASSWORD_FIELD} error={getFieldErrors(error).newPassword} value={form.next} onChange={e => setForm({ ...form, next: e.target.value })} />
       <Input label="Повторіть новий пароль" {...NEW_PASSWORD_FIELD} value={form.repeat} onChange={e => setForm({ ...form, repeat: e.target.value })} />

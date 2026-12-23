@@ -10,12 +10,12 @@ import { FormCard } from './FormCard';
 
 const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
   <div>
-    <dt className="text-gray-500 mb-0.5">{label}</dt>
-    <dd className="font-bold text-gray-800 whitespace-pre-line">{children}</dd>
+    <dt className="text-slate-500 mb-0.5">{label}</dt>
+    <dd className="text-slate-900 whitespace-pre-line">{children}</dd>
   </div>
 );
 
-const linkClass = 'text-teal-700 hover:underline';
+const linkClass = 'text-gold-dark hover:underline';
 
 export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => void }) => {
   const [form, setForm] = useState<OrderUpdate>({
@@ -40,7 +40,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
     : [{ productId: order.id, productName: order.productName, quantity: order.quantity, price: order.totalPrice / order.quantity }];
 
   return (
-    <FormCard title={`📋 Замовлення ${order.number}`} isSaving={isPending} onSubmit={handleSubmit} onCancel={onClose}>
+    <FormCard title={`Замовлення ${order.number}`} isSaving={isPending} onSubmit={handleSubmit} onCancel={onClose}>
       <div className="grid lg:grid-cols-2 gap-8">
         <div className="space-y-8 text-sm">
           <dl className="grid sm:grid-cols-2 gap-4">
@@ -57,12 +57,12 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
             <ul className="space-y-2">
               {items.map(item => (
                 <li key={item.productId} className="flex justify-between gap-4">
-                  <span className="font-bold text-gray-800">{item.productName} × {item.quantity}</span>
-                  <span className="text-gray-600 whitespace-nowrap">{formatPrice(item.price * item.quantity)}</span>
+                  <span className="text-slate-900">{item.productName} × {item.quantity}</span>
+                  <span className="text-slate-600 whitespace-nowrap">{formatPrice(item.price * item.quantity)}</span>
                 </li>
               ))}
             </ul>
-            <p className="flex justify-between mt-3 pt-3 border-t border-gray-200 text-lg font-black text-gray-900">
+            <p className="flex justify-between mt-3 pt-3 border-t border-slate-200 text-lg font-semibold text-slate-900">
               <span>Разом</span> <span>{formatPrice(order.totalPrice)}</span>
             </p>
           </div>

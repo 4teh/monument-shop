@@ -1,10 +1,12 @@
 import { Fragment, useState } from 'react';
 import { Badge } from '@/components/shared/Badge';
+import { ChevronDownIcon } from '@/components/shared/icons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
 import { markMessageAsRead } from '@/services/api/messages.api';
 import { useMessages, useMessageStatistics } from '@/services/queries';
 import type { ContactMessage } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
+import { AdminHeader } from './AdminHeader';
 import { EmptyState } from './EmptyState';
 import { Kpi, KpiBar } from './Kpi';
 import { MessageDetails } from './MessageDetails';
@@ -35,15 +37,16 @@ export const AdminMessages = () => {
 
   return (
     <div className="space-y-6">
+      <AdminHeader title="Повідомлення" />
       <KpiBar>
-        <Kpi icon="📬" label="Всього" value={totalMessages} />
-        <Kpi icon="🔴" label="Непрочитані" value={unreadMessages} valueClass="text-red-600" />
-        <Kpi icon="⏳" label="Очікують відповіді" value={unrepliedMessages} valueClass="text-orange-500" />
-        <Kpi icon="✅" label="Відповіли" value={repliedMessages} valueClass="text-green-600" />
+        <Kpi label="Усього" value={totalMessages} />
+        <Kpi label="Непрочитані" value={unreadMessages} />
+        <Kpi label="Очікують відповіді" value={unrepliedMessages} />
+        <Kpi label="Відповіли" value={repliedMessages} />
       </KpiBar>
 
       {messages.data.totalItems === 0 ? (
-        <EmptyState icon="📭" title="Повідомлень поки немає" />
+        <EmptyState title="Повідомлень поки немає" />
       ) : (
         <Table>
           <TableHeader>
@@ -58,23 +61,23 @@ export const AdminMessages = () => {
               const isOpen = openId === message.id;
               return (
                 <Fragment key={message.id}>
-                  <TableRow className={`cursor-pointer ${message.isRead ? '' : 'bg-blue-50/30'}`} onClick={() => toggle(message)}>
+                  <TableRow className={`cursor-pointer ${message.isRead ? '' : 'bg-gold/5'}`} onClick={() => toggle(message)}>
                     <TableCell className="space-x-2">
-                      {!message.isRead && <Badge variant="red">Нове</Badge>}
+                      {!message.isRead && <Badge variant="yellow">Нове</Badge>}
                       {message.repliedAt && <Badge variant="green">Відповіли</Badge>}
                     </TableCell>
-                    <TableCell className="font-semibold text-gray-900">{message.name}</TableCell>
-                    <TableCell className="text-gray-600">
+                    <TableCell className="font-medium text-slate-900">{message.name}</TableCell>
+                    <TableCell className="text-slate-600">
                       <div>{message.phone}</div>
                       <div>{message.email}</div>
                     </TableCell>
-                    <TableCell className="text-gray-500">{formatDateTime(message.createdAt)}</TableCell>
+                    <TableCell className="text-slate-500">{formatDateTime(message.createdAt)}</TableCell>
                     <TableCell className="text-right">
-                      <button aria-expanded={isOpen} aria-label="Подробиці" className="text-gray-500 text-lg p-1">{isOpen ? '▴' : '▾'}</button>
+                      <button aria-expanded={isOpen} aria-label="Подробиці" className="rounded-lg p-2 text-slate-500"><ChevronDownIcon className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} /></button>
                     </TableCell>
                   </TableRow>
                   {isOpen && (
-                    <tr className="bg-gray-50">
+                    <tr className="bg-slate-50">
                       <td colSpan={5} className="p-6"><MessageDetails message={message} /></td>
                     </tr>
                   )}

@@ -29,11 +29,11 @@ export const Login = () => {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <form onSubmit={handleSubmit} className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
+    <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <form onSubmit={handleSubmit} className="max-w-md w-full space-y-6 bg-white p-8 rounded-lg border border-slate-200">
         <div className="text-center">
-          <h1 className="text-3xl font-extrabold text-gray-900">Вхід в систему</h1>
-          <p className="mt-2 text-sm text-gray-600">Панель управління «Граніт-Сервіс»</p>
+          <h1 className="font-serif text-2xl font-bold text-slate-900">Вхід до панелі</h1>
+          <p className="mt-2 text-sm text-slate-600">Граніт-Сервіс</p>
         </div>
         {error && <p role="alert" className="bg-red-50 text-red-600 p-3 rounded-lg text-sm border border-red-100">{getLoginError(error)}</p>}
         <Input label="Логін" type="text" required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />

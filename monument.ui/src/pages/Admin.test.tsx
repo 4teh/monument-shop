@@ -22,7 +22,7 @@ it('opens the tab from the link', async () => {
   signInAs('admin');
   await renderPage(<Admin />, [], '?tab=categories');
 
-  expect(screen.getByRole('heading', { name: "Категорії пам'ятників" })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Категорії' })).toBeTruthy();
 });
 
 it('keeps the chosen tab in the link', async () => {
@@ -55,6 +55,6 @@ it('does not open a tab for administrators to a manager', async () => {
   signInAs('manager');
   await renderPage(<Admin />, [], '?tab=categories');
 
-  expect(screen.queryByRole('heading', { name: "Категорії пам'ятників" })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Категорії' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Категорії/ })).toBeNull();
 });

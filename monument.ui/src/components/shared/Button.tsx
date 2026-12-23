@@ -2,11 +2,9 @@ import type { ButtonHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 
 const VARIANTS = {
-  primary: 'bg-teal-700 hover:bg-teal-800 text-white shadow-sm rounded-lg',
-  success: 'bg-green-500 hover:bg-green-600 text-white shadow-sm rounded-lg',
-  danger: 'bg-red-700 hover:bg-red-800 text-white shadow-sm rounded-lg',
-  cancel: 'bg-gray-200 hover:bg-gray-300 text-gray-700 shadow-sm rounded-lg',
-  outline: 'bg-transparent border-2 border-slate-300 hover:border-slate-500 text-slate-600 rounded-lg',
+  primary: 'bg-ink hover:bg-ink-line text-white border border-ink rounded-lg',
+  secondary: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg',
+  danger: 'bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-lg',
   gold: 'bg-gradient-to-b from-gold-light to-gold text-ink rounded-[14px] shadow-md shadow-gold/15 hover:shadow-lg hover:shadow-gold/30 hover:-translate-y-px active:translate-y-0 duration-300',
   goldBright: 'bg-gradient-to-b from-gold-pale to-gold-bright text-ink rounded-lg border border-gold-bright/30 shadow-md shadow-gold-bright/25 hover:shadow-lg hover:shadow-gold-bright/40 hover:-translate-y-px active:translate-y-0 duration-300',
 };

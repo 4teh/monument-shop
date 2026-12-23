@@ -25,27 +25,27 @@ export const AdminMaterials = () => {
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="База матеріалів" description="Керування видами каменю для створення товарів">
-        <Button onClick={() => setEdited('new')}>+ Додати матеріал</Button>
+      <AdminHeader title="Матеріали">
+        <Button onClick={() => setEdited('new')}>Додати матеріал</Button>
       </AdminHeader>
 
       {materials.data.length === 0 ? (
-        <EmptyState icon="🪨" title="База матеріалів порожня" />
+        <EmptyState title="Матеріалів поки немає" />
       ) : (
         <Table>
           <TableHeader>
-            <TableHead className="text-center">Фото</TableHead>
+            <TableHead>Фото</TableHead>
             <TableHead>Назва</TableHead>
             <TableHead className="hidden md:table-cell">Опис</TableHead>
-            <TableHead className="text-center">Дії</TableHead>
+            <TableHead className="text-right">Дії</TableHead>
           </TableHeader>
           <TableBody>
             {materials.data.map(material => (
               <TableRow key={material.id}>
                 <TableCell><Thumbnail url={material.imageUrl} /></TableCell>
-                <TableCell className="font-bold text-gray-900 text-base">{material.name}</TableCell>
+                <TableCell className="font-medium text-slate-900">{material.name}</TableCell>
                 <TableCell className="hidden md:table-cell">
-                  <p className="text-gray-600 text-xs line-clamp-2 max-w-md">{material.description}</p>
+                  <p className="text-slate-600 line-clamp-2 max-w-md">{material.description}</p>
                 </TableCell>
                 <TableCell>
                   <RowActions onEdit={() => setEdited(material)} onDelete={() => remove(material.id)} confirmText={`Видалити матеріал «${material.name}»?`} />

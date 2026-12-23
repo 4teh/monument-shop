@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
+import { CloseIcon, ImageIcon } from '@/components/shared/icons';
 import { getImageUrl } from '@/utils/imageUrl';
 import { FilePreview } from './FilePreview';
 
@@ -31,13 +32,13 @@ interface TileProps {
 }
 
 const Tile = ({ badge, onMoveToFront, onRemove, children }: TileProps) => (
-  <div className="relative group rounded-xl overflow-hidden border-2 border-gray-200">
+  <div className="relative group rounded-lg overflow-hidden border border-slate-200">
     {children}
-    {badge && <span className="absolute top-2 left-2 bg-teal-700 text-white text-[10px] font-black px-2 py-1 rounded uppercase z-10">{badge}</span>}
+    {badge && <span className="absolute top-2 left-2 z-10 rounded bg-ink px-2 py-0.5 text-xs text-white">{badge}</span>}
     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
-      <button type="button" onClick={onRemove} aria-label="Прибрати фото" className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full text-xs">✕</button>
+      <button type="button" onClick={onRemove} aria-label="Прибрати фото" className="absolute top-1 right-1 rounded-full bg-white p-1 text-slate-700 hover:text-red-700"><CloseIcon className="h-4 w-4" /></button>
       {onMoveToFront && (
-        <button type="button" onClick={onMoveToFront} className="bg-white hover:bg-teal-50 text-teal-700 px-3 py-1.5 rounded-lg text-xs font-bold">📌 Наперед</button>
+        <button type="button" onClick={onMoveToFront} className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-800">Зробити головним</button>
       )}
     </div>
   </div>
@@ -72,17 +73,17 @@ export const ProductImagesField = ({ urls, onUrlsChange, files, onFilesChange }:
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-gray-900">📸 Галерея товару</h3>
+      <h2 className="text-sm font-medium text-slate-700">Фото</h2>
 
       <label
         onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`block border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors focus-within:border-teal-500 ${isDragging ? 'border-teal-500 bg-teal-50' : 'border-gray-300 bg-gray-50 hover:border-gray-400'}`}
+        className={`block border border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors focus-within:border-gold ${isDragging ? 'border-gold bg-gold/5' : 'border-slate-300 bg-slate-50 hover:border-slate-400'}`}
       >
-        <span className="block text-4xl mb-2">🖼️</span>
-        <span className="block font-bold text-gray-800">Додати фото (до {MAX_IMAGES} шт.)</span>
-        <span className="block text-sm text-gray-500 mt-1">Перетягніть або натисніть тут</span>
+        <ImageIcon className="mx-auto mb-2 h-8 w-8 text-slate-400" />
+        <span className="block font-medium text-slate-800">Додати фото (до {MAX_IMAGES} шт.)</span>
+        <span className="block text-sm text-slate-500 mt-1">Перетягніть або натисніть тут</span>
         <input
           type="file"
           multiple

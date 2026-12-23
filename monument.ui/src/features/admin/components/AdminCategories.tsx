@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
 import { deleteCategory, updateCategory } from '@/services/api/categories.api';
@@ -31,36 +32,32 @@ export const AdminCategories = () => {
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="Категорії пам'ятників" description="Керування розділами каталогу">
-        <Button onClick={() => setEdited('new')}>+ Додати категорію</Button>
+      <AdminHeader title="Категорії">
+        <Button onClick={() => setEdited('new')}>Додати категорію</Button>
       </AdminHeader>
 
       {editable.length === 0 ? (
-        <EmptyState icon="📁" title="Категорій поки немає" />
+        <EmptyState title="Категорій поки немає" />
       ) : (
         <Table>
           <TableHeader>
             <TableHead>Назва</TableHead>
-            <TableHead className="text-center">Видимість</TableHead>
+            <TableHead>Видимість</TableHead>
             <TableHead>Товари</TableHead>
-            <TableHead className="text-center">Дії</TableHead>
+            <TableHead className="text-right">Дії</TableHead>
           </TableHeader>
           <TableBody>
             {editable.map(category => (
-              <TableRow key={category.id} className={category.isVisible ? '' : 'opacity-60'}>
-                <TableCell className={`font-bold text-base ${category.isVisible ? 'text-gray-900' : 'line-through text-gray-500'}`}>{category.name}</TableCell>
-                <TableCell className="text-center">
-                  <button
-                    onClick={() => toggleVisibility(category)}
-                    disabled={isToggling}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition shadow-sm ${category.isVisible ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`}
-                  >
-                    {category.isVisible ? '👀 Видима' : '🙈 Прихована'}
-                  </button>
-                </TableCell>
-                <TableCell className="font-bold text-gray-700">{category.productCount}</TableCell>
+              <TableRow key={category.id}>
+                <TableCell className="font-medium text-slate-900">{category.name}</TableCell>
+                <TableCell><Badge variant={category.isVisible ? 'green' : 'gray'}>{category.isVisible ? 'Видима' : 'Прихована'}</Badge></TableCell>
+                <TableCell className="text-slate-600">{category.productCount}</TableCell>
                 <TableCell>
-                  <RowActions onEdit={() => setEdited(category)} onDelete={() => remove(category.id)} confirmText={`Видалити категорію «${category.name}»? Її товари залишаться без категорії.`} />
+                  <RowActions onEdit={() => setEdited(category)} onDelete={() => remove(category.id)} confirmText={`Видалити категорію «${category.name}»? Її товари залишаться без категорії.`}>
+                    <Button variant="secondary" size="sm" disabled={isToggling} onClick={() => toggleVisibility(category)}>
+                      {category.isVisible ? 'Приховати' : 'Показати'}
+                    </Button>
+                  </RowActions>
                 </TableCell>
               </TableRow>
             ))}

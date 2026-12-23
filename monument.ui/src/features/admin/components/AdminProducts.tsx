@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
 import { deleteProduct } from '@/services/api/products.api';
@@ -49,36 +48,32 @@ export const AdminProducts = () => {
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="Товари" description="Керування асортиментом пам'ятників">
-        <Button onClick={() => setEdited('new')}>+ Додати товар</Button>
+      <AdminHeader title="Товари">
+        <Button onClick={() => setEdited('new')}>Додати товар</Button>
       </AdminHeader>
 
       <SearchField label="Назва товару" value={filter.search} onChange={search => setFilter({ search, page: 1 })} />
 
       {products.data.totalItems === 0 ? (
-        <EmptyState icon="📦" title="Товарів не знайдено" />
+        <EmptyState title="Товарів не знайдено" />
       ) : (
         <Table>
           <TableHeader>
-            <TableHead className="text-center">Фото</TableHead>
+            <TableHead>Фото</TableHead>
             <TableHead>Назва</TableHead>
             <TableHead>Категорія</TableHead>
             <TableHead>Матеріали</TableHead>
             <TableHead>Ціна</TableHead>
-            <TableHead className="text-center">Дії</TableHead>
+            <TableHead className="text-right">Дії</TableHead>
           </TableHeader>
           <TableBody>
             {products.data.items.map(product => (
               <TableRow key={product.id}>
                 <TableCell><Thumbnail url={product.images[0]} /></TableCell>
-                <TableCell className="font-bold text-gray-900 text-base">{product.name}</TableCell>
-                <TableCell><Badge>{categoryNames.get(product.categoryId)}</Badge></TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1 max-w-[200px]">
-                    {product.materialIds.map(id => <Badge key={id} variant="teal">{materialNames.get(id)}</Badge>)}
-                  </div>
-                </TableCell>
-                <TableCell className="font-black text-teal-700 whitespace-nowrap text-base">{formatPrice(product.price)}</TableCell>
+                <TableCell className="font-medium text-slate-900">{product.name}</TableCell>
+                <TableCell className="text-slate-600">{categoryNames.get(product.categoryId)}</TableCell>
+                <TableCell className="text-slate-600">{product.materialIds.map(id => materialNames.get(id)).join(', ')}</TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums text-slate-900">{formatPrice(product.price)}</TableCell>
                 <TableCell>
                   <RowActions onEdit={() => setEdited(product)} onDelete={() => remove(product.id)} confirmText={`Видалити товар «${product.name}»?`} />
                 </TableCell>

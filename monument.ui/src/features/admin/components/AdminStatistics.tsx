@@ -1,5 +1,6 @@
 import { useOrders, useOrderStatistics } from '@/services/queries';
 import { formatPrice } from '@/utils/format';
+import { AdminHeader } from './AdminHeader';
 import { EmptyState } from './EmptyState';
 import { Kpi, KpiBar } from './Kpi';
 import { OrdersTable } from './OrdersTable';
@@ -17,16 +18,18 @@ export const AdminStatistics = () => {
 
   return (
     <div className="space-y-6">
+      <AdminHeader title="Статистика" />
       <KpiBar>
-        <Kpi icon="💰" label="Дохід (виконано)" value={formatPrice(totalRevenue)} valueClass="text-green-600" />
-        <Kpi icon="📦" label="Всі замовлення" value={totalOrders} />
-        <Kpi icon="⚠️" label="Потребують уваги" value={`${pendingOrders} нових • ${inProgressOrders} в роботі`} valueClass="text-yellow-700" />
+        <Kpi label="Дохід за виконані" value={formatPrice(totalRevenue)} />
+        <Kpi label="Усього замовлень" value={totalOrders} />
+        <Kpi label="Очікують" value={pendingOrders} />
+        <Kpi label="В роботі" value={inProgressOrders} />
       </KpiBar>
 
-      <h2 className="text-xl font-bold text-gray-800">Останні замовлення</h2>
+      <h2 className="text-lg font-semibold text-slate-900">Останні замовлення</h2>
       {orders.data.items.length > 0
         ? <OrdersTable orders={orders.data.items} />
-        : <EmptyState icon="📭" title="Замовлень поки немає" />}
+        : <EmptyState title="Замовлень поки немає" />}
     </div>
   );
 };

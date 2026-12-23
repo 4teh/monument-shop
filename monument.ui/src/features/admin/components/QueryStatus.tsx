@@ -9,7 +9,7 @@ export const QueryStatus = ({ queries }: { queries: UseQueryResult[] }) => {
 
   return (
     <div role="alert" className="text-center py-24">
-      <p className="text-gray-700 font-bold mb-4">Не вдалося завантажити дані</p>
+      <p className="text-slate-700 font-bold mb-4">Не вдалося завантажити дані</p>
       <Button onClick={() => failed.forEach(query => query.refetch())}>Спробувати ще раз</Button>
     </div>
   );

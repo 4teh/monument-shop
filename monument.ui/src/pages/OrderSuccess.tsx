@@ -14,7 +14,7 @@ export const OrderSuccess = () => {
       <p className="text-3xl font-mono font-bold text-gold bg-white border border-slate-200 rounded-2xl px-8 py-5 mb-8 select-all">{state.number}</p>
       <div className="flex flex-wrap justify-center gap-3">
         <ButtonLink to="/track" state={state} variant="gold">Перевірити статус</ButtonLink>
-        <ButtonLink to="/" variant="cancel">До каталогу</ButtonLink>
+        <ButtonLink to="/" variant="secondary">До каталогу</ButtonLink>
       </div>
     </section>
   );

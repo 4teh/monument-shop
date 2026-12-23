@@ -31,7 +31,7 @@ test('a customer buys a product, the admin processes the order, the customer see
   await expect(row).toContainText('2 шт.');
   await row.getByTitle('Редагувати').click();
   await admin.getByLabel('Статус замовлення').selectOption('inProgress');
-  await admin.getByRole('button', { name: '✓ Зберегти' }).click();
+  await admin.getByRole('button', { name: 'Зберегти' }).click();
   await expect(row).toContainText('В роботі');
 
   await page.getByRole('link', { name: 'Перевірити статус' }).click();

@@ -26,8 +26,8 @@ export const AdminUsers = () => {
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="Користувачі" description="Хто має доступ до панелі">
-        <Button onClick={() => setIsCreating(true)}>+ Додати користувача</Button>
+      <AdminHeader title="Користувачі">
+        <Button onClick={() => setIsCreating(true)}>Додати користувача</Button>
       </AdminHeader>
 
       <Table>
@@ -41,13 +41,13 @@ export const AdminUsers = () => {
         <TableBody>
           {users.data.map(user => (
             <TableRow key={user.id}>
-              <TableCell className="font-bold text-gray-900 text-base">{user.username}</TableCell>
-              <TableCell className="text-gray-600">{ROLE_LABELS[user.role]}</TableCell>
-              <TableCell className="text-gray-600">{user.lastLogin ? formatDate(user.lastLogin) : 'Ще не було'}</TableCell>
-              <TableCell><Badge variant={user.isActive ? 'green' : 'red'}>{user.isActive ? 'Активний' : 'Вимкнений'}</Badge></TableCell>
+              <TableCell className="font-medium text-slate-900">{user.username}</TableCell>
+              <TableCell className="text-slate-600">{ROLE_LABELS[user.role]}</TableCell>
+              <TableCell className="text-slate-600">{user.lastLogin ? formatDate(user.lastLogin) : 'Ще не було'}</TableCell>
+              <TableCell><Badge variant={user.isActive ? 'green' : 'gray'}>{user.isActive ? 'Активний' : 'Вимкнений'}</Badge></TableCell>
               <TableCell className="text-right">
                 {user.id !== currentUser.data.id && (
-                  <Button variant={user.isActive ? 'danger' : 'outline'} size="sm" disabled={isPending} onClick={() => toggle(user)}>
+                  <Button variant="secondary" size="sm" disabled={isPending} onClick={() => toggle(user)}>
                     {user.isActive ? 'Вимкнути' : 'Увімкнути'}
                   </Button>
                 )}

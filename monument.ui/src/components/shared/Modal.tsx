@@ -25,7 +25,7 @@ export const Modal = ({ title, onClose, className = '', children }: ModalProps) 
       onCancel={onClose}
       className={`m-auto w-[calc(100%-2rem)] bg-white rounded-2xl p-6 sm:p-8 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm animate-fade-in ${className}`}
     >
-      <h2 className="text-2xl font-bold text-gray-900 mb-5">{title}</h2>
+      <h2 className="text-2xl font-bold text-slate-900 mb-5">{title}</h2>
       {children}
     </dialog>
   );
