@@ -6,6 +6,24 @@ services:
     plan: free
     region: frankfurt
     healthCheckPath: /health
+    # Changes only in these files do not deploy: they are not a part of the running site
+    buildFilter:
+      ignoredPaths:
+        - "**/*.md"
+        - docs/**
+        - .claude/**
+        - .github/**
+        - .editorconfig
+        - .gitattributes
+        - .gitignore
+        - .env.example
+        - docker-compose.yml
+        - Monument.api/Monument.api.Tests/**
+        - monument.ui/e2e/**
+        - monument.ui/playwright.config.ts
+        - monument.ui/eslint.config.js
+        - monument.ui/src/**/*.test.ts
+        - monument.ui/src/**/*.test.tsx
     envVars:
       - key: PORT
         value: 8080
