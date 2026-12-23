@@ -295,6 +295,24 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Statistics_show_every_one_of_the_last_days_without_cancelled_orders()
+    {
+        var product = await api.CreateProductAsync(price: 900);
+        var before = (await GetStatisticsAsync()).LastDays;
+        await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 2 });
+        var cancelled = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        await api.Admin.PutAsJsonAsync($"/api/orders/{cancelled.Id}", new { status = "cancelled" }, Cancellation);
+
+        var after = (await GetStatisticsAsync()).LastDays;
+
+        Assert.Equal(30, after.Count);
+        Assert.Equal(after.Select((_, i) => after[0].Date.AddDays(i)), after.Select(d => d.Date));
+        Assert.Equal(before.Sum(d => d.Count) + 1, after.Sum(d => d.Count));
+        Assert.Equal(before.Sum(d => d.Total) + 1800, after.Sum(d => d.Total));
+        Assert.True(after[^1].Total >= 1800);
+    }
+
+    [Fact]
     public async Task Order_statuses_stored_as_numbers_become_text()
     {
         await using var scope = api.Services.CreateAsyncScope();

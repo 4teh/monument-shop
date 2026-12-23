@@ -111,4 +111,9 @@ public record OrderStatistics(
     int InProgressOrders,
     int CompletedOrders,
     int CancelledOrders,
-    decimal TotalRevenue);
+    decimal TotalRevenue,
+    decimal PaidOnline,
+    List<DailyOrders> LastDays);
+
+/// <summary>Orders of one day in Ukraine, without the cancelled ones.</summary>
+public record DailyOrders(DateOnly Date, int Count, decimal Total);

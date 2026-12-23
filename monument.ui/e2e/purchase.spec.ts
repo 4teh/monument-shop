@@ -73,5 +73,5 @@ test('a customer pays online: the bank refuses, the second card works, the admin
   await admin.getByRole('button', { name: /Замовлення/ }).click();
   const row = admin.getByRole('row').filter({ hasText: orderNumber });
   await expect(row).toContainText('Оплачено');
-  await expect(row.getByTitle('Видалити')).toBeHidden();
+  await expect(row.getByTitle('Оплачене замовлення не можна видалити')).toBeDisabled();
 });

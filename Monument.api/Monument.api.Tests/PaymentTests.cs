@@ -123,6 +123,23 @@ public class PaymentTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Statistics_count_money_paid_online_until_the_order_is_cancelled()
+    {
+        var before = await GetPaidOnlineAsync();
+        var number = await CreateOrderAsync();
+        var failed = await StartAsync(number);
+        await NotifyAsync(new(failed, false, 1500, "T1"));
+        await NotifyAsync(new(await StartAsync(number), true, 1500, "T2"));
+
+        Assert.Equal(before + 1500, await GetPaidOnlineAsync());
+        await SetStatusAsync(number, "cancelled");
+        Assert.Equal(before, await GetPaidOnlineAsync());
+    }
+
+    private async Task<decimal> GetPaidOnlineAsync() =>
+        (await api.Admin.GetFromJsonAsync<OrderStatistics>("/api/orders/statistics", ApiFixture.Json, Cancellation))!.PaidOnline;
+
+    [Fact]
     public async Task Paid_order_cannot_be_deleted()
     {
         var number = await CreateOrderAsync();

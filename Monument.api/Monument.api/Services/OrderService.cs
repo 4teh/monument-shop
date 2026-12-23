@@ -21,6 +21,9 @@ public class OrderService(
     private const string NumberAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private const int NumberLength = 7;
 
+    private const int StatisticsDays = 30;
+    private static readonly TimeZoneInfo Ukraine = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
     public Task<PagedResponse<OrderResponse>> GetPageAsync(OrderQuery query, CancellationToken cancellationToken)
     {
         var filter = Builders<Order>.Filter.Empty;
@@ -172,7 +175,37 @@ public class OrderService(
             InProgressOrders: CountOf(OrderStatus.InProgress),
             CompletedOrders: CountOf(OrderStatus.Completed),
             CancelledOrders: CountOf(OrderStatus.Cancelled),
-            TotalRevenue: groups.Find(g => g.Status == OrderStatus.Completed)?.Total ?? 0);
+            TotalRevenue: groups.Find(g => g.Status == OrderStatus.Completed)?.Total ?? 0,
+            PaidOnline: await GetPaidOnlineAsync(cancellationToken),
+            LastDays: await GetLastDaysAsync(cancellationToken));
+    }
+
+    // Without cancelled orders: their money has to be returned.
+    private Task<decimal> GetPaidOnlineAsync(CancellationToken cancellationToken) =>
+        db.Orders.AsQueryable()
+            .Where(o => o.Status != OrderStatus.Cancelled)
+            .SelectMany(o => o.Payments)
+            .Where(p => p.Status == PaymentStatus.Paid)
+            .SumAsync(p => p.Amount, cancellationToken);
+
+    private async Task<List<DailyOrders>> GetLastDaysAsync(CancellationToken cancellationToken)
+    {
+        static DateOnly DayOf(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Ukraine));
+
+        var now = DateTime.UtcNow;
+        var firstDay = DayOf(now).AddDays(1 - StatisticsDays);
+        // A bit before the first day starts. Orders older than that day are left out below.
+        var from = now.AddDays(-StatisticsDays);
+        var orders = await db.Orders
+            .Find(o => o.Date >= from && o.Status != OrderStatus.Cancelled)
+            .Project(o => new { o.Date, o.TotalPrice })
+            .ToListAsync(cancellationToken);
+
+        var days = orders.ToLookup(o => DayOf(o.Date), o => o.TotalPrice);
+        return Enumerable.Range(0, StatisticsDays)
+            .Select(firstDay.AddDays)
+            .Select(day => new DailyOrders(day, days[day].Count(), days[day].Sum()))
+            .ToList();
     }
 
     // Names and prices come from the catalog, never from the client.

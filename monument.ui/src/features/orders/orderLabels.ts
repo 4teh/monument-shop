@@ -22,7 +22,7 @@ export const TRACKING_LABELS: Record<OrderStatus, string> = {
 
 /** Wording for staff. */
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: 'Очікує',
+  pending: 'Нове',
   inProgress: 'В роботі',
   completed: 'Завершено',
   cancelled: 'Скасовано',

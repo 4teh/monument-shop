@@ -12,7 +12,7 @@ import { Admin } from './Admin';
 const signInAs = (role: UserRole) => vi.spyOn(usersApi, 'getCurrentUser').mockResolvedValue({ role } as User);
 
 beforeEach(() => {
-  vi.spyOn(ordersApi, 'getOrderStatistics').mockResolvedValue({ totalOrders: 0, pendingOrders: 0, inProgressOrders: 0, completedOrders: 0, cancelledOrders: 0, totalRevenue: 0 });
+  vi.spyOn(ordersApi, 'getOrderStatistics').mockResolvedValue({ totalOrders: 0, pendingOrders: 0, inProgressOrders: 0, completedOrders: 0, cancelledOrders: 0, totalRevenue: 0, paidOnline: 64500, lastDays: [{ date: '2026-12-22', count: 0, total: 0 }, { date: '2026-12-23', count: 2, total: 31000 }] });
   vi.spyOn(ordersApi, 'getOrders').mockResolvedValue({ items: [], page: 1, totalItems: 0, totalPages: 0 });
   vi.spyOn(messagesApi, 'getMessageStatistics').mockResolvedValue({ totalMessages: 0, unreadMessages: 0 } as MessageStatistics);
   vi.spyOn(categoriesApi, 'getCategories').mockResolvedValue([]);
@@ -23,6 +23,14 @@ it('opens the tab from the link', async () => {
   await renderPage(<Admin />, [], '?tab=categories');
 
   expect(screen.getByRole('heading', { name: 'Категорії' })).toBeTruthy();
+});
+
+it('shows money paid online and the orders of each day', async () => {
+  signInAs('admin');
+  await renderPage(<Admin />);
+
+  expect(screen.getByText('Оплачено онлайн').nextSibling?.textContent).toMatch(/^64\s500 ₴$/);
+  expect(screen.getByText(/^23\.12\.2026: 31\s000 ₴, замовлень: 2$/)).toBeTruthy();
 });
 
 it('keeps the chosen tab in the link', async () => {
