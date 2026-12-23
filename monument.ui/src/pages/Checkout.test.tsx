@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as ordersApi from '@/services/api/orders.api';
@@ -87,6 +87,22 @@ it('shows the new total when prices changed and orders with it', async () => {
   const [first, second] = createOrder.mock.calls;
   expect([first[0].expectedTotal, second[0].expectedTotal]).toEqual([2000, 3400]);
   expect(second[1]).toBe(first[1]);
+});
+
+it('keeps the entered data after a reload until the order is sent', async () => {
+  createOrder.mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
+  const user = await renderCheckout();
+  await fillContacts(user);
+  await user.click(screen.getByLabelText('Самовивіз із майстерні'));
+  cleanup();
+
+  const returned = await renderCheckout();
+  expect(screen.getByLabelText<HTMLInputElement>('Телефон').value).toBe('0501112233');
+  expect(screen.getByLabelText<HTMLInputElement>('Самовивіз із майстерні').checked).toBe(true);
+  await submit(returned);
+
+  await screen.findByText('Замовлення прийнято');
+  expect(sessionStorage.getItem('checkout')).toBeNull();
 });
 
 it('returns to the cart when there is nothing to order', async () => {

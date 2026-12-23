@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse } from 'axios';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { expect, vi } from 'vitest';
 import { CartProvider, type CartLine } from '@/context/CartContext';
 import * as productsApi from '@/services/api/products.api';
@@ -22,17 +22,16 @@ export const apiError = (data: unknown) => new AxiosError('', '', undefined, und
 export const renderPage = async (page: ReactNode, products: Product[] = [], search = '') => {
   window.history.replaceState(null, '', `/${search}`);
   vi.spyOn(productsApi, 'getProductsByIds').mockImplementation(async ids => products.filter(p => ids.includes(p.id)));
+  // Not a memory router: the catalog filter reads window.location.
+  const router = createBrowserRouter([
+    { path: '/', element: page },
+    { path: '/order-success', element: <p>Замовлення прийнято</p> },
+    { path: '/cart', element: <p>Сторінка кошика</p> },
+  ]);
   render(
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        {/* The catalog filter reads window.location, so not MemoryRouter. */}
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={page} />
-            <Route path="/order-success" element={<p>Замовлення прийнято</p>} />
-            <Route path="/cart" element={<p>Сторінка кошика</p>} />
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </CartProvider>
     </QueryClientProvider>,
   );

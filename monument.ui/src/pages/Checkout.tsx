@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/shared/Button';
@@ -13,6 +13,7 @@ import type { DeliveryType, PaymentMethod } from '@/types/models';
 import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
 import { formatPrice } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
+import { useSessionDraft } from '@/utils/useSessionDraft';
 
 interface RadioGroupProps<T extends string> {
   legend: string;
@@ -36,36 +37,42 @@ const RadioGroup = <T extends string>({ legend, name, options, value, onChange }
   </fieldset>
 );
 
+const EMPTY_FORM = {
+  name: '', phone: '', email: '', address: '', comment: '',
+  deliveryType: 'delivery' as DeliveryType,
+  paymentMethod: 'cash' as PaymentMethod,
+};
+
 export const Checkout = () => {
   usePageTitle('Оформлення замовлення');
   const navigate = useNavigate();
   const { lines, clear } = useCart();
   const { items, missingIds, total, isLoading, hasError } = useCartItems();
 
-  const [contact, setContact] = useState({ name: '', phone: '', email: '', address: '', comment: '' });
-  const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [form, setForm, clearDraft] = useSessionDraft('checkout', EMPTY_FORM);
+  const { deliveryType, paymentMethod } = form;
   const { mutate, error, isPending, isSuccess } = useCreateOrder(order => {
-    navigate('/order-success', { replace: true, state: { number: order.number, phone: contact.phone } });
+    navigate('/order-success', { replace: true, state: { number: order.number, phone: form.phone } });
     clear();
+    clearDraft();
   });
 
   const fieldErrors = getFieldErrors(error);
 
-  const handleChange = (e: ChangeEvent<FieldElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
+  const handleChange = (e: ChangeEvent<FieldElement>) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     mutate({
       items: lines,
       expectedTotal: total,
-      customerName: contact.name,
-      customerPhone: contact.phone,
-      customerEmail: contact.email || undefined,
+      customerName: form.name,
+      customerPhone: form.phone,
+      customerEmail: form.email || undefined,
       deliveryType,
-      deliveryAddress: deliveryType === 'pickup' ? undefined : contact.address,
+      deliveryAddress: deliveryType === 'pickup' ? undefined : form.address,
       paymentMethod,
-      comment: contact.comment || undefined,
+      comment: form.comment || undefined,
     }, {
       onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося оформити замовлення. Перевірте дані й спробуйте ще раз.')),
     });
@@ -84,23 +91,23 @@ export const Checkout = () => {
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-8 space-y-8">
           <div className="space-y-4">
             <h2 className="text-lg font-serif font-bold text-slate-900">Контактні дані</h2>
-            <Input label="Ім'я та прізвище" name="name" required maxLength={100} autoComplete="name" error={fieldErrors.customerName} value={contact.name} onChange={handleChange} />
+            <Input label="Ім'я та прізвище" name="name" required maxLength={100} autoComplete="name" error={fieldErrors.customerName} value={form.name} onChange={handleChange} />
             <div className="grid sm:grid-cols-2 gap-4">
-              <Input label="Телефон" name="phone" {...PHONE_FIELD} error={fieldErrors.customerPhone} value={contact.phone} onChange={handleChange} />
-              <Input label="Email (необов'язково)" name="email" type="email" maxLength={200} autoComplete="email" error={fieldErrors.customerEmail} value={contact.email} onChange={handleChange} />
+              <Input label="Телефон" name="phone" {...PHONE_FIELD} error={fieldErrors.customerPhone} value={form.phone} onChange={handleChange} />
+              <Input label="Email (необов'язково)" name="email" type="email" maxLength={200} autoComplete="email" error={fieldErrors.customerEmail} value={form.email} onChange={handleChange} />
             </div>
           </div>
 
           <div className="space-y-4">
-            <RadioGroup legend="Отримання" name="delivery" options={DELIVERY_LABELS} value={deliveryType} onChange={setDeliveryType} />
+            <RadioGroup legend="Отримання" name="delivery" options={DELIVERY_LABELS} value={deliveryType} onChange={deliveryType => setForm({ ...form, deliveryType })} />
             {deliveryType !== 'pickup' && (
-              <Input label="Адреса" name="address" required maxLength={300} autoComplete="street-address" placeholder="Область, населений пункт, адреса" error={fieldErrors.deliveryAddress} value={contact.address} onChange={handleChange} />
+              <Input label="Адреса" name="address" required maxLength={300} autoComplete="street-address" placeholder="Область, населений пункт, адреса" error={fieldErrors.deliveryAddress} value={form.address} onChange={handleChange} />
             )}
           </div>
 
-          <RadioGroup legend="Оплата" name="payment" options={PAYMENT_LABELS} value={paymentMethod} onChange={setPaymentMethod} />
+          <RadioGroup legend="Оплата" name="payment" options={PAYMENT_LABELS} value={paymentMethod} onChange={paymentMethod => setForm({ ...form, paymentMethod })} />
 
-          <Input as="textarea" label="Коментар (необов'язково)" name="comment" maxLength={2000} placeholder="Розміри, напис, побажання до оформлення" className="h-28 resize-none" error={fieldErrors.comment} value={contact.comment} onChange={handleChange} />
+          <Input as="textarea" label="Коментар (необов'язково)" name="comment" maxLength={2000} placeholder="Розміри, напис, побажання до оформлення" className="h-28 resize-none" error={fieldErrors.comment} value={form.comment} onChange={handleChange} />
         </div>
 
         <aside className="lg:sticky lg:top-[130px] bg-white rounded-2xl border border-slate-100 shadow-sm p-6">

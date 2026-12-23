@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { Link } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as categoriesApi from '@/services/api/categories.api';
 import * as messagesApi from '@/services/api/messages.api';
@@ -30,6 +31,24 @@ it('keeps the chosen tab in the link', async () => {
   await user.click(screen.getByRole('button', { name: /Категорії/ }));
 
   expect(window.location.search).toBe('?tab=categories');
+});
+
+it('asks before the back button drops an unsaved form', async () => {
+  signInAs('admin');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const user = await renderPage(<><Link to="?tab=categories">Відкрити категорії</Link><Admin /></>);
+  await user.click(screen.getByRole('link', { name: 'Відкрити категорії' }));
+  await user.click(screen.getByRole('button', { name: /Додати категорію/ }));
+  await user.type(screen.getByLabelText(/Назва/), 'Вази');
+
+  window.history.back();
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  await waitFor(() => expect(window.location.search).toBe('?tab=categories'));
+  expect(screen.getByLabelText<HTMLInputElement>(/Назва/).value).toBe('Вази');
+
+  window.history.back();
+  await waitFor(() => expect(window.location.search).toBe(''));
+  expect(screen.queryByLabelText(/Назва/)).toBeNull();
 });
 
 it('does not open a tab for administrators to a manager', async () => {
