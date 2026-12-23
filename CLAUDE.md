@@ -35,4 +35,4 @@ Comment only what the code cannot say: a reason, a limit, a trap.
 - Never commit keys or passwords.
 
 ## Deployment
-Live demo: https://granit-servis.onrender.com, on the free plans of Render (`render.yaml`) and MongoDB Atlas. A merge into `main` deploys it.
+Live demo: https://granit-servis.onrender.com, on the free plans of Render (`render.yaml`) and MongoDB Atlas. A merge into `main` deploys it, unless it changes only files from `ignoredPaths` in `render.yaml`.
