@@ -35,7 +35,7 @@ export const MaterialForm = ({ material, onClose }: MaterialFormProps) => {
   const fieldErrors = getFieldErrors(error);
 
   return (
-    <FormCard title={material ? '✏️ Редагування матеріалу' : '➕ Новий матеріал'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
+    <FormCard title={material ? 'Редагування матеріалу' : 'Новий матеріал'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
       <div className="grid md:grid-cols-3 gap-6">
         <MaterialImageField
           url={form.imageUrl}

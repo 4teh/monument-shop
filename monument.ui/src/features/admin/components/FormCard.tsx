@@ -20,12 +20,12 @@ export const FormCard = ({ title, isSaving, onSubmit, onCancel, children }: Form
   };
 
   return (
-    <form onSubmit={handleSubmit} onChange={() => setIsDirty(true)} className="bg-white rounded-xl p-6 sm:p-8 border-2 border-teal-100 shadow-lg animate-fade-in">
-      <h2 className="text-xl font-bold mb-6 pb-3 text-gray-900 border-b-2 border-gray-100">{title}</h2>
+    <form onSubmit={handleSubmit} onChange={() => setIsDirty(true)} className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+      <h1 className="mb-6 text-xl font-semibold text-slate-900">{title}</h1>
       {children}
-      <div className="flex gap-3 mt-8 pt-6 border-t border-gray-100">
-        <Button type="submit" disabled={isSaving}>{isSaving ? 'Збереження...' : '✓ Зберегти'}</Button>
-        <Button variant="cancel" onClick={onCancel}>Скасувати</Button>
+      <div className="flex gap-3 mt-6 border-t border-slate-200 pt-5">
+        <Button type="submit" disabled={isSaving}>{isSaving ? 'Збереження...' : 'Зберегти'}</Button>
+        <Button variant="secondary" onClick={onCancel}>Скасувати</Button>
       </div>
     </form>
   );

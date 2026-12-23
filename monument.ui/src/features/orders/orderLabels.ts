@@ -21,10 +21,10 @@ export const TRACKING_LABELS: Record<OrderStatus, string> = {
 
 /** Wording for staff. */
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: '⏳ Очікує',
-  inProgress: '🔧 В роботі',
-  completed: '✓ Завершено',
-  cancelled: '✕ Скасовано',
+  pending: 'Очікує',
+  inProgress: 'В роботі',
+  completed: 'Завершено',
+  cancelled: 'Скасовано',
 };
 
 /** The API does not let such an order change its status any more. */

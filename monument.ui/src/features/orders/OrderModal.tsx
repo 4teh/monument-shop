@@ -32,11 +32,11 @@ export const OrderModal = ({ product, onClose, onSuccess }: OrderModalProps) => 
         <Input label="Ваше ім'я" required maxLength={100} autoComplete="name" error={fieldErrors.customerName} value={name} onChange={e => setName(e.target.value)} placeholder="Іван Іванов" />
         <Input label="Номер телефону" {...PHONE_FIELD} error={fieldErrors.customerPhone} value={phone} onChange={e => setPhone(e.target.value)} />
 
-        <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-          <p className="font-bold text-gray-900">{product.name}</p>
-          <p className="mt-2 pt-2 border-t border-gray-200 flex justify-between items-end">
-            <span className="text-sm font-bold text-gray-500">До сплати:</span>
-            <span className="text-2xl font-black text-gold">{formatPrice(product.price)}</span>
+        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <p className="font-bold text-slate-900">{product.name}</p>
+          <p className="mt-2 pt-2 border-t border-slate-200 flex justify-between items-end">
+            <span className="text-sm font-bold text-slate-500">До сплати:</span>
+            <span className="text-2xl font-semibold text-gold">{formatPrice(product.price)}</span>
           </p>
         </div>
 
@@ -44,7 +44,7 @@ export const OrderModal = ({ product, onClose, onSuccess }: OrderModalProps) => 
         {error && <p role="alert" className="text-sm text-red-600">{getApiErrorMessage(error, 'Не вдалося оформити замовлення. Спробуйте ще раз.')}</p>}
 
         <div className="flex gap-3">
-          <Button variant="cancel" onClick={onClose} className="flex-1">Скасувати</Button>
+          <Button variant="secondary" onClick={onClose} className="flex-1">Скасувати</Button>
           <Button type="submit" variant="goldBright" disabled={isPending} className="flex-1">{isPending ? 'Обробка...' : 'Підтвердити'}</Button>
         </div>
       </form>

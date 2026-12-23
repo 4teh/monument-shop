@@ -8,18 +8,20 @@ interface InputProps extends InputHTMLAttributes<FieldElement> {
   error?: string;
 }
 
+export const fieldClass = 'rounded-lg border px-3.5 py-2 bg-white text-slate-900 placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold disabled:bg-slate-100 disabled:text-slate-600 transition-colors';
+
 export const Input = ({ label, as = 'input', className = '', error, ...props }: InputProps) => {
   const id = useId();
   const Field: ElementType = as;
 
   return (
     <div className="flex flex-col gap-1 w-full">
-      <label htmlFor={id} className="text-sm font-bold text-gray-700">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}</label>
       <Field
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`border-2 ${error ? 'border-red-500' : 'border-gray-200'} rounded-lg px-4 py-2.5 w-full bg-white text-gray-900 focus:outline-none focus:border-teal-500 disabled:bg-gray-100 disabled:text-gray-600 transition-colors ${className}`}
+        className={`${fieldClass} w-full ${error ? 'border-red-500' : 'border-slate-300'} ${className}`}
         {...props}
       />
       {error && <p id={`${id}-error`} className="text-sm text-red-600">{error}</p>}

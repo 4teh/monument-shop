@@ -20,7 +20,7 @@ export const CategoryForm = ({ category, onClose }: CategoryFormProps) => {
   );
 
   return (
-    <FormCard title={category ? '✏️ Редагування категорії' : '➕ Нова категорія'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
+    <FormCard title={category ? 'Редагування категорії' : 'Нова категорія'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
       <Input label="Назва категорії *" required maxLength={100} error={getFieldErrors(error).name} value={name} onChange={e => setName(e.target.value)} placeholder="Напр. Гранітні пам'ятники" />
     </FormCard>
   );

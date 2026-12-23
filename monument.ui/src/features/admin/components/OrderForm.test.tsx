@@ -17,10 +17,10 @@ it('asks before a final status', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
   const user = await renderForm('inProgress');
   await user.selectOptions(screen.getByLabelText('Статус замовлення'), 'completed');
-  await user.click(screen.getByRole('button', { name: '✓ Зберегти' }));
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
   expect(updateOrder).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole('button', { name: '✓ Зберегти' }));
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(updateOrder.mock.calls[0]).toMatchObject(['o1', { status: 'completed' }]);
 });
@@ -30,7 +30,7 @@ it('lets only the notes and the deadline of a closed order change', async () => 
   const user = await renderForm('completed');
   expect(screen.getByLabelText<HTMLSelectElement>('Статус замовлення').disabled).toBe(true);
   await user.type(screen.getByLabelText('Нотатки для майстра'), 'Дзвонили');
-  await user.click(screen.getByRole('button', { name: '✓ Зберегти' }));
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
 
   expect(updateOrder.mock.calls[0]).toMatchObject(['o1', { status: 'completed', notes: 'Дзвонили' }]);
 });

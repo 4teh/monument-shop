@@ -18,7 +18,7 @@ export const UserForm = ({ onClose }: { onClose: () => void }) => {
   const fieldErrors = getFieldErrors(error);
 
   return (
-    <FormCard title="➕ Новий користувач" isSaving={isPending} onSubmit={save} onCancel={onClose}>
+    <FormCard title="Новий користувач" isSaving={isPending} onSubmit={save} onCancel={onClose}>
       <div className="max-w-md space-y-5">
         <Input label="Логін" required maxLength={50} autoComplete="off" error={fieldErrors.username} value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} />
         <Input label="Пароль" {...NEW_PASSWORD_FIELD} error={fieldErrors.password} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />

@@ -6,7 +6,7 @@ import type { SiteSettings } from '@/types/models';
 import { splitLines } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
 
-const headClass = 'py-3 font-bold text-slate-500 uppercase text-[11px] tracking-widest border-b-2 border-gray-100';
+const headClass = 'py-3 font-bold text-slate-500 uppercase text-[11px] tracking-widest border-b border-slate-100';
 
 export const Delivery = () => {
   usePageTitle('Доставка');
@@ -23,7 +23,7 @@ export const Delivery = () => {
               <th className={`${headClass} text-right`}>Вартість</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {deliveryRates.map(({ region, time, price }, index) => (
               <tr key={index}>
                 <td className="py-4 pr-4">

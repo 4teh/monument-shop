@@ -48,7 +48,7 @@ export const ProductForm = ({ product, categories, materials, onClose }: Product
   });
 
   return (
-    <FormCard title={product ? '✏️ Редагування товару' : '➕ Новий товар'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
+    <FormCard title={product ? 'Редагування товару' : 'Новий товар'} isSaving={isPending} onSubmit={save} onCancel={onClose}>
       <div className="grid lg:grid-cols-2 gap-8">
         <div className="space-y-5">
           <Input label="Назва *" required maxLength={200} error={fieldErrors.name} value={form.name} onChange={e => change({ name: e.target.value })} />
@@ -63,12 +63,12 @@ export const ProductForm = ({ product, categories, materials, onClose }: Product
           <Input as="textarea" label="Повний опис" maxLength={10000} className="h-40 resize-y" value={form.fullDescription} onChange={e => change({ fullDescription: e.target.value })} />
           <Input as="textarea" label="Характеристики (кожна з нового рядка)" className="h-28 resize-y" placeholder="Розміри: 100×50×8 см" value={specifications} onChange={e => setSpecifications(e.target.value)} />
 
-          <fieldset className="bg-gray-50 p-5 rounded-xl border border-gray-200">
-            <legend className="text-sm font-bold text-gray-900 px-1">🪨 Матеріали</legend>
+          <fieldset className="p-4 rounded-lg border border-slate-200">
+            <legend className="px-1 text-sm font-medium text-slate-700">Матеріали</legend>
             <div className="grid sm:grid-cols-2 gap-3">
               {materials.map(({ id, name }) => (
-                <label key={id} className="flex items-center gap-2 cursor-pointer text-sm text-gray-800 font-bold">
-                  <input type="checkbox" className="w-4 h-4 accent-teal-600" checked={form.materialIds.includes(id)} onChange={() => toggleMaterial(id)} />
+                <label key={id} className="flex items-center gap-2 cursor-pointer text-sm text-slate-800">
+                  <input type="checkbox" className="w-4 h-4 accent-gold" checked={form.materialIds.includes(id)} onChange={() => toggleMaterial(id)} />
                   {name}
                 </label>
               ))}

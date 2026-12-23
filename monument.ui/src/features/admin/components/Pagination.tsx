@@ -12,10 +12,10 @@ export const Pagination = ({ page, totalPages, onChange }: PaginationProps) => {
   if (totalPages <= 1 && page === 1) return null;
 
   return (
-    <nav aria-label="Сторінки" className="flex items-center justify-center gap-4 text-sm text-gray-600">
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(current === page ? page - 1 : current)}>← Назад</Button>
+    <nav aria-label="Сторінки" className="flex items-center justify-center gap-4 text-sm text-slate-600">
+      <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onChange(current === page ? page - 1 : current)}>Назад</Button>
       <span>Сторінка {page} з {totalPages}</span>
-      <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Далі →</Button>
+      <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Далі</Button>
     </nav>
   );
 };

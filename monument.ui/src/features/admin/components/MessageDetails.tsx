@@ -21,8 +21,8 @@ export const MessageDetails = ({ message }: { message: ContactMessage }) => {
     <div className="space-y-6">
       <div className="grid lg:grid-cols-2 gap-8">
         <div>
-          <h4 className="text-sm font-bold text-gray-700 mb-1">Текст повідомлення</h4>
-          <p className="bg-white p-4 rounded-lg border border-gray-200 text-gray-800 whitespace-pre-wrap">{message.message}</p>
+          <h2 className="text-sm font-medium text-slate-700 mb-1">Текст повідомлення</h2>
+          <p className="bg-white p-4 rounded-lg border border-slate-200 text-slate-800 whitespace-pre-wrap">{message.message}</p>
         </div>
         <div className="space-y-2">
           <Input as="textarea" label="Нотатки менеджера" maxLength={2000} className="h-24 resize-y" placeholder="Наприклад: зателефонував, домовились про зустріч" value={notes} onChange={e => setNotes(e.target.value)} />
@@ -30,9 +30,9 @@ export const MessageDetails = ({ message }: { message: ContactMessage }) => {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 border-t border-gray-200 pt-4">
-        {!message.repliedAt && <Button variant="success" size="sm" onClick={() => markReplied()}>Позначити як «Відповіли»</Button>}
-        <Button variant="cancel" size="sm" onClick={() => toggleRead()}>
+      <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+        {!message.repliedAt && <Button variant="secondary" size="sm" onClick={() => markReplied()}>Позначити як «Відповіли»</Button>}
+        <Button variant="secondary" size="sm" onClick={() => toggleRead()}>
           {message.isRead ? 'Позначити як непрочитане' : 'Позначити як прочитане'}
         </Button>
         {isAdmin && <Button variant="danger" size="sm" className="ml-auto" onClick={() => { if (window.confirm('Видалити це повідомлення?')) remove(); }}>Видалити</Button>}

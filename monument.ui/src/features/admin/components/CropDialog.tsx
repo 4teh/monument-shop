@@ -39,14 +39,14 @@ export const CropDialog = ({ src, fileName, onSave, onCancel }: CropDialogProps)
 
   return (
     <Modal title="Обрізати зображення" onClose={onCancel} className="max-w-xl space-y-4">
-      <div className="flex justify-center bg-gray-50 rounded-lg p-2 border border-gray-200">
+      <div className="flex justify-center bg-slate-50 rounded-lg p-2 border border-slate-200">
         <ReactCrop crop={crop} onChange={setCrop} onComplete={setPixelCrop} aspect={ASPECT} className="max-h-[50vh]">
           <img ref={imageRef} src={src} alt="" onLoad={handleLoad} />
         </ReactCrop>
       </div>
       <div className="flex justify-end gap-3">
-        <Button variant="cancel" onClick={onCancel}>Скасувати</Button>
-        <Button variant="success" onClick={handleSave} disabled={!pixelCrop?.width}>Обрізати</Button>
+        <Button variant="secondary" onClick={onCancel}>Скасувати</Button>
+        <Button onClick={handleSave} disabled={!pixelCrop?.width}>Обрізати</Button>
       </div>
     </Modal>
   );

@@ -11,35 +11,35 @@ interface OrdersTableProps {
   actions?: { onEdit: (order: Order) => void; onDelete?: (order: Order) => void };
 }
 
-const noteClass = 'text-gray-500 text-xs mt-1';
+const noteClass = 'text-slate-500 text-xs mt-1 whitespace-nowrap';
 
 export const OrdersTable = ({ orders, actions }: OrdersTableProps) => (
   <Table>
     <TableHeader>
-      <TableHead>Дата / Номер</TableHead>
+      <TableHead>Замовлення</TableHead>
       <TableHead>Клієнт</TableHead>
       <TableHead>Товар</TableHead>
       <TableHead>Сума</TableHead>
       <TableHead>Дедлайн</TableHead>
       <TableHead>Статус</TableHead>
-      {actions && <TableHead className="text-center">Дії</TableHead>}
+      {actions && <TableHead className="text-right">Дії</TableHead>}
     </TableHeader>
     <TableBody>
       {orders.map(order => (
         <TableRow key={order.id}>
           <TableCell>
-            <div className="text-gray-900 font-bold">{formatDate(order.date)}</div>
+            <div className="text-slate-900 font-medium">{formatDate(order.date)}</div>
             <div className={`${noteClass} font-mono`}>{order.number}</div>
           </TableCell>
           <TableCell>
-            <div className="text-gray-900 font-bold">{order.customerName}</div>
+            <div className="text-slate-900 font-medium">{order.customerName}</div>
             <div className={`${noteClass} font-mono`}>{order.customerPhone}</div>
           </TableCell>
           <TableCell>
-            <div className="text-gray-900 font-medium">{order.productName}</div>
+            <div className="text-slate-900 font-medium">{order.productName}</div>
             <div className={noteClass}>{order.quantity} шт.</div>
           </TableCell>
-          <TableCell className="text-teal-700 font-black text-base whitespace-nowrap">{formatPrice(order.totalPrice)}</TableCell>
+          <TableCell className="tabular-nums text-slate-900 whitespace-nowrap">{formatPrice(order.totalPrice)}</TableCell>
           <TableCell><DeadlineBadge order={order} /></TableCell>
           <TableCell><StatusBadge status={order.status} /></TableCell>
           {actions && (

@@ -10,6 +10,7 @@ import { confirmLeave, useUnsavedChanges } from '../utils/unsavedChanges';
 import { AdminHeader } from './AdminHeader';
 import { QueryStatus } from './QueryStatus';
 import { AboutSection, ContactSection, DeliverySection } from './SettingsSections';
+import { Tabs } from './Tabs';
 
 interface SectionConfig {
   label: string;
@@ -20,19 +21,19 @@ interface SectionConfig {
 
 const SECTIONS = {
   contacts: {
-    label: '📞 Контактні дані',
+    label: 'Контакти',
     Fields: ContactSection,
     save: updateContactSettings,
     keys: ['phone', 'email', 'address', 'workingHoursWeekdays', 'workingHoursWeekend'],
   },
   about: {
-    label: '📖 Про компанію',
+    label: 'Про компанію',
     Fields: AboutSection,
     save: updateAboutSettings,
     keys: ['aboutHistory', 'aboutValues', 'aboutStats'],
   },
   delivery: {
-    label: '🚚 Доставка та монтаж',
+    label: 'Доставка й монтаж',
     Fields: DeliverySection,
     save: updateDeliverySettings,
     keys: ['deliveryMethods', 'deliveryRates', 'deliveryNote'],
@@ -76,11 +77,11 @@ const SettingsForm = ({ section, saved }: { section: Section; saved: SiteSetting
         {isOutdated && isDirty && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span>Ці дані щойно змінив інший користувач. Якщо зберегти, його зміни буде перезаписано.</span>
-            <Button variant="outline" size="sm" onClick={reset}>Показати нові дані</Button>
+            <Button variant="secondary" size="sm" onClick={reset}>Показати нові дані</Button>
           </div>
         )}
         <Fields settings={draft} onChange={patch => setDraft(prev => ({ ...prev, ...patch }))} />
-        <Button type="submit">{isPending ? 'Збереження...' : '✓ Зберегти'}</Button>
+        <Button type="submit">{isPending ? 'Збереження...' : 'Зберегти'}</Button>
       </fieldset>
     </form>
   );
@@ -94,18 +95,8 @@ export const AdminSettings = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <AdminHeader title="Налаштування сайту" description="Контакти й тексти, які бачать відвідувачі" />
-      <div className="flex gap-2 border-b-2 border-gray-200 overflow-x-auto">
-        {(Object.keys(SECTIONS) as Section[]).map(key => (
-          <button
-            key={key}
-            onClick={() => { if (confirmLeave()) setSection(key); }}
-            className={`px-6 py-3 font-bold text-sm transition-colors border-b-4 whitespace-nowrap ${section === key ? 'border-teal-500 text-teal-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-          >
-            {SECTIONS[key].label}
-          </button>
-        ))}
-      </div>
+      <AdminHeader title="Налаштування" />
+      <Tabs tabs={SECTIONS} value={section} onChange={key => { if (confirmLeave()) setSection(key); }} />
       <SettingsForm key={section} section={section} saved={settings.data} />
     </div>
   );

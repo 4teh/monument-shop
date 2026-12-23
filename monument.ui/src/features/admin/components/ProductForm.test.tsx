@@ -16,7 +16,7 @@ const materials: Material[] = [{ id: 'm1', name: 'Габро', description: '', 
 const renderForm = async (edited: Product | null) => {
   const onClose = vi.fn();
   const user = await renderPage(<ProductForm product={edited} categories={categories} materials={materials} onClose={onClose} />);
-  return { user, onClose, save: () => user.click(screen.getByRole('button', { name: '✓ Зберегти' })) };
+  return { user, onClose, save: () => user.click(screen.getByRole('button', { name: 'Зберегти' })) };
 };
 
 it('creates a product with specifications split into lines', async () => {

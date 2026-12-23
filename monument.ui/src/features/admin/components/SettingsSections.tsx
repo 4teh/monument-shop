@@ -27,7 +27,7 @@ export const AboutSection = ({ settings, onChange }: SectionProps) => (
     <ListEditor
       title="Наші цінності"
       items={settings.aboutValues}
-      newItem={{ icon: '✨', title: 'Нова цінність', description: '' }}
+      newItem={{ icon: '', title: 'Нова цінність', description: '' }}
       onChange={aboutValues => onChange({ aboutValues })}
       renderFields={(value, change) => (
         <>
@@ -57,7 +57,7 @@ export const DeliverySection = ({ settings, onChange }: SectionProps) => (
     <ListEditor
       title="Способи доставки та послуги"
       items={settings.deliveryMethods}
-      newItem={{ icon: '🚚', title: 'Новий спосіб', description: '', features: '' }}
+      newItem={{ icon: '', title: 'Новий спосіб', description: '', features: '' }}
       onChange={deliveryMethods => onChange({ deliveryMethods })}
       renderFields={(method, change) => (
         <>

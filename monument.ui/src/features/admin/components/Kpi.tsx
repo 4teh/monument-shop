@@ -1,22 +1,12 @@
 import type { ReactNode } from 'react';
 
 export const KpiBar = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center gap-6 bg-white p-4 rounded-xl shadow-sm border border-gray-200">{children}</div>
+  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 lg:grid-cols-4">{children}</dl>
 );
 
-interface KpiProps {
-  icon: string;
-  label: string;
-  value: ReactNode;
-  valueClass?: string;
-}
-
-export const Kpi = ({ icon, label, value, valueClass = 'text-gray-900' }: KpiProps) => (
-  <div className="flex items-center gap-3">
-    <span className="text-3xl">{icon}</span>
-    <div>
-      <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">{label}</p>
-      <p className={`text-xl font-black ${valueClass}`}>{value}</p>
-    </div>
+export const Kpi = ({ label, value }: { label: string; value: ReactNode }) => (
+  <div className="bg-white p-4">
+    <dt className="text-sm text-slate-500">{label}</dt>
+    <dd className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</dd>
   </div>
 );

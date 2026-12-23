@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ButtonLink } from '@/components/shared/Button';
+import { CloseIcon } from '@/components/shared/icons';
 import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { useCart } from '@/context/CartContext';
@@ -48,7 +49,7 @@ export const Cart = () => {
               <div className="flex-1 min-w-0 flex flex-col gap-3">
                 <div className="flex justify-between gap-3">
                   <Link to={`/product/${product.id}`} className="font-serif font-bold text-lg text-slate-900 hover:text-gold transition-colors">{product.name}</Link>
-                  <button onClick={() => remove(product.id)} aria-label={`Прибрати ${product.name}`} className="text-slate-500 hover:text-red-500 self-start px-1">✕</button>
+                  <button onClick={() => remove(product.id)} aria-label={`Прибрати ${product.name}`} className="text-slate-500 hover:text-red-500 self-start p-1"><CloseIcon className="w-4 h-4" /></button>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center rounded-lg border border-slate-200">

@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/shared/Button';
+import { ImageIcon } from '@/components/shared/icons';
 import { getImageUrl } from '@/utils/imageUrl';
 import { CropDialog } from './CropDialog';
 import { FilePreview } from './FilePreview';
@@ -11,7 +12,7 @@ interface MaterialImageFieldProps {
   onRemove: () => void;
 }
 
-const boxClass = 'relative group block w-full aspect-square rounded-xl border-2 overflow-hidden';
+const boxClass = 'relative group block w-full aspect-square rounded-lg border overflow-hidden';
 const imageClass = 'w-full h-full object-cover';
 
 export const MaterialImageField = ({ url, file, onFileChange, onRemove }: MaterialImageFieldProps) => {
@@ -30,18 +31,18 @@ export const MaterialImageField = ({ url, file, onFileChange, onRemove }: Materi
 
   return (
     <div>
-      <p className="text-sm font-bold text-gray-700 mb-1">Фото каменю</p>
+      <p className="text-sm font-medium text-slate-700 mb-1">Фото каменю</p>
       {file || url ? (
-        <div className={`${boxClass} border-gray-200`}>
+        <div className={`${boxClass} border-slate-200`}>
           {file ? <FilePreview file={file} className={imageClass} /> : <img src={getImageUrl(url)} alt="" className={imageClass} />}
           <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
-            <Button variant="danger" size="sm" onClick={onRemove}>✕ Видалити</Button>
+            <Button variant="danger" size="sm" onClick={onRemove}>Видалити</Button>
           </div>
         </div>
       ) : (
-        <label className={`${boxClass} border-dashed border-gray-300 bg-gray-50 hover:border-teal-400 focus-within:border-teal-400 text-gray-500 hover:text-teal-700 cursor-pointer transition-colors`}>
+        <label className={`${boxClass} border-dashed border-slate-300 bg-slate-50 hover:border-gold focus-within:border-gold text-slate-500 hover:text-slate-800 cursor-pointer transition-colors`}>
           <span className="absolute inset-0 flex flex-col items-center justify-center text-sm font-semibold">
-            <span className="text-3xl mb-1">🖼️</span> Додати фото
+            <ImageIcon className="mb-1 h-8 w-8" /> Додати фото
           </span>
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleSelect} className="sr-only" />
         </label>
