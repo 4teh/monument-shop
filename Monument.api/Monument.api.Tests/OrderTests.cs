@@ -1,4 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
+using MongoDB.Driver;
 using Monument.Api.Contracts;
+using Monument.Api.Data;
 using Monument.Api.Models;
 using System.Net;
 using System.Net.Http.Json;
@@ -122,6 +126,34 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Create_refuses_a_total_the_customer_did_not_see()
+    {
+        var product = await api.CreateProductAsync(price: 1500);
+        var request = RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 2 });
+
+        var outdated = await PostAsync(request with { ExpectedTotal = 2000 });
+        var current = await PostAsync(request with { ExpectedTotal = 3000 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, outdated.StatusCode);
+        Assert.Contains("Ціни в каталозі змінилися", await ReadDetailAsync(outdated));
+        Assert.Equal(HttpStatusCode.Created, current.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_finds_the_first_order_even_when_the_price_changed_before_a_retry()
+    {
+        var product = await api.CreateProductAsync(price: 1500);
+        var request = RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        var key = Guid.NewGuid().ToString();
+        var first = await PostWithKeyAsync(request with { ExpectedTotal = 1500 }, key);
+
+        var repeated = await PostWithKeyAsync(request with { ExpectedTotal = 1700 }, key);
+
+        Assert.Equal(first.Number, repeated.Number);
+        Assert.Equal(1500, repeated.TotalPrice);
+    }
+
+    [Fact]
     public async Task Create_requires_address_for_delivery()
     {
         var product = await api.CreateProductAsync();
@@ -180,6 +212,34 @@ public class OrderTests(ApiFixture api)
         Assert.Equal(OrderStatus.Completed, current!.Status);
     }
 
+    [Theory]
+    [InlineData("completed", "pending")]
+    [InlineData("completed", "cancelled")]
+    [InlineData("cancelled", "inProgress")]
+    public async Task Closed_order_keeps_its_status_but_not_its_notes(string closed, string next)
+    {
+        var product = await api.CreateProductAsync();
+        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        var url = $"/api/orders/{order.Id}";
+        await api.Admin.PutAsJsonAsync(url, new { status = closed }, Cancellation);
+
+        var reopened = await api.Admin.PutAsJsonAsync(url, new { status = next, notes = "Ні" }, Cancellation);
+        var annotated = await api.Admin.PutAsJsonAsync(url, new { status = closed, notes = "Дзвонили" }, Cancellation);
+        var updated = await annotated.Content.ReadFromJsonAsync<OrderResponse>(ApiFixture.Json, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, reopened.StatusCode);
+        Assert.Contains("вже закрите", await ReadDetailAsync(reopened));
+        Assert.Equal("Дзвонили", updated!.Notes);
+    }
+
+    [Fact]
+    public async Task Update_of_an_unknown_order_is_not_found()
+    {
+        var response = await api.Admin.PutAsJsonAsync($"/api/orders/{Guid.NewGuid()}", new { status = "completed" }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task Staff_finds_orders_by_customer_and_status()
     {
@@ -230,6 +290,27 @@ public class OrderTests(ApiFixture api)
         Assert.Equal(before.TotalOrders + 2, after.TotalOrders);
         Assert.Equal(before.PendingOrders + 1, after.PendingOrders);
         Assert.Equal(before.TotalRevenue + 1800, after.TotalRevenue);
+    }
+
+    [Fact]
+    public async Task Order_statuses_stored_as_numbers_become_text()
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var orders = scope.ServiceProvider.GetRequiredService<MongoContext>().Orders;
+        var raw = orders.Database.GetCollection<BsonDocument>(orders.CollectionNamespace.CollectionName);
+        var created = Enumerable.Range(0, 4).Select(_ => new Order { CustomerName = "Міграція" }).ToList();
+        await orders.InsertManyAsync(created, cancellationToken: Cancellation);
+        for (var number = 0; number < created.Count; number++)
+            await orders.UpdateOneAsync(o => o.Id == created[number].Id, new BsonDocument("$set", new BsonDocument("status", number)), cancellationToken: Cancellation);
+
+        await scope.ServiceProvider.GetRequiredService<DatabaseMigrations>().RunAsync();
+        await scope.ServiceProvider.GetRequiredService<DatabaseMigrations>().RunAsync();
+
+        var stored = await raw.Find(new BsonDocument("customerName", "Міграція")).ToListAsync(Cancellation);
+        Assert.Equal(["Cancelled", "Completed", "InProgress", "Pending"], stored.Select(o => o["status"].AsString).Order());
+        var completed = await api.Admin.GetFromJsonAsync<PagedResponse<OrderResponse>>(
+            $"/api/orders?search={Uri.EscapeDataString("Міграція")}&status=completed", ApiFixture.Json, Cancellation);
+        Assert.Equal(created[2].Id, Assert.Single(completed!.Items).Id);
     }
 
     private async Task<OrderTracking> PostWithKeyAsync(CreateOrderRequest request, string key)

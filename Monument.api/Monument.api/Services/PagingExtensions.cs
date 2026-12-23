@@ -1,7 +1,7 @@
 using MongoDB.Driver;
 using Monument.Api.Contracts;
 
-namespace Monument.Api.Data;
+namespace Monument.Api.Services;
 
 public static class PagingExtensions
 {

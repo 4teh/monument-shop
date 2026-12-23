@@ -18,9 +18,11 @@ services.AddOptions<MongoDbSettings>().BindConfiguration("MongoDb").ValidateData
 services.AddOptions<RateLimitSettings>().BindConfiguration("RateLimits").ValidateDataAnnotations().ValidateOnStart();
 
 services.AddSingleton<MongoContext>();
+services.AddScoped<DatabaseMigrations>();
 services.AddScoped<DatabaseSeeder>();
 services.AddSingleton<DatabaseInitializer>();
 services.AddHostedService(provider => provider.GetRequiredService<DatabaseInitializer>());
+services.AddHostedService<ImageCleanup>();
 services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 services.AddScoped<ProductService>();

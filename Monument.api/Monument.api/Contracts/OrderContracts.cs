@@ -3,10 +3,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Contracts;
 
-public class CreateOrderRequest
+public record CreateOrderRequest
 {
     [Required, MinLength(1), MaxLength(50)]
     public List<CreateOrderItem> Items { get; set; } = [];
+
+    /// <summary>The total the customer saw. The order is refused when prices have changed since.</summary>
+    public decimal? ExpectedTotal { get; set; }
 
     [Required, StringLength(100)]
     public string CustomerName { get; set; } = string.Empty;

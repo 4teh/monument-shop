@@ -17,6 +17,8 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     private const int NumberLength = 7;
     private const int PhoneKeyLength = 9;
 
+    private static readonly OrderStatus[] OpenStatuses = [OrderStatus.Pending, OrderStatus.InProgress];
+
     public Task<PagedResponse<OrderResponse>> GetPageAsync(OrderQuery query, CancellationToken cancellationToken)
     {
         var filter = Builders<Order>.Filter.Empty;
@@ -37,7 +39,7 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     public async Task<List<OrderResponse>> GetPlannedAsync(CancellationToken cancellationToken)
     {
         var orders = await db.Orders
-            .Find(o => o.CompletionDate != null && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.InProgress))
+            .Find(o => o.CompletionDate != null && OpenStatuses.Contains(o.Status))
             .SortBy(o => o.CompletionDate)
             .ToListAsync(cancellationToken);
         return orders.ConvertAll(OrderResponse.From);
@@ -51,7 +53,9 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
 
     public async Task<OrderTracking> CreateAsync(CreateOrderRequest request, string? idempotencyKey)
     {
-        var requestHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
+        // Without the total: a retry after a price change must still find the order that was already created.
+        var content = JsonSerializer.SerializeToUtf8Bytes(request with { ExpectedTotal = null });
+        var requestHash = Convert.ToHexString(SHA256.HashData(content));
         if (await FindByKeyAsync(idempotencyKey, requestHash) is { } existing)
             return OrderTracking.From(existing);
 
@@ -60,6 +64,10 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             throw new BusinessRuleException("Вкажіть адресу доставки");
 
         var items = await BuildItemsAsync(request.Items);
+        var totalPrice = items.Sum(i => i.Price * i.Quantity);
+        if (request.ExpectedTotal is { } expected && expected != totalPrice)
+            throw new BusinessRuleException("Ціни в каталозі змінилися. Перевірте нову суму й підтвердьте замовлення ще раз");
+
         var firstName = items[0].ProductName;
 
         var order = new Order
@@ -68,10 +76,9 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             IdempotencyKey = idempotencyKey,
             RequestHash = requestHash,
             Items = items,
-            ProductId = items[0].ProductId,
             ProductName = items.Count == 1 ? firstName : $"{firstName} та ще {items.Count - 1}",
             Quantity = items.Sum(i => i.Quantity),
-            TotalPrice = items.Sum(i => i.Price * i.Quantity),
+            TotalPrice = totalPrice,
             CustomerName = request.CustomerName.Trim(),
             CustomerPhone = request.CustomerPhone.Trim(),
             CustomerEmail = request.CustomerEmail?.Trim(),
@@ -107,10 +114,12 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         return order != null && IsSamePhone(order.CustomerPhone, phone) ? OrderTracking.From(order) : null;
     }
 
+    /// <summary>A completed or cancelled order is closed: its status is final, the notes and the deadline are not.</summary>
     public async Task<OrderResponse?> UpdateAsync(Guid id, UpdateOrderRequest request)
     {
+        // The rule is a part of the filter, so two employees cannot get around it at the same time.
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
-            o => o.Id == id,
+            o => o.Id == id && (o.Status == request.Status || OpenStatuses.Contains(o.Status)),
             Builders<Order>.Update
                 .Set(o => o.Status, request.Status!.Value)
                 .Set(o => o.CompletionDate, request.CompletionDate)
@@ -118,7 +127,11 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             new() { ReturnDocument = ReturnDocument.After });
 
         if (order == null)
+        {
+            if (await db.Orders.Find(o => o.Id == id).AnyAsync())
+                throw new BusinessRuleException("Замовлення вже закрите, його статус не можна змінити");
             return null;
+        }
 
         logger.LogInformation("Order {Number} updated, status {Status}", order.Number, order.Status);
         await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
