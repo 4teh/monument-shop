@@ -45,10 +45,10 @@ export const Header = () => {
       <div className="hidden lg:flex items-center justify-between h-10 px-8 bg-ink border-b border-gold/20 text-mist text-xs tracking-wide">
         <div className="flex items-center gap-3">
           <MonumentIcon className="w-8 h-8 text-gold" strokeWidth={1} />
-          <span className="uppercase tracking-widest text-mist/70">Кожна дрібниця важлива</span>
+          <span className="hidden xl:inline uppercase tracking-widest text-mist/70">Кожна дрібниця важлива</span>
         </div>
         {settings && (
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 whitespace-nowrap">
             <Link to={TRACK_LINK.to} className="hover:text-ivory transition-colors">{TRACK_LINK.label}</Link>
             <span className="flex items-center gap-2"><MapPinIcon className="w-4 h-4" /> {settings.address}</span>
             <span className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {settings.workingHoursWeekdays}</span>
