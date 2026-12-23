@@ -7,7 +7,9 @@ Reply to the user in Ukrainian. The UI text is Ukrainian. New code comments are 
 ## Layout
 - `Monument.api/Monument.api/` - API project
   - controllers only map HTTP to services; services hold business rules and database access
-  - requests are separate types in `Contracts/`, never database models
+  - requests and responses are separate types in `Contracts/`, never database models
+  - reads take a `CancellationToken`; changes do not, so that a closed tab cannot stop one halfway
+  - lists that grow are returned as `PagedResponse`, sorted by something unique
   - throw `BusinessRuleException` for errors the user should read (in Ukrainian)
 - `Monument.api/Monument.api.Tests/` - integration tests, need MongoDB
 - `monument.ui/` - UI: React 19, TypeScript, Vite, Tailwind, TanStack Query
