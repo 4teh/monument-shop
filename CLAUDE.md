@@ -34,4 +34,5 @@ Comment only what the code cannot say: a reason, a limit, a trap.
 - Work on a branch and open a pull request. Merge into `main` only when the user says so.
 - Never commit keys or passwords.
 
-There is no live deployment: the Railway subscription has ended.
+## Deployment
+Live demo: https://granit-servis.onrender.com, on the free plans of Render (`render.yaml`) and MongoDB Atlas. A merge into `main` deploys it.

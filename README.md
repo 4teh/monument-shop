@@ -1,8 +1,10 @@
 # Граніт-Сервіс
 
-> **In English:** an online shop of a granite workshop: catalog, cart, orders with tracking and an admin panel with live updates. ASP.NET Core 10, MongoDB, SignalR, JWT; React 19, TypeScript, TanStack Query. Integration, component and end-to-end tests run in GitHub Actions.
+> **In English:** an online shop of a granite workshop: catalog, cart, orders with tracking and an admin panel with live updates. ASP.NET Core 10, MongoDB, SignalR, JWT; React 19, TypeScript, TanStack Query. Integration, component and end-to-end tests run in GitHub Actions. [Live demo](https://granit-servis.onrender.com): the first load may take about a minute.
 
 Інтернет-магазин гранітної майстерні: каталог, кошик, оформлення й відстеження замовлень, адмін-панель з оновленням у реальному часі.
+
+**Демо:** https://granit-servis.onrender.com. Товари вигадані, гроші не списуються, тестові картки є на сторінці оплати. Після перерви перше відкриття може тривати близько хвилини.
 
 ![Каталог](docs/catalog.png)
 
