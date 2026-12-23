@@ -8,12 +8,14 @@ import { useAdminMutation } from '../hooks/useAdminMutation';
 import { EmptyState } from './EmptyState';
 import { Kpi, KpiBar } from './Kpi';
 import { MessageDetails } from './MessageDetails';
+import { Pagination } from './Pagination';
 import { QueryStatus } from './QueryStatus';
 
 const formatDateTime = (iso: string) => new Date(iso).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' });
 
 export const AdminMessages = () => {
-  const messages = useMessages();
+  const [page, setPage] = useState(1);
+  const messages = useMessages({ page });
   const statistics = useMessageStatistics();
   const [openId, setOpenId] = useState<string | null>(null);
   const { mutate: markAsRead } = useAdminMutation((id: string) => markMessageAsRead(id, true), {
@@ -40,7 +42,7 @@ export const AdminMessages = () => {
         <Kpi icon="✅" label="Відповіли" value={repliedMessages} valueClass="text-green-600" />
       </KpiBar>
 
-      {messages.data.length === 0 ? (
+      {messages.data.totalItems === 0 ? (
         <EmptyState icon="📭" title="Повідомлень поки немає" />
       ) : (
         <Table>
@@ -49,10 +51,10 @@ export const AdminMessages = () => {
             <TableHead>Від кого</TableHead>
             <TableHead>Контакти</TableHead>
             <TableHead>Дата</TableHead>
-            <TableHead />
+            <TableHead className="text-right">Подробиці</TableHead>
           </TableHeader>
           <TableBody>
-            {messages.data.map(message => {
+            {messages.data.items.map(message => {
               const isOpen = openId === message.id;
               return (
                 <Fragment key={message.id}>
@@ -82,6 +84,7 @@ export const AdminMessages = () => {
           </TableBody>
         </Table>
       )}
+      <Pagination page={page} totalPages={messages.data.totalPages} onChange={setPage} />
     </div>
   );
 };

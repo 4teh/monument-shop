@@ -1,9 +1,9 @@
 import { CloseIcon, SearchIcon } from '@/components/shared/icons';
 import type { Category } from '@/types/models';
-import { ALL_CATEGORIES } from '../filterProducts';
 
 interface CatalogFiltersProps {
   categories: Category[];
+  /** Empty: all categories. */
   categoryId: string;
   onCategoryChange: (id: string) => void;
   search: string;
@@ -13,7 +13,7 @@ interface CatalogFiltersProps {
 export const CatalogFilters = ({ categories, categoryId, onCategoryChange, search, onSearchChange }: CatalogFiltersProps) => (
   <div className="mb-10 flex flex-col items-center gap-6">
     <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-      {[{ id: ALL_CATEGORIES, name: 'Всі моделі' }, ...categories].map(({ id, name }) => (
+      {[{ id: '', name: 'Всі моделі' }, ...categories].map(({ id, name }) => (
         <button
           key={id}
           onClick={() => onCategoryChange(id)}

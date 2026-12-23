@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as ordersApi from '@/services/api/orders.api';
 import { apiError, fillCart, product, renderPage } from '@/test/utils';
-import type { Order } from '@/types/models';
+import type { OrderTracking } from '@/types/models';
 import { Checkout } from './Checkout';
 
 const createOrder = vi.spyOn(ordersApi, 'createOrder');
@@ -18,8 +18,8 @@ const renderCheckout = () => renderPage(<Checkout />, [product('a', 1000)]);
 beforeEach(() => fillCart({ productId: 'a', quantity: 2 }));
 
 it('sends the order, clears the cart and opens the confirmation', async () => {
-  createOrder.mockResolvedValue({ number: 'GS-1234567' } as Order);
-  const user = renderCheckout();
+  createOrder.mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
+  const user = await renderCheckout();
   await fillContacts(user);
   await user.type(screen.getByLabelText('Адреса'), 'Рівне');
   await submit(user);
@@ -32,8 +32,8 @@ it('sends the order, clears the cart and opens the confirmation', async () => {
 });
 
 it('does not ask for an address when the customer picks the order up', async () => {
-  createOrder.mockResolvedValue({ number: 'GS-1234567' } as Order);
-  const user = renderCheckout();
+  createOrder.mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
+  const user = await renderCheckout();
   await user.click(screen.getByLabelText('Самовивіз із майстерні'));
   expect(screen.queryByLabelText('Адреса')).toBeNull();
   await fillContacts(user);
@@ -45,7 +45,7 @@ it('does not ask for an address when the customer picks the order up', async () 
 
 it('repeats the same order with the same key and a changed one with a new key', async () => {
   createOrder.mockRejectedValue(new Error());
-  const user = renderCheckout();
+  const user = await renderCheckout();
   await fillContacts(user);
   await user.type(screen.getByLabelText('Адреса'), 'Рівне');
   await submit(user);
@@ -60,7 +60,7 @@ it('repeats the same order with the same key and a changed one with a new key', 
 
 it('shows an API validation error next to its field and keeps the cart', async () => {
   createOrder.mockRejectedValue(apiError({ errors: { customerPhone: ['Наприклад, +380 50 111 22 33'] } }));
-  const user = renderCheckout();
+  const user = await renderCheckout();
   await fillContacts(user);
   await user.type(screen.getByLabelText('Адреса'), 'Рівне');
   await submit(user);
@@ -70,9 +70,9 @@ it('shows an API validation error next to its field and keeps the cart', async (
   expect(localStorage.getItem('cart')).toContain('"quantity":2');
 });
 
-it('returns to the cart when there is nothing to order', () => {
+it('returns to the cart when there is nothing to order', async () => {
   fillCart();
-  renderCheckout();
+  await renderCheckout();
 
   expect(screen.getByText('Сторінка кошика')).toBeTruthy();
 });

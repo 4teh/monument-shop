@@ -51,8 +51,53 @@ public class UpdateOrderRequest
 
 public record TrackOrderRequest([Required, StringLength(20)] string Number, [Required, StringLength(25)] string Phone);
 
-/// <summary>Public view of an order: no customer contacts.</summary>
-public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItem> Items);
+public class OrderQuery : PageQuery
+{
+    public OrderStatus? Status { get; set; }
+
+    /// <summary>Part of the number, the customer's name or phone.</summary>
+    [StringLength(100)]
+    public string? Search { get; set; }
+}
+
+public record OrderItemResponse(Guid ProductId, string ProductName, decimal Price, int Quantity)
+{
+    public static OrderItemResponse From(OrderItem item) => new(item.ProductId, item.ProductName, item.Price, item.Quantity);
+}
+
+/// <summary>What the customer sees: no contacts and no notes of the staff.</summary>
+public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItemResponse> Items)
+{
+    public static OrderTracking From(Order order) => new(
+        order.Number, order.Date, order.Status, order.TotalPrice, order.Items.ConvertAll(OrderItemResponse.From));
+}
+
+/// <summary>What the staff sees.</summary>
+public record OrderResponse(
+    Guid Id,
+    string Number,
+    DateTime Date,
+    OrderStatus Status,
+    List<OrderItemResponse> Items,
+    string ProductName,
+    int Quantity,
+    decimal TotalPrice,
+    string CustomerName,
+    string CustomerPhone,
+    string? CustomerEmail,
+    string? CustomerComment,
+    DeliveryType? DeliveryType,
+    string? DeliveryAddress,
+    PaymentMethod? PaymentMethod,
+    DateTime? CompletionDate,
+    string? Notes)
+{
+    public static OrderResponse From(Order order) => new(
+        order.Id, order.Number, order.Date, order.Status, order.Items.ConvertAll(OrderItemResponse.From),
+        order.ProductName, order.Quantity, order.TotalPrice, order.CustomerName, order.CustomerPhone,
+        order.CustomerEmail, order.CustomerComment, order.DeliveryType, order.DeliveryAddress, order.PaymentMethod,
+        order.CompletionDate, order.Notes);
+}
 
 public record OrderStatistics(
     int TotalOrders,

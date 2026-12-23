@@ -11,15 +11,15 @@ namespace Monument.Api.Controllers;
 public class MaterialsController(MaterialService materials) : ControllerBase
 {
     [HttpGet]
-    public Task<List<Material>> GetAll() => materials.GetAllAsync();
+    public Task<List<MaterialResponse>> GetAll(CancellationToken cancellationToken) => materials.GetAllAsync(cancellationToken);
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<Material>> GetById(Guid id) =>
-        await materials.FindAsync(id) is { } material ? material : NotFound();
+    public async Task<ActionResult<MaterialResponse>> GetById(Guid id, CancellationToken cancellationToken) =>
+        await materials.FindAsync(id, cancellationToken) is { } material ? material : NotFound();
 
     [HttpPost]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    public async Task<ActionResult<Material>> Create(MaterialRequest request)
+    public async Task<ActionResult<MaterialResponse>> Create(MaterialRequest request)
     {
         var material = await materials.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = material.Id }, material);
@@ -27,7 +27,7 @@ public class MaterialsController(MaterialService materials) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    public async Task<ActionResult<Material>> Update(Guid id, MaterialRequest request) =>
+    public async Task<ActionResult<MaterialResponse>> Update(Guid id, MaterialRequest request) =>
         await materials.UpdateAsync(id, request) is { } material ? material : NotFound();
 
     [HttpDelete("{id:guid}")]

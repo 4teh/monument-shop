@@ -19,12 +19,17 @@ public class OrderTests(ApiFixture api)
         CustomerPhone = "+380 (50) 111-22-33"
     };
 
-    private async Task<Order> CreateOrderAsync(params CreateOrderItem[] items)
+    private async Task<OrderResponse> CreateOrderAsync(params CreateOrderItem[] items)
     {
         var response = await PostAsync(RequestFor(items));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
+        var created = await response.Content.ReadFromJsonAsync<OrderTracking>(ApiFixture.Json, Cancellation);
+        return (await SearchAsync(created!.Number)).Items.Single();
     }
+
+    private async Task<PagedResponse<OrderResponse>> SearchAsync(string search, string filter = "") =>
+        (await api.Admin.GetFromJsonAsync<PagedResponse<OrderResponse>>(
+            $"/api/orders?search={Uri.EscapeDataString(search)}{filter}", ApiFixture.Json, Cancellation))!;
 
     [Fact]
     public async Task Create_takes_prices_from_catalog_and_merges_equal_items()
@@ -37,7 +42,7 @@ public class OrderTests(ApiFixture api)
             new() { ProductId = second.Id, Quantity = 3 },
             new() { ProductId = first.Id, Quantity = 1 });
 
-        Assert.Equal(2, order.Items.Count);
+        Assert.Equal([first.Id, second.Id], order.Items.Select(i => i.ProductId));
         Assert.Equal(2 * 1500 + 3 * 200, order.TotalPrice);
         Assert.Equal(OrderStatus.Pending, order.Status);
         Assert.Matches("^GS-[2-9A-Z]{7}$", order.Number);
@@ -68,8 +73,8 @@ public class OrderTests(ApiFixture api)
         var repeated = await PostWithKeyAsync(request, key);
         var other = await PostWithKeyAsync(request, Guid.NewGuid().ToString());
 
-        Assert.All(concurrent, order => Assert.Equal(repeated.Id, order.Id));
-        Assert.NotEqual(repeated.Id, other.Id);
+        Assert.All(concurrent, order => Assert.Equal(repeated.Number, order.Number));
+        Assert.NotEqual(repeated.Number, other.Number);
         Assert.Equal(before.TotalOrders + 2, (await GetStatisticsAsync()).TotalOrders);
     }
 
@@ -153,7 +158,7 @@ public class OrderTests(ApiFixture api)
 
         var response = await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}",
             new { status = "completed", notes = "Готово", totalPrice = 1, customerName = "Хтось" }, Cancellation);
-        var updated = await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation);
+        var updated = await response.Content.ReadFromJsonAsync<OrderResponse>(ApiFixture.Json, Cancellation);
 
         Assert.Equal(OrderStatus.Completed, updated!.Status);
         Assert.Equal("Готово", updated.Notes);
@@ -169,10 +174,46 @@ public class OrderTests(ApiFixture api)
         await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}", new { status = "completed" }, Cancellation);
 
         var response = await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}", new { notes = "Дзвонили" }, Cancellation);
-        var current = await api.Admin.GetFromJsonAsync<Order>($"/api/orders/{order.Id}", ApiFixture.Json, Cancellation);
+        var current = await api.Admin.GetFromJsonAsync<OrderResponse>($"/api/orders/{order.Id}", ApiFixture.Json, Cancellation);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(OrderStatus.Completed, current!.Status);
+    }
+
+    [Fact]
+    public async Task Staff_finds_orders_by_customer_and_status()
+    {
+        var product = await api.CreateProductAsync();
+        var request = RequestFor(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+        request.CustomerName = "Ярослава (Рівне)";
+        await PostAsync(request);
+        await PostAsync(request);
+
+        var found = await SearchAsync("ярослава (");
+        await api.Admin.PutAsJsonAsync($"/api/orders/{found.Items[0].Id}", new { status = "cancelled" }, Cancellation);
+
+        Assert.Equal(2, found.TotalItems);
+        Assert.Equal(1, (await SearchAsync("Ярослава", "&status=cancelled")).TotalItems);
+        Assert.Equal(2, (await SearchAsync("Ярослава", "&pageSize=1")).TotalPages);
+        Assert.Equal(0, (await SearchAsync(".*")).TotalItems);
+    }
+
+    [Fact]
+    public async Task Planned_orders_are_active_and_sorted_by_deadline()
+    {
+        var product = await api.CreateProductAsync();
+        var orders = new List<OrderResponse>();
+        foreach (var (status, day) in new[] { ("inProgress", 20), ("pending", 10), ("completed", 5) })
+        {
+            var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+            var completionDate = new DateTime(2030, 1, day, 0, 0, 0, DateTimeKind.Utc);
+            await api.Admin.PutAsJsonAsync($"/api/orders/{order.Id}", new { status, completionDate }, Cancellation);
+            orders.Add(order);
+        }
+
+        var planned = await api.Admin.GetFromJsonAsync<List<OrderResponse>>("/api/orders/planned", ApiFixture.Json, Cancellation);
+
+        Assert.Equal([orders[1].Id, orders[0].Id], planned!.Select(o => o.Id));
     }
 
     [Fact]
@@ -191,11 +232,11 @@ public class OrderTests(ApiFixture api)
         Assert.Equal(before.TotalRevenue + 1800, after.TotalRevenue);
     }
 
-    private async Task<Order> PostWithKeyAsync(CreateOrderRequest request, string key)
+    private async Task<OrderTracking> PostWithKeyAsync(CreateOrderRequest request, string key)
     {
         var response = await SendWithKeyAsync(request, key);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<Order>(ApiFixture.Json, Cancellation))!;
+        return (await response.Content.ReadFromJsonAsync<OrderTracking>(ApiFixture.Json, Cancellation))!;
     }
 
     private Task<HttpResponseMessage> SendWithKeyAsync(CreateOrderRequest request, string key)

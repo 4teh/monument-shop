@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminAccount } from '@/features/admin/components/AdminAccount';
 import { AdminCategories } from '@/features/admin/components/AdminCategories';
@@ -8,28 +8,42 @@ import { AdminOrders } from '@/features/admin/components/AdminOrders';
 import { AdminProducts } from '@/features/admin/components/AdminProducts';
 import { AdminSettings } from '@/features/admin/components/AdminSettings';
 import { AdminStatistics } from '@/features/admin/components/AdminStatistics';
+import { AdminUsers } from '@/features/admin/components/AdminUsers';
+import { useIsAdmin } from '@/features/admin/hooks/useIsAdmin';
 import { confirmLeave } from '@/features/admin/utils/unsavedChanges';
 import { useMessageStatistics, useOrderStatistics } from '@/services/queries';
 import { logout } from '@/services/session';
 import { usePageTitle } from '@/utils/usePageTitle';
 
+interface TabConfig {
+  label: string;
+  Content: ComponentType;
+  /** The API refuses changes there to a manager. */
+  isAdminOnly?: boolean;
+}
+
 const TABS = {
   statistics: { label: '📊 Статистика', Content: AdminStatistics },
   orders: { label: '🛒 Замовлення', Content: AdminOrders },
   messages: { label: '✉️ Повідомлення', Content: AdminMessages },
-  products: { label: '📦 Товари', Content: AdminProducts },
-  categories: { label: '📂 Категорії', Content: AdminCategories },
-  materials: { label: '🪨 Матеріали', Content: AdminMaterials },
-  settings: { label: '⚙️ Налаштування', Content: AdminSettings },
+  products: { label: '📦 Товари', Content: AdminProducts, isAdminOnly: true },
+  categories: { label: '📂 Категорії', Content: AdminCategories, isAdminOnly: true },
+  materials: { label: '🪨 Матеріали', Content: AdminMaterials, isAdminOnly: true },
+  settings: { label: '⚙️ Налаштування', Content: AdminSettings, isAdminOnly: true },
+  users: { label: '👥 Користувачі', Content: AdminUsers, isAdminOnly: true },
   account: { label: '🔑 Пароль', Content: AdminAccount },
-};
+} satisfies Record<string, TabConfig>;
 type Tab = keyof typeof TABS;
+
+const ADMIN_TABS = Object.keys(TABS) as Tab[];
+const MANAGER_TABS = ADMIN_TABS.filter(tab => !(TABS[tab] as TabConfig).isAdminOnly);
 
 const actionClass = 'bg-white border-2 border-gray-200 text-gray-700 font-bold py-2.5 px-5 rounded-xl transition shadow-sm';
 
 export const Admin = () => {
   usePageTitle('Адмін-панель');
   const [activeTab, setActiveTab] = useState<Tab>('statistics');
+  const isAdmin = useIsAdmin();
   const { data: orders } = useOrderStatistics();
   const { data: messages } = useMessageStatistics();
 
@@ -51,7 +65,7 @@ export const Admin = () => {
         </div>
 
         <nav className="bg-white rounded-t-lg shadow-md border-b-2 border-gray-200 flex flex-wrap p-4">
-          {(Object.keys(TABS) as Tab[]).map(tab => (
+          {(isAdmin ? ADMIN_TABS : MANAGER_TABS).map(tab => (
             <button
               key={tab}
               onClick={() => { if (confirmLeave()) setActiveTab(tab); }}
@@ -59,7 +73,7 @@ export const Admin = () => {
             >
               {TABS[tab].label}
               {Boolean(counters[tab]) && (
-                <span className="ml-2 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">{counters[tab]}</span>
+                <span className="ml-2 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-red-700 text-[10px] font-bold text-white">{counters[tab]}</span>
               )}
             </button>
           ))}

@@ -16,4 +16,17 @@ public interface IDataSyncClient
     Task SettingsChanged();
 }
 
-public class DataSyncHub : Hub<IDataSyncClient>;
+public class DataSyncHub : Hub<IDataSyncClient>
+{
+    public const string Path = "/hubs/datasync";
+
+    /// <summary>Signed-in users. Only they are told about orders and messages.</summary>
+    public const string Staff = "staff";
+
+    public override async Task OnConnectedAsync()
+    {
+        if (Context.User?.Identity?.IsAuthenticated == true)
+            await Groups.AddToGroupAsync(Context.ConnectionId, Staff);
+        await base.OnConnectedAsync();
+    }
+}

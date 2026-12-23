@@ -4,7 +4,7 @@ import { Link, type LinkProps } from 'react-router-dom';
 const VARIANTS = {
   primary: 'bg-teal-700 hover:bg-teal-800 text-white shadow-sm rounded-lg',
   success: 'bg-green-500 hover:bg-green-600 text-white shadow-sm rounded-lg',
-  danger: 'bg-red-500 hover:bg-red-600 text-white shadow-sm rounded-lg',
+  danger: 'bg-red-700 hover:bg-red-800 text-white shadow-sm rounded-lg',
   cancel: 'bg-gray-200 hover:bg-gray-300 text-gray-700 shadow-sm rounded-lg',
   outline: 'bg-transparent border-2 border-slate-300 hover:border-slate-500 text-slate-600 rounded-lg',
   gold: 'bg-gradient-to-b from-gold-light to-gold text-ink rounded-[14px] shadow-md shadow-gold/15 hover:shadow-lg hover:shadow-gold/30 hover:-translate-y-px active:translate-y-0 duration-300',

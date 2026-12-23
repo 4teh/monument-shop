@@ -53,13 +53,13 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<UserProfile>(Json))!;
     }
 
-    public async Task<Category> CreateCategoryAsync()
+    public async Task<CategoryResponse> CreateCategoryAsync()
     {
         var response = await Admin.PostAsJsonAsync("/api/categories", new CategoryRequest { Name = "Стели" });
-        return (await response.Content.ReadFromJsonAsync<Category>(Json))!;
+        return (await response.Content.ReadFromJsonAsync<CategoryResponse>(Json))!;
     }
 
-    public async Task<Product> CreateProductAsync(decimal price = 1000, Guid? categoryId = null, List<string>? images = null)
+    public async Task<ProductResponse> CreateProductAsync(decimal price = 1000, Guid? categoryId = null, List<string>? images = null)
     {
         var request = new ProductRequest
         {
@@ -70,7 +70,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         };
         var response = await Admin.PostAsJsonAsync("/api/products", request);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<Product>(Json))!;
+        return (await response.Content.ReadFromJsonAsync<ProductResponse>(Json))!;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

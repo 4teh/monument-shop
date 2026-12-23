@@ -48,7 +48,7 @@ services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(
 services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<JwtTokenService>((options, tokens) =>
 {
     options.TokenValidationParameters = tokens.ValidationParameters;
-    options.Events = new JwtBearerEvents { OnTokenValidated = RejectEndedSessionAsync };
+    options.Events = new JwtBearerEvents { OnMessageReceived = ReadHubToken, OnTokenValidated = RejectEndedSessionAsync };
 });
 services.AddAuthorization();
 
@@ -111,7 +111,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-app.MapHub<DataSyncHub>("/hubs/datasync");
+app.MapHub<DataSyncHub>(DataSyncHub.Path);
 
 // The first is for the host, which restarts the app when it fails. A restart does not bring the database back.
 app.MapGet("/health", () => new { status = "healthy" });
@@ -122,6 +122,14 @@ app.Map("/api/{**rest}", () => Results.NotFound());
 app.MapFallbackToFile("index.html", ResponseHeaders.StaticFiles);
 
 await app.RunAsync();
+
+// Browsers cannot send headers with a WebSocket, so SignalR puts the token in the URL.
+static Task ReadHubToken(MessageReceivedContext context)
+{
+    if (context.Request.Path.StartsWithSegments(DataSyncHub.Path))
+        context.Token = context.Request.Query["access_token"];
+    return Task.CompletedTask;
+}
 
 // A token stays valid until it expires, so a disabled user or a changed password has to be checked on every request.
 static async Task RejectEndedSessionAsync(TokenValidatedContext context)

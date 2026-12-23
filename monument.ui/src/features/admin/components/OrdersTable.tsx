@@ -8,7 +8,7 @@ import { StatusBadge } from './StatusBadge';
 interface OrdersTableProps {
   orders: Order[];
   /** Without actions the table is read-only. */
-  actions?: { onEdit: (order: Order) => void; onDelete: (order: Order) => void };
+  actions?: { onEdit: (order: Order) => void; onDelete?: (order: Order) => void };
 }
 
 const noteClass = 'text-gray-500 text-xs mt-1';
@@ -44,7 +44,7 @@ export const OrdersTable = ({ orders, actions }: OrdersTableProps) => (
           <TableCell><StatusBadge status={order.status} /></TableCell>
           {actions && (
             <TableCell>
-              <RowActions onEdit={() => actions.onEdit(order)} onDelete={() => actions.onDelete(order)} confirmText={`Видалити замовлення ${order.number}?`} />
+              <RowActions onEdit={() => actions.onEdit(order)} onDelete={actions.onDelete && (() => actions.onDelete?.(order))} confirmText={`Видалити замовлення ${order.number}?`} />
             </TableCell>
           )}
         </TableRow>

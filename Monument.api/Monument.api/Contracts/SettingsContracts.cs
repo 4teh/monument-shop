@@ -3,6 +3,25 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Contracts;
 
+public record SettingsResponse(
+    string Phone,
+    string Email,
+    string Address,
+    string WorkingHoursWeekdays,
+    string WorkingHoursWeekend,
+    string AboutHistory,
+    List<AboutValue> AboutValues,
+    List<AboutStat> AboutStats,
+    List<DeliveryMethod> DeliveryMethods,
+    List<DeliveryRate> DeliveryRates,
+    string DeliveryNote)
+{
+    public static SettingsResponse From(SiteSettings settings) => new(
+        settings.Phone, settings.Email, settings.Address, settings.WorkingHoursWeekdays, settings.WorkingHoursWeekend,
+        settings.AboutHistory, settings.AboutValues, settings.AboutStats,
+        settings.DeliveryMethods, settings.DeliveryRates, settings.DeliveryNote);
+}
+
 public class ContactInfoRequest
 {
     [StringLength(50)]

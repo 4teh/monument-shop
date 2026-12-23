@@ -16,6 +16,7 @@ public class AccessTests(ApiFixture api)
         { "GET", "orders" },
         { "GET", $"orders/{Guid.Empty}" },
         { "GET", "orders/statistics" },
+        { "GET", "orders/planned" },
         { "PUT", $"orders/{Guid.Empty}" },
         { "DELETE", $"orders/{Guid.Empty}" },
         { "POST", "products" },
@@ -54,15 +55,19 @@ public class AccessTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Manager_reads_orders_but_cannot_change_the_catalog()
+    public async Task Manager_works_with_orders_but_cannot_delete_them_or_change_the_catalog()
     {
         await api.CreateManagerAsync("manager", "manager-password");
         var manager = await api.LoginAsync("MANAGER", "manager-password");
 
         var orders = await manager.GetAsync("/api/orders", Cancellation);
+        var update = await manager.PutAsJsonAsync($"/api/orders/{Guid.Empty}", new { status = "completed" }, Cancellation);
+        var delete = await manager.DeleteAsync($"/api/orders/{Guid.Empty}", Cancellation);
         var category = await manager.PostAsJsonAsync("/api/categories", new { name = "Стели" }, Cancellation);
 
         Assert.Equal(HttpStatusCode.OK, orders.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, update.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, category.StatusCode);
     }
 

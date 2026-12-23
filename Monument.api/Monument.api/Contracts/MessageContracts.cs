@@ -1,3 +1,4 @@
+using Monument.Api.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace Monument.Api.Contracts;
@@ -24,6 +25,22 @@ public class CreateMessageRequest : IValidatableObject
         if (!string.IsNullOrWhiteSpace(Email) && !new EmailAddressAttribute().IsValid(Email))
             yield return new ValidationResult("Некоректний формат email", [nameof(Email)]);
     }
+}
+
+public record MessageResponse(
+    Guid Id,
+    string Name,
+    string Email,
+    string Phone,
+    string Message,
+    DateTime CreatedAt,
+    bool IsRead,
+    DateTime? RepliedAt,
+    string? Notes)
+{
+    public static MessageResponse From(ContactMessage message) => new(
+        message.Id, message.Name, message.Email, message.Phone, message.Message, message.CreatedAt,
+        message.IsRead, message.RepliedAt, message.Notes);
 }
 
 public record MarkAsReadRequest([Required] bool? IsRead);

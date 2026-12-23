@@ -4,8 +4,10 @@ import { Input } from '@/components/shared/Input';
 import { deleteMessage, markMessageAsRead, markMessageAsReplied, updateMessageNotes } from '@/services/api/messages.api';
 import type { ContactMessage } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 
 export const MessageDetails = ({ message }: { message: ContactMessage }) => {
+  const isAdmin = useIsAdmin();
   const savedNotes = message.notes ?? '';
   const [notes, setNotes] = useState(savedNotes);
   const options = { invalidates: ['messages' as const], errorMessage: 'Не вдалося зберегти зміни' };
@@ -33,7 +35,7 @@ export const MessageDetails = ({ message }: { message: ContactMessage }) => {
         <Button variant="cancel" size="sm" onClick={() => toggleRead()}>
           {message.isRead ? 'Позначити як непрочитане' : 'Позначити як прочитане'}
         </Button>
-        <Button variant="danger" size="sm" className="ml-auto" onClick={() => { if (window.confirm('Видалити це повідомлення?')) remove(); }}>Видалити</Button>
+        {isAdmin && <Button variant="danger" size="sm" className="ml-auto" onClick={() => { if (window.confirm('Видалити це повідомлення?')) remove(); }}>Видалити</Button>}
       </div>
     </div>
   );

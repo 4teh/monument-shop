@@ -56,3 +56,29 @@ public class ProductRequest
     [MaxLength(50)]
     public List<string>? Specifications { get; set; }
 }
+
+public class ProductQuery : PageQuery
+{
+    public Guid? CategoryId { get; set; }
+
+    /// <summary>Part of the name, in any case.</summary>
+    [StringLength(100)]
+    public string? Search { get; set; }
+
+    public ProductSort Sort { get; set; } = ProductSort.Newest;
+
+    /// <summary>Skips products of hidden categories, as the catalog does.</summary>
+    public bool VisibleOnly { get; set; }
+
+    /// <summary>Only these products, for the cart.</summary>
+    [MaxLength(100)]
+    public List<Guid>? Ids { get; set; }
+}
+
+public enum ProductSort
+{
+    Newest,
+    PriceAsc,
+    PriceDesc,
+    Name
+}

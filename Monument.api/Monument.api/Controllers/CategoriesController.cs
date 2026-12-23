@@ -11,15 +11,15 @@ namespace Monument.Api.Controllers;
 public class CategoriesController(CategoryService categories) : ControllerBase
 {
     [HttpGet]
-    public Task<List<Category>> GetAll() => categories.GetAllAsync();
+    public Task<List<CategoryResponse>> GetAll(CancellationToken cancellationToken) => categories.GetAllAsync(cancellationToken);
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<Category>> GetById(Guid id) =>
-        await categories.FindAsync(id) is { } category ? category : NotFound();
+    public async Task<ActionResult<CategoryResponse>> GetById(Guid id, CancellationToken cancellationToken) =>
+        await categories.FindAsync(id, cancellationToken) is { } category ? category : NotFound();
 
     [HttpPost]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    public async Task<ActionResult<Category>> Create(CategoryRequest request)
+    public async Task<ActionResult<CategoryResponse>> Create(CategoryRequest request)
     {
         var category = await categories.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = category.Id }, category);
@@ -27,7 +27,7 @@ public class CategoriesController(CategoryService categories) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    public async Task<ActionResult<Category>> Update(Guid id, CategoryRequest request) =>
+    public async Task<ActionResult<CategoryResponse>> Update(Guid id, CategoryRequest request) =>
         await categories.UpdateAsync(id, request) is { } category ? category : NotFound();
 
     [HttpDelete("{id:guid}")]

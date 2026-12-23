@@ -1,13 +1,26 @@
+export interface Page<T> {
+  items: T[];
+  page: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface PageQuery {
+  page?: number;
+  pageSize?: number;
+}
+
 export interface Category {
   id: string;
   name: string;
   icon: string;
   isVisible: boolean;
   /** The fallback category for products whose own category was deleted. */
-  isSystem?: boolean;
+  isSystem: boolean;
+  productCount: number;
 }
 
-export type CategoryInput = Omit<Category, 'id' | 'isSystem'>;
+export type CategoryInput = Omit<Category, 'id' | 'isSystem' | 'productCount'>;
 
 export interface Material {
   id: string;
@@ -33,6 +46,16 @@ export interface Product {
 }
 
 export type ProductInput = Omit<Product, 'id'>;
+
+export type ProductSort = 'newest' | 'priceAsc' | 'priceDesc' | 'name';
+
+export interface ProductQuery extends PageQuery {
+  categoryId?: string;
+  search?: string;
+  sort?: ProductSort;
+  /** Skips products of hidden categories. */
+  visibleOnly?: boolean;
+}
 
 export type DeliveryType = 'pickup' | 'delivery' | 'deliveryWithInstallation';
 export type PaymentMethod = 'cash' | 'bankTransfer';
@@ -79,6 +102,11 @@ export interface Order extends OrderTracking {
   /** The date the order has to be ready by. */
   completionDate?: string;
   notes?: string;
+}
+
+export interface OrderQuery extends PageQuery {
+  status?: OrderStatus;
+  search?: string;
 }
 
 export type OrderUpdate = Pick<Order, 'status' | 'completionDate' | 'notes'>;
@@ -151,4 +179,21 @@ export interface MessageStatistics {
   unreadMessages: number;
   repliedMessages: number;
   unrepliedMessages: number;
+}
+
+export type UserRole = 'admin' | 'manager';
+
+export interface User {
+  id: string;
+  username: string;
+  role: UserRole;
+  createdAt: string;
+  lastLogin?: string;
+  isActive: boolean;
+}
+
+export interface UserInput {
+  username: string;
+  password: string;
+  role: UserRole;
 }

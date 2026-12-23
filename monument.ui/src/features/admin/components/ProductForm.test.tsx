@@ -10,18 +10,18 @@ const createProduct = vi.spyOn(productsApi, 'createProduct');
 const updateProduct = vi.spyOn(productsApi, 'updateProduct');
 const uploadImages = vi.spyOn(imagesApi, 'uploadImages');
 
-const categories: Category[] = [{ id: 'c1', name: 'Стели', icon: '', isVisible: true }];
+const categories: Category[] = [{ id: 'c1', name: 'Стели', icon: '', isVisible: true, isSystem: false, productCount: 0 }];
 const materials: Material[] = [{ id: 'm1', name: 'Габро', description: '', imageUrl: '', iconUrl: '' }];
 
-const renderForm = (edited: Product | null) => {
+const renderForm = async (edited: Product | null) => {
   const onClose = vi.fn();
-  const user = renderPage(<ProductForm product={edited} categories={categories} materials={materials} onClose={onClose} />);
+  const user = await renderPage(<ProductForm product={edited} categories={categories} materials={materials} onClose={onClose} />);
   return { user, onClose, save: () => user.click(screen.getByRole('button', { name: '✓ Зберегти' })) };
 };
 
 it('creates a product with specifications split into lines', async () => {
   createProduct.mockResolvedValue(product('new', 0));
-  const { user, onClose, save } = renderForm(null);
+  const { user, onClose, save } = await renderForm(null);
   await user.type(screen.getByLabelText('Назва *'), 'Стела');
   await user.selectOptions(screen.getByLabelText('Категорія *'), 'Стели');
   await user.type(screen.getByLabelText('Ціна (₴)'), '1500');
@@ -39,7 +39,7 @@ it('creates a product with specifications split into lines', async () => {
 it('uploads new photos on save and puts them after the existing ones', async () => {
   updateProduct.mockResolvedValue(product('a', 0));
   uploadImages.mockResolvedValue({ images: [{ url: '/new' }], errors: [] });
-  const { user, onClose, save } = renderForm({ ...product('a', 1000), images: ['/first', '/second'] });
+  const { user, onClose, save } = await renderForm({ ...product('a', 1000), images: ['/first', '/second'] });
   await user.upload(screen.getByLabelText(/Додати фото/), new File(['x'], 'photo.png', { type: 'image/png' }));
   await user.click(screen.getAllByRole('button', { name: 'Прибрати фото' })[0]);
   expect(uploadImages).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ it('uploads new photos on save and puts them after the existing ones', async () 
 
 it('stays open with the entered data when saving fails', async () => {
   updateProduct.mockRejectedValue(apiError({ errors: { name: ['Не більше 200 символів'] } }));
-  const { user, onClose, save } = renderForm(product('a', 1000));
+  const { user, onClose, save } = await renderForm(product('a', 1000));
   await user.type(screen.getByLabelText('Назва *'), ' нова');
   await save();
 
