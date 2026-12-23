@@ -9,6 +9,7 @@ export const DELIVERY_LABELS: Record<DeliveryType, string> = {
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   cash: 'Готівкою при отриманні',
   bankTransfer: 'Переказ за рахунком',
+  online: 'Карткою онлайн',
 };
 
 /** Wording for customers. */

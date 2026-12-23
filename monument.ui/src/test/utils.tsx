@@ -26,6 +26,7 @@ export const renderPage = async (page: ReactNode, products: Product[] = [], sear
   const router = createBrowserRouter([
     { path: '/', element: page },
     { path: '/order-success', element: <p>Замовлення прийнято</p> },
+    { path: '/pay/:id', element: <p>Сторінка оплати</p> },
     { path: '/cart', element: <p>Сторінка кошика</p> },
   ]);
   render(

@@ -38,3 +38,40 @@ test('a customer buys a product, the admin processes the order, the customer see
   await page.getByRole('button', { name: 'Перевірити' }).click();
   await expect(page.getByText('Виготовляється')).toBeVisible();
 });
+
+test('a customer pays online: the bank refuses, the second card works, the admin sees the payment', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: "Пам'ятник «Модерн»" }).click();
+  await page.getByRole('button', { name: 'Додати в кошик', exact: true }).click();
+  await page.goto('/checkout');
+  await page.getByLabel("Ім'я та прізвище").fill('Іван Онлайн');
+  await page.getByRole('textbox', { name: 'Телефон' }).fill('+380 50 111 22 44');
+  await page.getByLabel('Самовивіз із майстерні').check();
+  await page.getByLabel('Карткою онлайн').check();
+  await page.getByRole('button', { name: 'Перейти до оплати' }).click();
+
+  await page.getByRole('button', { name: /відмова банку/ }).click();
+  await page.getByRole('button', { name: /^Оплатити/ }).click();
+  await expect(page.getByRole('heading', { name: 'Оплата не пройшла' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+  await page.getByRole('button', { name: /успішна оплата/ }).click();
+  await page.getByRole('button', { name: /^Оплатити/ }).click();
+  await expect(page.getByRole('heading', { name: 'Оплачено' })).toBeVisible();
+  const orderNumber = await page.getByText(/^GS-/).innerText();
+
+  await page.getByRole('status').getByRole('link', { name: 'Статус замовлення' }).click();
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(page.getByText('Оплачено')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Оплатити' })).toBeHidden();
+
+  const admin = await browser.newPage();
+  await admin.goto('/admin?tab=orders');
+  await admin.getByLabel('Логін').fill('admin');
+  await admin.getByLabel('Пароль').fill('e2e-password');
+  await admin.getByRole('button', { name: 'Увійти' }).click();
+  await admin.getByRole('button', { name: /Замовлення/ }).click();
+  const row = admin.getByRole('row').filter({ hasText: orderNumber });
+  await expect(row).toContainText('Оплачено');
+  await expect(row.getByTitle('Видалити')).toBeHidden();
+});

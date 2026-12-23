@@ -58,7 +58,9 @@ export interface ProductQuery extends PageQuery {
 }
 
 export type DeliveryType = 'pickup' | 'delivery' | 'deliveryWithInstallation';
-export type PaymentMethod = 'cash' | 'bankTransfer';
+export type PaymentMethod = 'cash' | 'bankTransfer' | 'online';
+export type PaymentStatus = 'pending' | 'paid' | 'failed';
+export type FakePaymentScenario = 'approve' | 'decline' | 'approveSlowly';
 export type OrderStatus = 'pending' | 'inProgress' | 'completed' | 'cancelled';
 
 export interface OrderItem {
@@ -88,6 +90,25 @@ export interface OrderTracking {
   status: OrderStatus;
   totalPrice: number;
   items: OrderItem[];
+  /** Only when the order is paid online. */
+  paymentStatus?: PaymentStatus;
+}
+
+export interface Payment {
+  id: string;
+  orderNumber: string;
+  amount: number;
+  status: PaymentStatus;
+}
+
+/** An attempt as the staff sees it. */
+export interface PaymentAttempt {
+  id: string;
+  amount: number;
+  status: PaymentStatus;
+  transactionId?: string;
+  createdAt: string;
+  completedAt?: string;
 }
 
 export interface Order extends OrderTracking {
@@ -101,6 +122,7 @@ export interface Order extends OrderTracking {
   deliveryType?: DeliveryType;
   deliveryAddress?: string;
   paymentMethod?: PaymentMethod;
+  payments: PaymentAttempt[];
   /** The date the order has to be ready by. */
   completionDate?: string;
   notes?: string;

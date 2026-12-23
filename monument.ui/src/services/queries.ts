@@ -4,6 +4,7 @@ import { getCategories } from './api/categories.api';
 import { getMaterials } from './api/materials.api';
 import { getMessages, getMessageStatistics } from './api/messages.api';
 import { getOrders, getOrderStatistics, getPlannedOrders } from './api/orders.api';
+import { getPayment, getPaymentMethods } from './api/payments.api';
 import { getProduct, getProducts, getProductsByIds } from './api/products.api';
 import { getSettings } from './api/settings.api';
 import { getCurrentUser, getUsers } from './api/users.api';
@@ -45,6 +46,15 @@ export const useOrders = (query: OrderQuery) =>
 
 export const usePlannedOrders = () => useQuery({ queryKey: ['orders', 'planned'], queryFn: getPlannedOrders });
 export const useOrderStatistics = () => useQuery({ queryKey: ['orders', 'statistics'], queryFn: getOrderStatistics });
+
+export const usePaymentMethods = () => useQuery({ queryKey: ['payments', 'methods'], queryFn: getPaymentMethods });
+
+/** Live updates about orders go only to the staff, so the customer asks for the result. */
+export const usePayment = (id: string) => useQuery({
+  queryKey: ['payments', 'item', id],
+  queryFn: () => getPayment(id),
+  refetchInterval: ({ state }) => (state.data?.status === 'pending' ? 1500 : false),
+});
 
 export const useMessages = (query: PageQuery) =>
   useQuery({ queryKey: ['messages', 'list', query], queryFn: () => getMessages(query), placeholderData });

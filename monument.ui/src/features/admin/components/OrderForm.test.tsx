@@ -7,7 +7,7 @@ import { OrderForm } from './OrderForm';
 
 const updateOrder = vi.spyOn(ordersApi, 'updateOrder');
 const order: Order = {
-  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', items: [], productName: 'Стела', quantity: 1,
+  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', items: [], payments: [], productName: 'Стела', quantity: 1,
   totalPrice: 1000, customerName: 'Олена', customerPhone: '0501112233',
 };
 const renderForm = (status: Order['status']) => renderPage(<OrderForm order={{ ...order, status }} onClose={() => undefined} />);
