@@ -10,7 +10,7 @@ import { MobileMenu } from './MobileMenu';
 import { NAV_LINKS } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `py-2 text-[17px] border-b transition-colors duration-300 ${isActive ? 'text-ivory border-gold' : 'text-mist border-transparent hover:text-ivory'}`;
+  `whitespace-nowrap py-2 text-[17px] border-b transition-colors duration-300 ${isActive ? 'text-ivory border-gold' : 'text-mist border-transparent hover:text-ivory'}`;
 
 const CartLink = () => {
   const { count } = useCart();
@@ -66,18 +66,19 @@ export const Header = () => {
             <span className="text-[9px] lg:text-[11px] text-mist uppercase tracking-[0.25em] mt-0.5">Гранітна майстерня</span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-10">
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-10">
             {NAV_LINKS.map(({ to, label }) => <NavLink key={to} to={to} className={navLinkClass}>{label}</NavLink>)}
           </nav>
 
           <div className="hidden lg:flex items-center gap-5">
             {settings && (
-              <div className="flex flex-col items-end mr-2">
+              // On narrower screens the phone is only in the bar above.
+              <div className="hidden min-[1440px]:flex flex-col items-end mr-2">
                 <span className="text-[10px] text-mist uppercase tracking-wider mb-0.5">Безкоштовна консультація</span>
                 <a href={phoneHref(settings.phone)} className="text-ivory font-medium hover:text-gold transition-colors">{settings.phone}</a>
               </div>
             )}
-            <ButtonLink to="/contacts" variant="gold">Замовити дзвінок</ButtonLink>
+            <ButtonLink to="/contacts" variant="gold" className="hidden xl:inline-flex whitespace-nowrap">Замовити дзвінок</ButtonLink>
             <CartLink />
             <Link to="/admin" aria-label="Панель управління" title="Панель управління" className="ml-2 text-mist hover:text-gold transition-colors opacity-50 hover:opacity-100">
               <LockIcon />
