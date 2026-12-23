@@ -8,6 +8,9 @@ public class User
     public UserRole Role { get; set; } = UserRole.Manager;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastLogin { get; set; }
+    /// <summary>A copy is in every token. Increasing it ends all sessions of the user.</summary>
+    public int TokenVersion { get; set; }
+
     public bool IsActive { get; set; } = true;
 }
 

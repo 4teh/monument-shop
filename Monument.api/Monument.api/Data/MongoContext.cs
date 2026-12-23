@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Conventions;
@@ -21,9 +22,9 @@ public class MongoContext
             type => type.Namespace == typeof(Order).Namespace);
     }
 
-    public MongoContext(MongoDbSettings settings)
+    public MongoContext(IOptions<MongoDbSettings> settings)
     {
-        _database = new MongoClient(settings.ConnectionString).GetDatabase(settings.DatabaseName);
+        _database = new MongoClient(settings.Value.ConnectionString).GetDatabase(settings.Value.DatabaseName);
     }
 
     public IMongoCollection<Category> Categories => _database.GetCollection<Category>("Categories");
@@ -34,6 +35,9 @@ public class MongoContext
     public IMongoCollection<User> Users => _database.GetCollection<User>("Users");
     public IMongoCollection<ContactMessage> ContactMessages => _database.GetCollection<ContactMessage>("ContactMessages");
     public IMongoCollection<ImageDocument> Images => _database.GetCollection<ImageDocument>("Images");
+
+    public Task PingAsync(CancellationToken cancellationToken) =>
+        _database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
 
     public async Task CreateIndexesAsync()
     {

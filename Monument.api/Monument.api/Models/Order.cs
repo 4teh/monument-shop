@@ -14,6 +14,10 @@ public class Order
     [JsonIgnore]
     public string? IdempotencyKey { get; set; }
 
+    /// <summary>Hash of the request that created the order: the key is only valid for the same request.</summary>
+    [JsonIgnore]
+    public string? RequestHash { get; set; }
+
     // Summary of Items for order lists. Orders created before the cart existed have only these fields.
     public Guid ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;

@@ -46,6 +46,13 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         return client;
     }
 
+    public async Task<UserProfile> CreateManagerAsync(string username, string password)
+    {
+        var response = await Admin.PostAsJsonAsync("/api/auth/users", new RegisterRequest(username, password), Json);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<UserProfile>(Json))!;
+    }
+
     public async Task<Category> CreateCategoryAsync()
     {
         var response = await Admin.PostAsJsonAsync("/api/categories", new CategoryRequest { Name = "Стели" });
@@ -72,6 +79,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("MongoDb:ConnectionString", _connectionString);
         builder.UseSetting("MongoDb:DatabaseName", _databaseName);
         builder.UseSetting("Admin:Password", AdminPassword);
+
+        // All tests come from one address.
+        builder.UseSetting("RateLimits:Passwords", "1000");
+        builder.UseSetting("RateLimits:PublicForms", "1000");
     }
 
     public override async ValueTask DisposeAsync()

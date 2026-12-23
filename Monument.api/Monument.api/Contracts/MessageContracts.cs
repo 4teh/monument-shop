@@ -26,7 +26,7 @@ public class CreateMessageRequest : IValidatableObject
     }
 }
 
-public record MarkAsReadRequest(bool IsRead);
+public record MarkAsReadRequest([Required] bool? IsRead);
 
 public record UpdateNotesRequest([StringLength(2000)] string? Notes);
 

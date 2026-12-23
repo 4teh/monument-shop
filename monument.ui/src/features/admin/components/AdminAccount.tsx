@@ -16,7 +16,7 @@ export const AdminAccount = () => {
   const { mutate, error, isPending } = useMutation({
     mutationFn: () => changePassword(form.current, form.next),
     onSuccess: () => {
-      toast.success('Пароль змінено');
+      toast.success('Пароль змінено. На інших пристроях потрібно увійти знову');
       setForm(EMPTY_FORM);
     },
     onError: error => toast.error(getApiErrorMessage(error, 'Не вдалося змінити пароль')),

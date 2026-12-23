@@ -15,6 +15,7 @@ export const getFieldErrors = (error: unknown): Record<string, string | undefine
 export const getApiErrorMessage = (error: unknown, fallback: string) => {
   if (!isAxiosError<ApiProblem>(error)) return fallback;
   if (!error.response) return "Сервер не відповідає. Перевірте з'єднання та спробуйте ще раз.";
+  if (error.response.status === 429) return 'Забагато запитів. Зачекайте хвилину і спробуйте ще раз.';
   if (error.response.data?.errors) return 'Перевірте дані у формі.';
   return error.response.data?.detail || fallback;
 };

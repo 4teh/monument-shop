@@ -11,7 +11,7 @@ public class CreateOrderRequest
     [Required, StringLength(100)]
     public string CustomerName { get; set; } = string.Empty;
 
-    [Required, RegularExpression(@"^\+?[\d\s()\-]{9,20}$", ErrorMessage = "Наприклад, +380 50 111 22 33")]
+    [Required, StringLength(25), RegularExpression(@"^\+?(?:[\s()\-]*[0-9]){9,15}[\s()\-]*$", ErrorMessage = "Наприклад, +380 50 111 22 33")]
     public string CustomerPhone { get; set; } = string.Empty;
 
     [EmailAddress, StringLength(200)]
@@ -36,16 +36,20 @@ public class CreateOrderItem
     public int Quantity { get; set; }
 }
 
+/// <summary>Replaces everything staff can edit in an order.</summary>
 public class UpdateOrderRequest
 {
-    [EnumDataType(typeof(OrderStatus))]
-    public OrderStatus Status { get; set; }
+    // Nullable, so that a request without a status is an error and not Pending.
+    [Required]
+    public OrderStatus? Status { get; set; }
 
     public DateTime? CompletionDate { get; set; }
 
     [StringLength(2000)]
     public string? Notes { get; set; }
 }
+
+public record TrackOrderRequest([Required, StringLength(20)] string Number, [Required, StringLength(25)] string Phone);
 
 /// <summary>Public view of an order: no customer contacts.</summary>
 public record OrderTracking(string Number, DateTime Date, OrderStatus Status, decimal TotalPrice, List<OrderItem> Items);

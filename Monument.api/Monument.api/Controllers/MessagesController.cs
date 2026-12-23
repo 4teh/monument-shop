@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Monument.Api.Contracts;
+using Monument.Api.Infrastructure;
 using Monument.Api.Models;
 using Monument.Api.Services;
 
@@ -19,6 +21,7 @@ public class MessagesController(MessageService messages) : ControllerBase
 
     [HttpPost]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.PublicForms)]
     public async Task<IActionResult> Create(CreateMessageRequest request)
     {
         await messages.CreateAsync(request);
@@ -27,7 +30,7 @@ public class MessagesController(MessageService messages) : ControllerBase
 
     [HttpPatch("{id:guid}/read")]
     public async Task<IActionResult> MarkAsRead(Guid id, MarkAsReadRequest request) =>
-        await messages.MarkAsReadAsync(id, request.IsRead) ? NoContent() : NotFound();
+        await messages.MarkAsReadAsync(id, request.IsRead!.Value) ? NoContent() : NotFound();
 
     [HttpPatch("{id:guid}/notes")]
     public async Task<IActionResult> UpdateNotes(Guid id, UpdateNotesRequest request) =>
