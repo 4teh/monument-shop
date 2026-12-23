@@ -1,5 +1,6 @@
 export const NAV_LINKS = [
   { to: '/', label: 'Каталог' },
+  { to: '/order-guide', label: 'Як замовити' },
   { to: '/about', label: 'Про нас' },
   { to: '/delivery', label: 'Доставка' },
   { to: '/contacts', label: 'Контакти' },

@@ -2,14 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { hashKey } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/shared/Button';
-import { updateAboutSettings, updateContactSettings, updateDeliverySettings } from '@/services/api/settings.api';
+import { updateAboutSettings, updateContactSettings, updateDeliverySettings, updateOrderGuide } from '@/services/api/settings.api';
 import { useSettings } from '@/services/queries';
 import type { SiteSettings } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { confirmLeave, useUnsavedChanges } from '../utils/unsavedChanges';
 import { AdminHeader } from './AdminHeader';
 import { QueryStatus } from './QueryStatus';
-import { AboutSection, ContactSection, DeliverySection } from './SettingsSections';
+import { AboutSection, ContactSection, DeliverySection, OrderGuideSection } from './SettingsSections';
 import { Tabs } from './Tabs';
 
 interface SectionConfig {
@@ -37,6 +37,12 @@ const SECTIONS = {
     Fields: DeliverySection,
     save: updateDeliverySettings,
     keys: ['deliveryMethods', 'deliveryRates', 'deliveryNote'],
+  },
+  orderGuide: {
+    label: 'Як замовити',
+    Fields: OrderGuideSection,
+    save: updateOrderGuide,
+    keys: ['orderSteps', 'questions'],
   },
 } satisfies Record<string, SectionConfig>;
 type Section = keyof typeof SECTIONS;

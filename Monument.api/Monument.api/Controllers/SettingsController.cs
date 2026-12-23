@@ -23,4 +23,7 @@ public class SettingsController(SettingsService settings) : ControllerBase
 
     [HttpPatch("delivery")]
     public Task<SettingsResponse> UpdateDelivery(DeliveryInfoRequest request) => settings.UpdateDeliveryAsync(request);
+
+    [HttpPatch("order-guide")]
+    public Task<SettingsResponse> UpdateOrderGuide(OrderGuideRequest request) => settings.UpdateOrderGuideAsync(request);
 }

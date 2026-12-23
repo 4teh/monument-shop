@@ -35,6 +35,10 @@ public class SettingsService(MongoContext db, IHubContext<DataSyncHub, IDataSync
         .Set(s => s.DeliveryRates, request.DeliveryRates)
         .Set(s => s.DeliveryNote, request.DeliveryNote));
 
+    public Task<SettingsResponse> UpdateOrderGuideAsync(OrderGuideRequest request) => UpdateAsync(Update
+        .Set(s => s.OrderSteps, request.OrderSteps)
+        .Set(s => s.Questions, request.Questions));
+
     private async Task<SettingsResponse> UpdateAsync(UpdateDefinition<SiteSettings> update)
     {
         var settings = await db.SiteSettings.FindOneAndUpdateAsync(

@@ -19,6 +19,27 @@ public class SiteSettings
     public List<DeliveryMethod> DeliveryMethods { get; set; } = [];
     public List<DeliveryRate> DeliveryRates { get; set; } = [];
     public string DeliveryNote { get; set; } = string.Empty;
+
+    public List<OrderStep> OrderSteps { get; set; } = [];
+    public List<QuestionAnswer> Questions { get; set; } = [];
+}
+
+public class OrderStep
+{
+    [StringLength(200)]
+    public string Title { get; set; } = string.Empty;
+
+    [StringLength(1000)]
+    public string Description { get; set; } = string.Empty;
+}
+
+public class QuestionAnswer
+{
+    [StringLength(300)]
+    public string Question { get; set; } = string.Empty;
+
+    [StringLength(2000)]
+    public string Answer { get; set; } = string.Empty;
 }
 
 public class AboutValue

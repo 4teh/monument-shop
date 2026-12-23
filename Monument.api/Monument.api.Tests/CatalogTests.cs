@@ -150,6 +150,26 @@ public class CatalogTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Order_guide_is_saved_without_touching_other_settings()
+    {
+        var before = await api.Visitor.GetFromJsonAsync<SettingsResponse>("/api/settings", Cancellation);
+        var request = new OrderGuideRequest
+        {
+            OrderSteps = [new() { Title = "Крок", Description = "Опис" }],
+            Questions = [new() { Question = "Питання?", Answer = "Відповідь" }]
+        };
+
+        var response = await api.Admin.PatchAsJsonAsync("/api/settings/order-guide", request, Cancellation);
+        response.EnsureSuccessStatusCode();
+        var after = await api.Visitor.GetFromJsonAsync<SettingsResponse>("/api/settings", Cancellation);
+
+        Assert.NotEmpty(before!.Questions);
+        Assert.Equal("Крок", after!.OrderSteps.Single().Title);
+        Assert.Equal("Відповідь", after.Questions.Single().Answer);
+        Assert.Equal((before.Phone, before.DeliveryNote), (after.Phone, after.DeliveryNote));
+    }
+
+    [Fact]
     public async Task Images_are_deleted_together_with_their_product()
     {
         var url = await UploadImageAsync();

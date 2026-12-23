@@ -16,6 +16,7 @@ import { Delivery } from '@/pages/Delivery';
 import { Home } from '@/pages/Home';
 import { Login } from '@/pages/Login';
 import { NotFound } from '@/pages/NotFound';
+import { OrderGuide } from '@/pages/OrderGuide';
 import { OrderSuccess } from '@/pages/OrderSuccess';
 import { Pay } from '@/pages/Pay';
 import { ProductDetail } from '@/pages/ProductDetail';
@@ -42,6 +43,7 @@ const router = createBrowserRouter(createRoutesFromElements(
   <Route element={<Root />}>
     <Route element={<MainLayout />}>
       <Route path="/" element={<Home />} />
+      <Route path="/order-guide" element={<OrderGuide />} />
       <Route path="/about" element={<About />} />
       <Route path="/product/:id" element={<ProductDetail />} />
       <Route path="/cart" element={<Cart />} />
