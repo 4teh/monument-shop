@@ -60,6 +60,13 @@ public class ProductRequest
 public class ProductQuery : PageQuery
 {
     public Guid? CategoryId { get; set; }
+    public Guid? MaterialId { get; set; }
+
+    [Range(0, 100_000_000)]
+    public decimal? MinPrice { get; set; }
+
+    [Range(0, 100_000_000)]
+    public decimal? MaxPrice { get; set; }
 
     /// <summary>Part of the name, in any case.</summary>
     [StringLength(100)]

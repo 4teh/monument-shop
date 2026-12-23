@@ -78,6 +78,26 @@ public class CatalogTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Catalog_is_filtered_by_material_and_price()
+    {
+        var category = await api.CreateCategoryAsync();
+        var created = await api.Admin.PostAsJsonAsync("/api/materials", new MaterialRequest { Name = "Габро" }, Cancellation);
+        var material = (await created.Content.ReadFromJsonAsync<MaterialResponse>(ApiFixture.Json, Cancellation))!;
+        foreach (var price in new[] { 100, 200, 300 })
+            await api.CreateProductAsync(price, category.Id);
+        await api.Admin.PostAsJsonAsync("/api/products", new ProductRequest { Name = "З габро", Price = 200, CategoryId = category.Id, MaterialIds = [material.Id] }, Cancellation);
+
+        async Task<IEnumerable<decimal>> PricesAsync(string filter) =>
+            (await GetProductsAsync($"categoryId={category.Id}&sort=priceAsc&{filter}")).Items.Select(p => p.Price);
+
+        Assert.Equal([200], await PricesAsync($"materialId={material.Id}"));
+        Assert.Equal([200, 200, 300], await PricesAsync("minPrice=200"));
+        Assert.Equal([100, 200, 200], await PricesAsync("maxPrice=200"));
+        Assert.Empty(await PricesAsync($"materialId={material.Id}&minPrice=201"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Visitor.GetAsync("/api/products?minPrice=-1", Cancellation)).StatusCode);
+    }
+
+    [Fact]
     public async Task Updating_a_product_keeps_its_place_in_the_catalog()
     {
         var category = await api.CreateCategoryAsync();

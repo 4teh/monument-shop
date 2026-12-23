@@ -16,6 +16,12 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
         var filter = Filter.Empty;
         if (query.CategoryId is { } categoryId)
             filter &= Filter.Eq(p => p.CategoryId, categoryId);
+        if (query.MaterialId is { } materialId)
+            filter &= Filter.AnyEq(p => p.MaterialIds, materialId);
+        if (query.MinPrice is { } minPrice)
+            filter &= Filter.Gte(p => p.Price, minPrice);
+        if (query.MaxPrice is { } maxPrice)
+            filter &= Filter.Lte(p => p.Price, maxPrice);
         if (query.Ids is { } ids)
             filter &= Filter.In(p => p.Id, ids);
         if (!string.IsNullOrWhiteSpace(query.Search))
