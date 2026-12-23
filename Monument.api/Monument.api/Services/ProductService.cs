@@ -34,7 +34,7 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
         if (previous == null)
             return null;
 
-        await images.DeleteAsync(previous.Images.Except(product.Images));
+        await images.DeleteUnusedAsync(previous.Images.Except(product.Images));
         await hub.Clients.All.ProductsChanged();
         return product;
     }
@@ -45,7 +45,7 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
         if (product == null)
             return false;
 
-        await images.DeleteAsync(product.Images);
+        await images.DeleteUnusedAsync(product.Images);
         await hub.Clients.All.ProductsChanged();
         return true;
     }
@@ -66,7 +66,7 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
         Name = request.Name.Trim(),
         CategoryId = request.CategoryId,
         MaterialIds = request.MaterialIds.Distinct().ToList(),
-        Price = request.Price,
+        Price = request.Price!.Value,
         Description = request.Description,
         FullDescription = request.FullDescription,
         Images = request.Images,
