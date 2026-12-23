@@ -3,6 +3,7 @@ import { ChevronLeftIcon } from '@/components/shared/icons';
 import { PageHero } from '@/components/shared/PageHero';
 import { SectionTitle } from '@/components/shared/SectionTitle';
 import { SettingsBoundary } from '@/components/shared/SettingsBoundary';
+import { PageLinks } from '@/layouts/PageLinks';
 import { usePageTitle } from '@/utils/usePageTitle';
 
 export const OrderGuide = () => {
@@ -20,7 +21,7 @@ export const OrderGuide = () => {
                   <li key={index} className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                     <p aria-hidden="true" className="mb-3 font-serif text-3xl font-bold text-gold">{index + 1}</p>
                     <h2 className="mb-2 text-lg font-bold text-slate-900">{title}</h2>
-                    <p className="text-sm leading-relaxed text-slate-600">{description}</p>
+                    <p className="text-sm leading-relaxed text-slate-600"><PageLinks text={description} /></p>
                   </li>
                 ))}
               </ol>
@@ -36,7 +37,7 @@ export const OrderGuide = () => {
                         {question}
                         <ChevronLeftIcon className="h-5 w-5 flex-shrink-0 -rotate-90 text-gold transition-transform group-open:rotate-90" />
                       </summary>
-                      <p className="whitespace-pre-line pb-5 pr-9 leading-relaxed text-slate-600">{answer}</p>
+                      <p className="whitespace-pre-line pb-5 pr-9 leading-relaxed text-slate-600"><PageLinks text={answer} /></p>
                     </details>
                   ))}
                 </div>
