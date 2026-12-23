@@ -9,21 +9,27 @@ namespace Monument.Api.Services;
 
 public class MaterialService(MongoContext db, ImageService images, IHubContext<DataSyncHub, IDataSyncClient> hub)
 {
-    public Task<List<Material>> GetAllAsync() =>
-        db.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync();
+    public async Task<List<MaterialResponse>> GetAllAsync(CancellationToken cancellationToken)
+    {
+        var materials = await db.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync(cancellationToken);
+        return materials.ConvertAll(MaterialResponse.From);
+    }
 
-    public Task<Material?> FindAsync(Guid id) =>
-        db.Materials.Find(m => m.Id == id).FirstOrDefaultAsync()!;
+    public async Task<MaterialResponse?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var material = await db.Materials.Find(m => m.Id == id).FirstOrDefaultAsync(cancellationToken);
+        return material == null ? null : MaterialResponse.From(material);
+    }
 
-    public async Task<Material> CreateAsync(MaterialRequest request)
+    public async Task<MaterialResponse> CreateAsync(MaterialRequest request)
     {
         var material = ToMaterial(Guid.NewGuid(), request);
         await db.Materials.InsertOneAsync(material);
         await hub.Clients.All.MaterialsChanged();
-        return material;
+        return MaterialResponse.From(material);
     }
 
-    public async Task<Material?> UpdateAsync(Guid id, MaterialRequest request)
+    public async Task<MaterialResponse?> UpdateAsync(Guid id, MaterialRequest request)
     {
         var material = ToMaterial(id, request);
         var previous = await db.Materials.FindOneAndReplaceAsync(m => m.Id == id, material);
@@ -33,7 +39,7 @@ public class MaterialService(MongoContext db, ImageService images, IHubContext<D
         if (previous.ImageUrl != material.ImageUrl)
             await images.DeleteUnusedAsync([previous.ImageUrl]);
         await hub.Clients.All.MaterialsChanged();
-        return material;
+        return MaterialResponse.From(material);
     }
 
     public async Task<bool> DeleteAsync(Guid id)

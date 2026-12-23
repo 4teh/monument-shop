@@ -21,7 +21,7 @@ public class CatalogTests(ApiFixture api)
         var response = await api.Admin.DeleteAsync($"/api/categories/{category.Id}", Cancellation);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var moved = await api.Visitor.GetFromJsonAsync<Product>($"/api/products/{product.Id}", Cancellation);
+        var moved = await api.Visitor.GetFromJsonAsync<ProductResponse>($"/api/products/{product.Id}", Cancellation);
         Assert.Equal((await GetSystemCategoryAsync()).Id, moved!.CategoryId);
     }
 
@@ -33,7 +33,81 @@ public class CatalogTests(ApiFixture api)
         var create = await api.Admin.PostAsJsonAsync("/api/categories", new { name = "Моя", isSystem = true }, Cancellation);
 
         Assert.Equal(HttpStatusCode.BadRequest, delete.StatusCode);
-        Assert.Null((await create.Content.ReadFromJsonAsync<Category>(Cancellation))!.IsSystem);
+        Assert.False((await create.Content.ReadFromJsonAsync<CategoryResponse>(Cancellation))!.IsSystem);
+    }
+
+    [Fact]
+    public async Task Catalog_is_sorted_and_split_into_pages()
+    {
+        var category = await api.CreateCategoryAsync();
+        foreach (var price in new[] { 1500, 200, 1500, 90000 })
+            await api.CreateProductAsync(price, category.Id);
+
+        var pages = new[]
+        {
+            await GetProductsAsync($"categoryId={category.Id}&sort=priceAsc&pageSize=2"),
+            await GetProductsAsync($"categoryId={category.Id}&sort=priceAsc&pageSize=2&page=2")
+        };
+        var newest = await GetProductsAsync($"categoryId={category.Id}");
+        var products = pages.SelectMany(p => p.Items).ToList();
+
+        Assert.Equal([200, 1500, 1500, 90000], products.Select(p => p.Price));
+        Assert.Equal(4, products.DistinctBy(p => p.Id).Count());
+        Assert.Equal((4, 2), (pages[0].TotalItems, pages[0].TotalPages));
+        Assert.Equal(90000, newest.Items[0].Price);
+    }
+
+    [Fact]
+    public async Task Catalog_is_searched_by_name_and_hides_hidden_categories()
+    {
+        var category = await api.CreateCategoryAsync();
+        var vase = await CreateNamedProductAsync("Ваза «Їжак»", category.Id);
+        await CreateNamedProductAsync("Арка", category.Id);
+        var filter = $"categoryId={category.Id}&visibleOnly=true";
+
+        Assert.Equal([vase.Id], (await GetProductsAsync($"{filter}&search=%20їЖ")).Items.Select(p => p.Id));
+        Assert.Equal(["Арка", "Ваза «Їжак»"], (await GetProductsAsync($"{filter}&sort=name")).Items.Select(p => p.Name));
+
+        await api.Admin.PutAsJsonAsync($"/api/categories/{category.Id}", new { name = "Стели", isVisible = false }, Cancellation);
+        Assert.Empty((await GetProductsAsync(filter)).Items);
+        Assert.Equal([vase.Id], (await GetProductsAsync($"ids={vase.Id}&ids={Guid.NewGuid()}")).Items.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task Updating_a_product_keeps_its_place_in_the_catalog()
+    {
+        var category = await api.CreateCategoryAsync();
+        var first = await api.CreateProductAsync(categoryId: category.Id);
+        var second = await api.CreateProductAsync(categoryId: category.Id);
+
+        await api.Admin.PutAsJsonAsync($"/api/products/{first.Id}", new { name = "Нова назва", price = 5, categoryId = category.Id }, Cancellation);
+        var products = (await GetProductsAsync($"categoryId={category.Id}")).Items;
+
+        Assert.Equal([second.Id, first.Id], products.Select(p => p.Id));
+        Assert.Equal("Нова назва", products[1].Name);
+    }
+
+    [Theory]
+    [InlineData("page=0")]
+    [InlineData("pageSize=101")]
+    [InlineData("sort=unknown")]
+    public async Task Catalog_rejects_invalid_paging(string query)
+    {
+        var response = await api.Visitor.GetAsync($"/api/products?{query}", Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Categories_count_their_products()
+    {
+        var category = await api.CreateCategoryAsync();
+        await api.CreateProductAsync(categoryId: category.Id);
+        await api.CreateProductAsync(categoryId: category.Id);
+
+        var categories = await api.Visitor.GetFromJsonAsync<List<CategoryResponse>>("/api/categories", Cancellation);
+
+        Assert.Equal(2, categories!.Single(c => c.Id == category.Id).ProductCount);
     }
 
     [Fact]
@@ -87,10 +161,19 @@ public class CatalogTests(ApiFixture api)
         Assert.Single(result.Errors);
     }
 
-    private async Task<Category> GetSystemCategoryAsync()
+    private async Task<PagedResponse<ProductResponse>> GetProductsAsync(string query) =>
+        (await api.Visitor.GetFromJsonAsync<PagedResponse<ProductResponse>>($"/api/products?{query}", Cancellation))!;
+
+    private async Task<ProductResponse> CreateNamedProductAsync(string name, Guid categoryId)
     {
-        var categories = await api.Visitor.GetFromJsonAsync<List<Category>>("/api/categories", Cancellation);
-        return categories!.Single(c => c.IsSystem == true);
+        var response = await api.Admin.PostAsJsonAsync("/api/products", new { name, categoryId, price = 1 }, Cancellation);
+        return (await response.Content.ReadFromJsonAsync<ProductResponse>(Cancellation))!;
+    }
+
+    private async Task<CategoryResponse> GetSystemCategoryAsync()
+    {
+        var categories = await api.Visitor.GetFromJsonAsync<List<CategoryResponse>>("/api/categories", Cancellation);
+        return categories!.Single(c => c.IsSystem);
     }
 
     private async Task<string> UploadImageAsync()

@@ -82,6 +82,8 @@ public class DatabaseSeeder(
         var categories = await db.Categories.Find(FilterDefinition<Category>.Empty).ToListAsync();
         var materials = await db.Materials.Find(FilterDefinition<Material>.Empty).ToListAsync();
 
+        // The catalog shows the newest first, so each next product is a bit older.
+        var now = DateTime.UtcNow;
         return (
             from demo in DemoCatalog.Items
             join category in categories on demo.Category equals category.Name
@@ -100,6 +102,10 @@ public class DatabaseSeeder(
                     $"Матеріал: {demo.Material}",
                     $"Термін виготовлення: {demo.LeadTime}"
                 ]
+            }).Select((product, index) =>
+            {
+                product.CreatedAt = now.AddSeconds(-index);
+                return product;
             }).ToList();
     }
 }

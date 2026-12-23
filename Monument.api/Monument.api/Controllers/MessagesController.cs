@@ -14,10 +14,11 @@ namespace Monument.Api.Controllers;
 public class MessagesController(MessageService messages) : ControllerBase
 {
     [HttpGet]
-    public Task<List<ContactMessage>> GetAll() => messages.GetAllAsync();
+    public Task<PagedResponse<MessageResponse>> GetPage([FromQuery] PageQuery query, CancellationToken cancellationToken) =>
+        messages.GetPageAsync(query, cancellationToken);
 
     [HttpGet("statistics")]
-    public Task<MessageStatistics> GetStatistics() => messages.GetStatisticsAsync();
+    public Task<MessageStatistics> GetStatistics(CancellationToken cancellationToken) => messages.GetStatisticsAsync(cancellationToken);
 
     [HttpPost]
     [AllowAnonymous]

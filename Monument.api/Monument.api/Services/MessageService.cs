@@ -11,8 +11,11 @@ public class MessageService(MongoContext db, IHubContext<DataSyncHub, IDataSyncC
 {
     private static readonly UpdateDefinitionBuilder<ContactMessage> Update = Builders<ContactMessage>.Update;
 
-    public Task<List<ContactMessage>> GetAllAsync() =>
-        db.ContactMessages.Find(FilterDefinition<ContactMessage>.Empty).SortByDescending(m => m.CreatedAt).ToListAsync();
+    public Task<PagedResponse<MessageResponse>> GetPageAsync(PageQuery query, CancellationToken cancellationToken) =>
+        db.ContactMessages
+            .Find(FilterDefinition<ContactMessage>.Empty)
+            .SortByDescending(m => m.CreatedAt).ThenBy(m => m.Id)
+            .ToPageAsync(query, MessageResponse.From, cancellationToken);
 
     public async Task CreateAsync(CreateMessageRequest request)
     {
@@ -23,7 +26,7 @@ public class MessageService(MongoContext db, IHubContext<DataSyncHub, IDataSyncC
             Phone = request.Phone?.Trim() ?? string.Empty,
             Message = request.Message.Trim()
         });
-        await hub.Clients.All.MessagesChanged();
+        await hub.Clients.Group(DataSyncHub.Staff).MessagesChanged();
     }
 
     public Task<bool> MarkAsReadAsync(Guid id, bool isRead) =>
@@ -41,15 +44,15 @@ public class MessageService(MongoContext db, IHubContext<DataSyncHub, IDataSyncC
         if (result.DeletedCount == 0)
             return false;
 
-        await hub.Clients.All.MessagesChanged();
+        await hub.Clients.Group(DataSyncHub.Staff).MessagesChanged();
         return true;
     }
 
-    public async Task<MessageStatistics> GetStatisticsAsync()
+    public async Task<MessageStatistics> GetStatisticsAsync(CancellationToken cancellationToken)
     {
-        var total = await db.ContactMessages.CountDocumentsAsync(FilterDefinition<ContactMessage>.Empty);
-        var unread = await db.ContactMessages.CountDocumentsAsync(m => !m.IsRead);
-        var replied = await db.ContactMessages.CountDocumentsAsync(m => m.RepliedAt != null);
+        var total = await db.ContactMessages.CountDocumentsAsync(FilterDefinition<ContactMessage>.Empty, cancellationToken: cancellationToken);
+        var unread = await db.ContactMessages.CountDocumentsAsync(m => !m.IsRead, cancellationToken: cancellationToken);
+        var replied = await db.ContactMessages.CountDocumentsAsync(m => m.RepliedAt != null, cancellationToken: cancellationToken);
 
         return new MessageStatistics((int)total, (int)unread, (int)replied, (int)(total - replied));
     }
@@ -60,7 +63,7 @@ public class MessageService(MongoContext db, IHubContext<DataSyncHub, IDataSyncC
         if (result.MatchedCount == 0)
             return false;
 
-        await hub.Clients.All.MessagesChanged();
+        await hub.Clients.Group(DataSyncHub.Staff).MessagesChanged();
         return true;
     }
 }

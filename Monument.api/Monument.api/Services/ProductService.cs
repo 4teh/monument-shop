@@ -7,36 +7,85 @@ using Monument.Api.Models;
 
 namespace Monument.Api.Services;
 
-public class ProductService(MongoContext db, ImageService images, IHubContext<DataSyncHub, IDataSyncClient> hub)
+public class ProductService(MongoContext db, ImageService images, IHubContext<DataSyncHub, IDataSyncClient> hub, ILogger<ProductService> logger)
 {
-    public Task<List<Product>> GetAllAsync(Guid? categoryId) =>
-        db.Products.Find(p => categoryId == null || p.CategoryId == categoryId).ToListAsync();
+    private static readonly FilterDefinitionBuilder<Product> Filter = Builders<Product>.Filter;
 
-    public Task<Product?> FindAsync(Guid id) =>
-        db.Products.Find(p => p.Id == id).FirstOrDefaultAsync()!;
-
-    public async Task<Product> CreateAsync(ProductRequest request)
+    public async Task<PagedResponse<ProductResponse>> GetPageAsync(ProductQuery query, CancellationToken cancellationToken)
     {
-        await EnsureReferencesExistAsync(request);
+        var filter = Filter.Empty;
+        if (query.CategoryId is { } categoryId)
+            filter &= Filter.Eq(p => p.CategoryId, categoryId);
+        if (query.Ids is { } ids)
+            filter &= Filter.In(p => p.Id, ids);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+            filter &= MongoContext.Contains<Product>(p => p.Name, query.Search);
+        if (query.VisibleOnly)
+        {
+            var visibleIds = await db.Categories
+                .Find(c => c.IsVisible && c.IsSystem != true)
+                .Project(c => c.Id)
+                .ToListAsync(cancellationToken);
+            filter &= Filter.In(p => p.CategoryId, visibleIds);
+        }
 
-        var product = ToProduct(Guid.NewGuid(), request);
-        await db.Products.InsertOneAsync(product);
-        await hub.Clients.All.ProductsChanged();
-        return product;
+        return await db.Products
+            .Find(filter, new FindOptions { Collation = MongoContext.Ukrainian })
+            .Sort(SortBy(query.Sort))
+            .ToPageAsync(query, ProductResponse.From, cancellationToken);
     }
 
-    public async Task<Product?> UpdateAsync(Guid id, ProductRequest request)
+    public async Task<ProductResponse?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var product = await db.Products.Find(p => p.Id == id).FirstOrDefaultAsync(cancellationToken);
+        return product == null ? null : ProductResponse.From(product);
+    }
+
+    public async Task<ProductResponse> CreateAsync(ProductRequest request)
     {
         await EnsureReferencesExistAsync(request);
 
-        var product = ToProduct(id, request);
-        var previous = await db.Products.FindOneAndReplaceAsync(p => p.Id == id, product);
+        var product = new Product
+        {
+            Name = request.Name.Trim(),
+            CategoryId = request.CategoryId,
+            MaterialIds = request.MaterialIds.Distinct().ToList(),
+            Price = request.Price!.Value,
+            Description = request.Description,
+            FullDescription = request.FullDescription,
+            Images = request.Images,
+            Color = request.Color,
+            Specifications = request.Specifications
+        };
+        await db.Products.InsertOneAsync(product);
+        logger.LogInformation("Product {Id} created", product.Id);
+        await hub.Clients.All.ProductsChanged();
+        return ProductResponse.From(product);
+    }
+
+    public async Task<ProductResponse?> UpdateAsync(Guid id, ProductRequest request)
+    {
+        await EnsureReferencesExistAsync(request);
+
+        var previous = await db.Products.FindOneAndUpdateAsync(
+            p => p.Id == id,
+            Builders<Product>.Update
+                .Set(p => p.Name, request.Name.Trim())
+                .Set(p => p.CategoryId, request.CategoryId)
+                .Set(p => p.MaterialIds, request.MaterialIds.Distinct().ToList())
+                .Set(p => p.Price, request.Price!.Value)
+                .Set(p => p.Description, request.Description)
+                .Set(p => p.FullDescription, request.FullDescription)
+                .Set(p => p.Images, request.Images)
+                .Set(p => p.Color, request.Color)
+                .Set(p => p.Specifications, request.Specifications));
         if (previous == null)
             return null;
 
-        await images.DeleteUnusedAsync(previous.Images.Except(product.Images));
+        await images.DeleteUnusedAsync(previous.Images.Except(request.Images));
+        logger.LogInformation("Product {Id} updated", id);
         await hub.Clients.All.ProductsChanged();
-        return product;
+        return await FindAsync(id, CancellationToken.None);
     }
 
     public async Task<bool> DeleteAsync(Guid id)
@@ -46,6 +95,7 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
             return false;
 
         await images.DeleteUnusedAsync(product.Images);
+        logger.LogInformation("Product {Id} deleted", id);
         await hub.Clients.All.ProductsChanged();
         return true;
     }
@@ -60,17 +110,16 @@ public class ProductService(MongoContext db, ImageService images, IHubContext<Da
             throw new BusinessRuleException("Деяких матеріалів уже немає");
     }
 
-    private static Product ToProduct(Guid id, ProductRequest request) => new()
+    private static SortDefinition<Product> SortBy(ProductSort sort)
     {
-        Id = id,
-        Name = request.Name.Trim(),
-        CategoryId = request.CategoryId,
-        MaterialIds = request.MaterialIds.Distinct().ToList(),
-        Price = request.Price!.Value,
-        Description = request.Description,
-        FullDescription = request.FullDescription,
-        Images = request.Images,
-        Color = request.Color,
-        Specifications = request.Specifications
-    };
+        var sorts = Builders<Product>.Sort;
+        var main = sort switch
+        {
+            ProductSort.PriceAsc => sorts.Ascending(p => p.Price),
+            ProductSort.PriceDesc => sorts.Descending(p => p.Price),
+            ProductSort.Name => sorts.Ascending(p => p.Name),
+            _ => sorts.Descending(p => p.CreatedAt)
+        };
+        return main.Ascending(p => p.Id);
+    }
 }

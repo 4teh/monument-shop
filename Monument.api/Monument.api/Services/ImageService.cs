@@ -12,8 +12,8 @@ public class ImageService(MongoContext db)
 
     private const string UrlPrefix = "/api/images/";
 
-    public Task<ImageDocument?> FindAsync(Guid id) =>
-        db.Images.Find(i => i.Id == id).FirstOrDefaultAsync()!;
+    public Task<ImageDocument?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Images.Find(i => i.Id == id).FirstOrDefaultAsync(cancellationToken)!;
 
     public async Task<ImageUploadResult> SaveAsync(IEnumerable<IFormFile> files, ImageCategory category)
     {

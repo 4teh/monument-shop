@@ -13,14 +13,14 @@ public class SettingsController(SettingsService settings) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
-    public Task<SiteSettings> Get() => settings.GetAsync();
+    public Task<SettingsResponse> Get(CancellationToken cancellationToken) => settings.GetAsync(cancellationToken);
 
     [HttpPatch("contact")]
-    public Task<SiteSettings> UpdateContact(ContactInfoRequest request) => settings.UpdateContactAsync(request);
+    public Task<SettingsResponse> UpdateContact(ContactInfoRequest request) => settings.UpdateContactAsync(request);
 
     [HttpPatch("about")]
-    public Task<SiteSettings> UpdateAbout(AboutInfoRequest request) => settings.UpdateAboutAsync(request);
+    public Task<SettingsResponse> UpdateAbout(AboutInfoRequest request) => settings.UpdateAboutAsync(request);
 
     [HttpPatch("delivery")]
-    public Task<SiteSettings> UpdateDelivery(DeliveryInfoRequest request) => settings.UpdateDeliveryAsync(request);
+    public Task<SettingsResponse> UpdateDelivery(DeliveryInfoRequest request) => settings.UpdateDeliveryAsync(request);
 }

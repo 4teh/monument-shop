@@ -17,17 +17,43 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
     private const int NumberLength = 7;
     private const int PhoneKeyLength = 9;
 
-    public Task<List<Order>> GetAllAsync(OrderStatus? status) =>
-        db.Orders.Find(o => status == null || o.Status == status).SortByDescending(o => o.Date).ToListAsync();
+    public Task<PagedResponse<OrderResponse>> GetPageAsync(OrderQuery query, CancellationToken cancellationToken)
+    {
+        var filter = Builders<Order>.Filter.Empty;
+        if (query.Status is { } status)
+            filter &= Builders<Order>.Filter.Eq(o => o.Status, status);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+            filter &= MongoContext.Contains<Order>(o => o.Number, query.Search)
+                | MongoContext.Contains<Order>(o => o.CustomerName, query.Search)
+                | MongoContext.Contains<Order>(o => o.CustomerPhone, query.Search);
 
-    public Task<Order?> FindAsync(Guid id) =>
-        db.Orders.Find(o => o.Id == id).FirstOrDefaultAsync()!;
+        return db.Orders
+            .Find(filter)
+            .SortByDescending(o => o.Date).ThenBy(o => o.Id)
+            .ToPageAsync(query, OrderResponse.From, cancellationToken);
+    }
 
-    public async Task<Order> CreateAsync(CreateOrderRequest request, string? idempotencyKey)
+    /// <summary>Orders in work that have a deadline, the nearest first.</summary>
+    public async Task<List<OrderResponse>> GetPlannedAsync(CancellationToken cancellationToken)
+    {
+        var orders = await db.Orders
+            .Find(o => o.CompletionDate != null && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.InProgress))
+            .SortBy(o => o.CompletionDate)
+            .ToListAsync(cancellationToken);
+        return orders.ConvertAll(OrderResponse.From);
+    }
+
+    public async Task<OrderResponse?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var order = await db.Orders.Find(o => o.Id == id).FirstOrDefaultAsync(cancellationToken);
+        return order == null ? null : OrderResponse.From(order);
+    }
+
+    public async Task<OrderTracking> CreateAsync(CreateOrderRequest request, string? idempotencyKey)
     {
         var requestHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
         if (await FindByKeyAsync(idempotencyKey, requestHash) is { } existing)
-            return existing;
+            return OrderTracking.From(existing);
 
         var needsAddress = request.DeliveryType is DeliveryType.Delivery or DeliveryType.DeliveryWithInstallation;
         if (needsAddress && string.IsNullOrWhiteSpace(request.DeliveryAddress))
@@ -63,28 +89,25 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         {
             // Two equal requests ran at the same time and the other one was first.
             if (await FindByKeyAsync(idempotencyKey, requestHash) is { } concurrent)
-                return concurrent;
+                return OrderTracking.From(concurrent);
             throw;
         }
 
         logger.LogInformation("Order {Number} created: {ItemCount} products, {TotalPrice} UAH", order.Number, items.Count, order.TotalPrice);
-        await hub.Clients.All.OrdersChanged();
-        return order;
+        await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
+        return OrderTracking.From(order);
     }
 
     /// <summary>Finds an order for its customer, who has to know both the number and the phone.</summary>
-    public async Task<OrderTracking?> TrackAsync(string number, string phone)
+    public async Task<OrderTracking?> TrackAsync(string number, string phone, CancellationToken cancellationToken)
     {
         var normalizedNumber = number.Trim().ToUpperInvariant();
-        var order = await db.Orders.Find(o => o.Number == normalizedNumber).FirstOrDefaultAsync();
+        var order = await db.Orders.Find(o => o.Number == normalizedNumber).FirstOrDefaultAsync(cancellationToken);
 
-        if (order == null || !IsSamePhone(order.CustomerPhone, phone))
-            return null;
-
-        return new OrderTracking(order.Number, order.Date, order.Status, order.TotalPrice, order.Items);
+        return order != null && IsSamePhone(order.CustomerPhone, phone) ? OrderTracking.From(order) : null;
     }
 
-    public async Task<Order?> UpdateAsync(Guid id, UpdateOrderRequest request)
+    public async Task<OrderResponse?> UpdateAsync(Guid id, UpdateOrderRequest request)
     {
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
             o => o.Id == id,
@@ -98,8 +121,8 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             return null;
 
         logger.LogInformation("Order {Number} updated, status {Status}", order.Number, order.Status);
-        await hub.Clients.All.OrdersChanged();
-        return order;
+        await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
+        return OrderResponse.From(order);
     }
 
     public async Task<bool> DeleteAsync(Guid id)
@@ -109,16 +132,16 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
             return false;
 
         logger.LogInformation("Order {Id} deleted", id);
-        await hub.Clients.All.OrdersChanged();
+        await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
         return true;
     }
 
-    public async Task<OrderStatistics> GetStatisticsAsync()
+    public async Task<OrderStatistics> GetStatisticsAsync(CancellationToken cancellationToken)
     {
         var groups = await db.Orders.AsQueryable()
             .GroupBy(o => o.Status)
             .Select(g => new { Status = g.Key, Count = g.Count(), Total = g.Sum(o => o.TotalPrice) })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         int CountOf(OrderStatus status) => groups.Find(g => g.Status == status)?.Count ?? 0;
 
@@ -142,13 +165,14 @@ public class OrderService(MongoContext db, IHubContext<DataSyncHub, IDataSyncCli
         if (products.Count != quantities.Count)
             throw new BusinessRuleException("Деяких товарів уже немає в каталозі. Оновіть кошик");
 
-        return products
-            .Select(p => new OrderItem
+        // In the order of the cart, not of the database.
+        return quantities
+            .Join(products, line => line.Key, p => p.Id, (line, p) => new OrderItem
             {
                 ProductId = p.Id,
                 ProductName = p.Name,
                 Price = p.Price,
-                Quantity = quantities[p.Id]
+                Quantity = line.Value
             })
             .ToList();
     }

@@ -6,6 +6,8 @@ using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using Monument.Api.Configuration;
 using Monument.Api.Models;
+using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 
 namespace Monument.Api.Data;
 
@@ -64,7 +66,16 @@ public class MongoContext
 
         await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
             Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));
+        await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
+            Builders<Order>.IndexKeys.Descending(o => o.Date)));
+        await ContactMessages.Indexes.CreateOneAsync(new CreateIndexModel<ContactMessage>(
+            Builders<ContactMessage>.IndexKeys.Descending(m => m.CreatedAt)));
     }
 
+    /// <summary>A case-insensitive search for a part of a text field.</summary>
+    public static FilterDefinition<T> Contains<T>(Expression<Func<T, object>> field, string text) =>
+        Builders<T>.Filter.Regex(field, new BsonRegularExpression(Regex.Escape(text.Trim()), "i"));
+
+    public static readonly Collation Ukrainian = new("uk");
     public static readonly Collation CaseInsensitive = new("en", strength: CollationStrength.Secondary);
 }

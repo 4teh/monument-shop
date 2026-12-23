@@ -20,8 +20,8 @@ public class AuthController(UserService users) : ControllerBase
         await users.LoginAsync(request) is { } response ? response : Unauthorized();
 
     [HttpGet("profile")]
-    public async Task<ActionResult<UserProfile>> GetProfile() =>
-        await users.GetProfileAsync(User.GetUserId()) is { } profile ? profile : NotFound();
+    public async Task<ActionResult<UserProfile>> GetProfile(CancellationToken cancellationToken) =>
+        await users.GetProfileAsync(User.GetUserId(), cancellationToken) is { } profile ? profile : NotFound();
 
     /// <summary>Ends all other sessions of the user. The current one continues with the returned token.</summary>
     [HttpPost("change-password")]
@@ -31,7 +31,7 @@ public class AuthController(UserService users) : ControllerBase
 
     [HttpGet("users")]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    public Task<List<UserProfile>> GetUsers() => users.GetAllAsync();
+    public Task<List<UserProfile>> GetUsers(CancellationToken cancellationToken) => users.GetAllAsync(cancellationToken);
 
     [HttpPost("users")]
     [Authorize(Roles = nameof(UserRole.Admin))]

@@ -11,8 +11,10 @@
   <ItemGroup>
     <PackageReference Include="MongoDB.Driver" Version="3.14.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.1.0" />
+    <!-- Used by JwtBearer, which still asks for a version with a known vulnerability. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

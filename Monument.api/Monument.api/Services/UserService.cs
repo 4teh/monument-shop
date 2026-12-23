@@ -53,9 +53,9 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
         return UserProfile.From(user);
     }
 
-    public async Task<List<UserProfile>> GetAllAsync()
+    public async Task<List<UserProfile>> GetAllAsync(CancellationToken cancellationToken)
     {
-        var users = await db.Users.Find(FilterDefinition<User>.Empty).ToListAsync();
+        var users = await db.Users.Find(FilterDefinition<User>.Empty).SortBy(u => u.CreatedAt).ToListAsync(cancellationToken);
         return users.ConvertAll(UserProfile.From);
     }
 
@@ -65,9 +65,9 @@ public class UserService(MongoContext db, JwtTokenService tokens, ILogger<UserSe
         return user is { IsActive: true } && user.TokenVersion == tokenVersion;
     }
 
-    public async Task<UserProfile?> GetProfileAsync(Guid id)
+    public async Task<UserProfile?> GetProfileAsync(Guid id, CancellationToken cancellationToken)
     {
-        var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync();
+        var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync(cancellationToken);
         return user == null ? null : UserProfile.From(user);
     }
 

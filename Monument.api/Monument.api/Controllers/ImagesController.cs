@@ -13,9 +13,9 @@ public class ImagesController(ImageService images) : ControllerBase
     private const int MaxFiles = 10;
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Get(Guid id)
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        var image = await images.FindAsync(id);
+        var image = await images.FindAsync(id, cancellationToken);
         if (image == null)
             return NotFound();
 

@@ -12,4 +12,5 @@ public class Product
     public List<string> Images { get; set; } = [];
     public string? Color { get; set; }
     public List<string>? Specifications { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

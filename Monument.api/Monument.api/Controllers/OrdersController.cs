@@ -15,38 +15,38 @@ namespace Monument.Api.Controllers;
 public class OrdersController(OrderService orders) : ControllerBase
 {
     [HttpGet]
-    public Task<List<Order>> GetAll([FromQuery] OrderStatus? status) => orders.GetAllAsync(status);
+    public Task<PagedResponse<OrderResponse>> GetPage([FromQuery] OrderQuery query, CancellationToken cancellationToken) =>
+        orders.GetPageAsync(query, cancellationToken);
+
+    [HttpGet("planned")]
+    public Task<List<OrderResponse>> GetPlanned(CancellationToken cancellationToken) => orders.GetPlannedAsync(cancellationToken);
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<Order>> GetById(Guid id) =>
-        await orders.FindAsync(id) is { } order ? order : NotFound();
+    public async Task<ActionResult<OrderResponse>> GetById(Guid id, CancellationToken cancellationToken) =>
+        await orders.FindAsync(id, cancellationToken) is { } order ? order : NotFound();
 
     [HttpGet("statistics")]
-    public Task<OrderStatistics> GetStatistics() => orders.GetStatisticsAsync();
+    public Task<OrderStatistics> GetStatistics(CancellationToken cancellationToken) => orders.GetStatisticsAsync(cancellationToken);
 
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.PublicForms)]
-    public async Task<ActionResult<Order>> Create(
+    public async Task<ActionResult<OrderTracking>> Create(
         CreateOrderRequest request,
-        [FromHeader(Name = "Idempotency-Key"), StringLength(100)] string? idempotencyKey)
-    {
-        var order = await orders.CreateAsync(request, idempotencyKey);
-        return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
-    }
+        [FromHeader(Name = "Idempotency-Key"), StringLength(100)] string? idempotencyKey) =>
+        StatusCode(StatusCodes.Status201Created, await orders.CreateAsync(request, idempotencyKey));
 
     // POST keeps the phone out of the URL, which ends up in logs and browser history.
     [HttpPost("track")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.PublicForms)]
-    public async Task<ActionResult<OrderTracking>> Track(TrackOrderRequest request) =>
-        await orders.TrackAsync(request.Number, request.Phone) is { } order
+    public async Task<ActionResult<OrderTracking>> Track(TrackOrderRequest request, CancellationToken cancellationToken) =>
+        await orders.TrackAsync(request.Number, request.Phone, cancellationToken) is { } order
             ? order
             : Problem("Замовлення не знайдено. Перевірте номер і телефон", statusCode: StatusCodes.Status404NotFound);
 
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = nameof(UserRole.Admin))]
-    public async Task<ActionResult<Order>> Update(Guid id, UpdateOrderRequest request) =>
+    public async Task<ActionResult<OrderResponse>> Update(Guid id, UpdateOrderRequest request) =>
         await orders.UpdateAsync(id, request) is { } order ? order : NotFound();
 
     [HttpDelete("{id:guid}")]
