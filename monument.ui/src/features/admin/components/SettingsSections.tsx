@@ -84,3 +84,32 @@ export const DeliverySection = ({ settings, onChange }: SectionProps) => (
     <Input as="textarea" label="Важлива примітка" className="h-24 resize-y" maxLength={1000} value={settings.deliveryNote} onChange={e => onChange({ deliveryNote: e.target.value })} />
   </div>
 );
+
+export const OrderGuideSection = ({ settings, onChange }: SectionProps) => (
+  <div className="space-y-8">
+    <ListEditor
+      title="Кроки замовлення"
+      items={settings.orderSteps}
+      newItem={{ title: 'Новий крок', description: '' }}
+      onChange={orderSteps => onChange({ orderSteps })}
+      renderFields={(step, change) => (
+        <>
+          <Cell span="sm:col-span-6" label="Назва" maxLength={200} value={step.title} onChange={e => change({ title: e.target.value })} />
+          <Cell span="sm:col-span-6" as="textarea" className="h-20 resize-y" label="Опис" maxLength={1000} value={step.description} onChange={e => change({ description: e.target.value })} />
+        </>
+      )}
+    />
+    <ListEditor
+      title="Питання й відповіді"
+      items={settings.questions}
+      newItem={{ question: 'Нове питання', answer: '' }}
+      onChange={questions => onChange({ questions })}
+      renderFields={(item, change) => (
+        <>
+          <Cell span="sm:col-span-6" label="Питання" maxLength={300} value={item.question} onChange={e => change({ question: e.target.value })} />
+          <Cell span="sm:col-span-6" as="textarea" className="h-24 resize-y" label="Відповідь" maxLength={2000} value={item.answer} onChange={e => change({ answer: e.target.value })} />
+        </>
+      )}
+    />
+  </div>
+);

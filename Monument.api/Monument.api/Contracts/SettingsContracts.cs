@@ -14,12 +14,15 @@ public record SettingsResponse(
     List<AboutStat> AboutStats,
     List<DeliveryMethod> DeliveryMethods,
     List<DeliveryRate> DeliveryRates,
-    string DeliveryNote)
+    string DeliveryNote,
+    List<OrderStep> OrderSteps,
+    List<QuestionAnswer> Questions)
 {
     public static SettingsResponse From(SiteSettings settings) => new(
         settings.Phone, settings.Email, settings.Address, settings.WorkingHoursWeekdays, settings.WorkingHoursWeekend,
         settings.AboutHistory, settings.AboutValues, settings.AboutStats,
-        settings.DeliveryMethods, settings.DeliveryRates, settings.DeliveryNote);
+        settings.DeliveryMethods, settings.DeliveryRates, settings.DeliveryNote,
+        settings.OrderSteps, settings.Questions);
 }
 
 public class ContactInfoRequest
@@ -62,4 +65,13 @@ public class DeliveryInfoRequest
 
     [StringLength(1000)]
     public string DeliveryNote { get; set; } = string.Empty;
+}
+
+public class OrderGuideRequest
+{
+    [MaxLength(20)]
+    public List<OrderStep> OrderSteps { get; set; } = [];
+
+    [MaxLength(50)]
+    public List<QuestionAnswer> Questions { get; set; } = [];
 }

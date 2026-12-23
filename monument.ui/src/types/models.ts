@@ -157,6 +157,16 @@ export interface DailyOrders {
   total: number;
 }
 
+export interface OrderStep {
+  title: string;
+  description: string;
+}
+
+export interface QuestionAnswer {
+  question: string;
+  answer: string;
+}
+
 export interface AboutValue {
   icon: string;
   title: string;
@@ -194,6 +204,8 @@ export interface SiteSettings {
   deliveryMethods: DeliveryMethod[];
   deliveryRates: DeliveryRate[];
   deliveryNote: string;
+  orderSteps: OrderStep[];
+  questions: QuestionAnswer[];
 }
 
 export interface MessageInput {

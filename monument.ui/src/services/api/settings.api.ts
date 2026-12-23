@@ -14,3 +14,7 @@ export const updateAboutSettings = async ({ aboutHistory, aboutValues, aboutStat
 export const updateDeliverySettings = async ({ deliveryMethods, deliveryRates, deliveryNote }: SiteSettings) => {
   await apiClient.patch('/settings/delivery', { deliveryMethods, deliveryRates, deliveryNote });
 };
+
+export const updateOrderGuide = async ({ orderSteps, questions }: SiteSettings) => {
+  await apiClient.patch('/settings/order-guide', { orderSteps, questions });
+};

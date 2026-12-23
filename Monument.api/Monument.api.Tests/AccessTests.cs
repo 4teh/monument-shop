@@ -37,6 +37,7 @@ public class AccessTests(ApiFixture api)
         { "PATCH", "settings/contact" },
         { "PATCH", "settings/about" },
         { "PATCH", "settings/delivery" },
+        { "PATCH", "settings/order-guide" },
         { "GET", "messages" },
         { "GET", "messages/statistics" },
         { "PATCH", $"messages/{Guid.Empty}/read" },
