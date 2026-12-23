@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Input } from '@/components/shared/Input';
 import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_LABELS } from '@/features/orders/orderLabels';
+import { PaymentBadge } from '@/features/payments/PaymentBadge';
+import { PAYMENT_STATUS_LABELS } from '@/features/payments/paymentLabels';
 import { updateOrder } from '@/services/api/orders.api';
 import type { Order, OrderStatus, OrderUpdate } from '@/types/models';
-import { formatPrice, phoneHref } from '@/utils/format';
+import { formatDateTime, formatPrice, phoneHref } from '@/utils/format';
 import { getFieldErrors } from '@/utils/apiError';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { FormCard } from './FormCard';
@@ -52,6 +54,24 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
             {order.paymentMethod && <Detail label="Оплата">{PAYMENT_LABELS[order.paymentMethod]}</Detail>}
             {order.customerComment && <Detail label="Коментар клієнта">{order.customerComment}</Detail>}
           </dl>
+
+          {order.payments.length > 0 && (
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-4">
+                <h2 className="font-medium text-slate-900">Онлайн-платежі</h2>
+                <PaymentBadge order={order} />
+              </div>
+              <ul className="space-y-2">
+                {order.payments.map(payment => (
+                  <li key={payment.id} className="flex flex-wrap justify-between gap-x-4 text-slate-600">
+                    <span>{formatDateTime(payment.completedAt ?? payment.createdAt)}, {PAYMENT_STATUS_LABELS[payment.status].toLowerCase()}</span>
+                    <span className="tabular-nums">{formatPrice(payment.amount)}</span>
+                    {payment.transactionId && <span className="w-full break-all font-mono text-xs text-slate-500">{payment.transactionId}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div>
             <ul className="space-y-2">

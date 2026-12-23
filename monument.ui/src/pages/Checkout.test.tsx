@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as ordersApi from '@/services/api/orders.api';
+import * as paymentsApi from '@/services/api/payments.api';
 import * as productsApi from '@/services/api/products.api';
 import { apiError, fillCart, product, renderPage } from '@/test/utils';
 import type { OrderTracking } from '@/types/models';
@@ -17,7 +18,10 @@ const fillContacts = async (user: UserEvent) => {
 const submit = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Підтвердити замовлення' }));
 const renderCheckout = () => renderPage(<Checkout />, [product('a', 1000)]);
 
-beforeEach(() => fillCart({ productId: 'a', quantity: 2 }));
+beforeEach(() => {
+  fillCart({ productId: 'a', quantity: 2 });
+  vi.spyOn(paymentsApi, 'getPaymentMethods').mockResolvedValue(['cash', 'bankTransfer', 'online']);
+});
 
 it('sends the order, clears the cart and opens the confirmation', async () => {
   createOrder.mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
@@ -110,4 +114,39 @@ it('returns to the cart when there is nothing to order', async () => {
   await renderCheckout();
 
   expect(screen.getByText('Сторінка кошика')).toBeTruthy();
+});
+
+const payOnline = async (startPayment: () => Promise<string>) => {
+  createOrder.mockResolvedValue({ number: 'GS-1234567' } as OrderTracking);
+  vi.spyOn(paymentsApi, 'startPayment').mockImplementation(startPayment);
+  const user = await renderCheckout();
+  await fillContacts(user);
+  await user.click(screen.getByLabelText('Самовивіз із майстерні'));
+  await user.click(screen.getByLabelText('Карткою онлайн'));
+  await user.click(screen.getByRole('button', { name: 'Перейти до оплати' }));
+};
+
+it('opens the payment right after an order paid online', async () => {
+  await payOnline(async () => '/pay/p1');
+
+  expect(await screen.findByText('Сторінка оплати')).toBeTruthy();
+  expect(paymentsApi.startPayment).toHaveBeenCalledWith('GS-1234567', '0501112233');
+  expect(localStorage.getItem('cart')).toBe('[]');
+});
+
+it('keeps the order when the payment does not open', async () => {
+  await payOnline(() => Promise.reject(new Error()));
+
+  expect(await screen.findByText('Замовлення прийнято')).toBeTruthy();
+  expect(createOrder).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem('cart')).toBe('[]');
+});
+
+it('hides online payment when it is turned off, even if the draft has it', async () => {
+  sessionStorage.setItem('checkout', JSON.stringify({ paymentMethod: 'online' }));
+  vi.spyOn(paymentsApi, 'getPaymentMethods').mockResolvedValue(['cash', 'bankTransfer']);
+  await renderCheckout();
+
+  expect(screen.queryByLabelText('Карткою онлайн')).toBeNull();
+  expect(screen.getByLabelText<HTMLInputElement>('Готівкою при отриманні').checked).toBe(true);
 });

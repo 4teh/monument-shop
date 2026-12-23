@@ -1,10 +1,12 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { ButtonLink } from '@/components/shared/Button';
+import { PayButton } from '@/features/payments/PayButton';
+import type { OrderKey } from '@/features/payments/useStartPayment';
 import { usePageTitle } from '@/utils/usePageTitle';
 
 export const OrderSuccess = () => {
   usePageTitle('Дякуємо за замовлення');
-  const state = useLocation().state as { number?: string; phone?: string } | null;
+  const state = useLocation().state as (OrderKey & { isUnpaid?: boolean }) | null;
   if (!state?.number) return <Navigate to="/" replace />;
 
   return (
@@ -13,7 +15,8 @@ export const OrderSuccess = () => {
       <p className="text-slate-500 mb-8 max-w-md">Менеджер зателефонує в робочий час, щоб підтвердити деталі. Збережіть номер: за ним можна перевірити статус.</p>
       <p className="text-3xl font-mono font-bold text-gold bg-white border border-slate-200 rounded-2xl px-8 py-5 mb-8 select-all">{state.number}</p>
       <div className="flex flex-wrap justify-center gap-3">
-        <ButtonLink to="/track" state={state} variant="gold">Перевірити статус</ButtonLink>
+        {state.isUnpaid && <PayButton order={{ number: state.number, phone: state.phone }} />}
+        <ButtonLink to="/track" state={state} variant={state.isUnpaid ? 'secondary' : 'gold'}>Перевірити статус</ButtonLink>
         <ButtonLink to="/" variant="secondary">До каталогу</ButtonLink>
       </div>
     </section>

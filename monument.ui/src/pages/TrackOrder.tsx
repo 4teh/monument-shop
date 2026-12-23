@@ -4,7 +4,9 @@ import { useLocation } from 'react-router-dom';
 import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Input';
-import { STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
+import { isClosed, STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
+import { PayButton } from '@/features/payments/PayButton';
+import { getShownPayment, needsRefund, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_VARIANTS } from '@/features/payments/paymentLabels';
 import { trackOrder } from '@/services/api/orders.api';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatDate, formatPrice } from '@/utils/format';
@@ -16,6 +18,8 @@ export const TrackOrder = () => {
   const [number, setNumber] = useState(initial?.number ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
   const { mutate, data: order, error, isPending } = useMutation({ mutationFn: () => trackOrder(number, phone) });
+
+  const payment = order && getShownPayment(order);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -53,6 +57,13 @@ export const TrackOrder = () => {
             ))}
           </ul>
           <p className="flex justify-between border-t border-slate-100 mt-4 pt-4 font-bold"><span>Разом</span><span className="tabular-nums">{formatPrice(order.totalPrice)}</span></p>
+          {payment && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <Badge variant={PAYMENT_STATUS_VARIANTS[payment]}>{PAYMENT_STATUS_LABELS[payment]}</Badge>
+              {payment !== 'paid' && !isClosed(order.status) && <PayButton order={{ number: order.number, phone }} />}
+              {needsRefund(order) && <p className="text-sm text-slate-600">Менеджер зв'яжеться з вами, щоб повернути кошти.</p>}
+            </div>
+          )}
         </div>
       )}
     </section>

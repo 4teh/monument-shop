@@ -1,4 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shared/Table';
+import { PaymentBadge } from '@/features/payments/PaymentBadge';
 import type { Order } from '@/types/models';
 import { formatDate, formatPrice } from '@/utils/format';
 import { DeadlineBadge } from './DeadlineBadge';
@@ -39,12 +40,15 @@ export const OrdersTable = ({ orders, actions }: OrdersTableProps) => (
             <div className="text-slate-900 font-medium">{order.productName}</div>
             <div className={noteClass}>{order.quantity} шт.</div>
           </TableCell>
-          <TableCell className="tabular-nums text-slate-900 whitespace-nowrap">{formatPrice(order.totalPrice)}</TableCell>
+          <TableCell className="tabular-nums text-slate-900 whitespace-nowrap">
+            <div>{formatPrice(order.totalPrice)}</div>
+            <PaymentBadge order={order} />
+          </TableCell>
           <TableCell><DeadlineBadge order={order} /></TableCell>
           <TableCell><StatusBadge status={order.status} /></TableCell>
           {actions && (
             <TableCell>
-              <RowActions onEdit={() => actions.onEdit(order)} onDelete={actions.onDelete && (() => actions.onDelete?.(order))} confirmText={`Видалити замовлення ${order.number}?`} />
+              <RowActions onEdit={() => actions.onEdit(order)} onDelete={actions.onDelete && order.paymentStatus !== 'paid' ? (() => actions.onDelete?.(order)) : undefined} confirmText={`Видалити замовлення ${order.number}?`} />
             </TableCell>
           )}
         </TableRow>

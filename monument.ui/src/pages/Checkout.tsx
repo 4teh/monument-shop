@@ -9,6 +9,8 @@ import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/features/orders/orderLabels';
 import { PHONE_FIELD } from '@/features/orders/phoneField';
 import { useCartItems } from '@/features/orders/useCartItems';
 import { useCreateOrder } from '@/features/orders/useCreateOrder';
+import { useStartPayment } from '@/features/payments/useStartPayment';
+import { usePaymentMethods } from '@/services/queries';
 import type { DeliveryType, PaymentMethod } from '@/types/models';
 import { getApiErrorMessage, getFieldErrors } from '@/utils/apiError';
 import { formatPrice } from '@/utils/format';
@@ -18,24 +20,28 @@ import { useSessionDraft } from '@/utils/useSessionDraft';
 interface RadioGroupProps<T extends string> {
   legend: string;
   name: string;
-  options: Record<T, string>;
+  options: T[];
+  labels: Record<T, string>;
   value: T;
   onChange: (value: T) => void;
 }
 
-const RadioGroup = <T extends string>({ legend, name, options, value, onChange }: RadioGroupProps<T>) => (
+const RadioGroup = <T extends string>({ legend, name, options, labels, value, onChange }: RadioGroupProps<T>) => (
   <fieldset>
     <legend className="text-lg font-serif font-bold text-slate-900 mb-3">{legend}</legend>
     <div className="space-y-2">
-      {(Object.keys(options) as T[]).map(key => (
+      {options.map(key => (
         <label key={key} className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 cursor-pointer transition-colors ${value === key ? 'border-gold bg-gold/5' : 'border-slate-200 hover:border-slate-300'}`}>
           <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} className="accent-gold w-4 h-4" />
-          <span className="font-medium text-slate-800">{options[key]}</span>
+          <span className="font-medium text-slate-800">{labels[key]}</span>
         </label>
       ))}
     </div>
   </fieldset>
 );
+
+const DELIVERY_TYPES = Object.keys(DELIVERY_LABELS) as DeliveryType[];
+const OFFLINE_METHODS: PaymentMethod[] = ['cash', 'bankTransfer'];
 
 const EMPTY_FORM = {
   name: '', phone: '', email: '', address: '', comment: '',
@@ -50,9 +56,18 @@ export const Checkout = () => {
   const { items, missingIds, total, isLoading, hasError } = useCartItems();
 
   const [form, setForm, clearDraft] = useSessionDraft('checkout', EMPTY_FORM);
-  const { deliveryType, paymentMethod } = form;
-  const { mutate, error, isPending, isSuccess } = useCreateOrder(order => {
-    navigate('/order-success', { replace: true, state: { number: order.number, phone: form.phone } });
+  const { deliveryType } = form;
+  const { data: paymentMethods = OFFLINE_METHODS } = usePaymentMethods();
+  // The draft may hold a method that is turned off now.
+  const paymentMethod = paymentMethods.includes(form.paymentMethod) ? form.paymentMethod : 'cash';
+
+  const { mutateAsync: openPayment } = useStartPayment();
+  const { mutate, error, isPending, isSuccess } = useCreateOrder(async ({ number }) => {
+    const order = { number, phone: form.phone };
+    const isOnline = paymentMethod === 'online';
+    // The order exists already: if the payment does not open, the customer can start it from the next page.
+    const isOpened = isOnline && await openPayment(order).then(() => true, () => false);
+    if (!isOpened) navigate('/order-success', { replace: true, state: { ...order, isUnpaid: isOnline } });
     clear();
     clearDraft();
   });
@@ -99,13 +114,13 @@ export const Checkout = () => {
           </div>
 
           <div className="space-y-4">
-            <RadioGroup legend="Отримання" name="delivery" options={DELIVERY_LABELS} value={deliveryType} onChange={deliveryType => setForm({ ...form, deliveryType })} />
+            <RadioGroup legend="Отримання" name="delivery" options={DELIVERY_TYPES} labels={DELIVERY_LABELS} value={deliveryType} onChange={deliveryType => setForm({ ...form, deliveryType })} />
             {deliveryType !== 'pickup' && (
               <Input label="Адреса" name="address" required maxLength={300} autoComplete="street-address" placeholder="Область, населений пункт, адреса" error={fieldErrors.deliveryAddress} value={form.address} onChange={handleChange} />
             )}
           </div>
 
-          <RadioGroup legend="Оплата" name="payment" options={PAYMENT_LABELS} value={paymentMethod} onChange={paymentMethod => setForm({ ...form, paymentMethod })} />
+          <RadioGroup legend="Оплата" name="payment" options={paymentMethods} labels={PAYMENT_LABELS} value={paymentMethod} onChange={paymentMethod => setForm({ ...form, paymentMethod })} />
 
           <Input as="textarea" label="Коментар (необов'язково)" name="comment" maxLength={2000} placeholder="Розміри, напис, побажання до оформлення" className="h-28 resize-none" error={fieldErrors.comment} value={form.comment} onChange={handleChange} />
         </div>
@@ -126,7 +141,7 @@ export const Checkout = () => {
           </div>
           <p className="text-xs text-slate-500 mb-6">Без вартості доставки й монтажу. Менеджер зателефонує, щоб усе підтвердити.</p>
           <Button type="submit" variant="goldBright" size="lg" className="w-full" disabled={isPending}>
-            {isPending ? 'Відправляємо...' : 'Підтвердити замовлення'}
+            {isPending ? 'Відправляємо...' : paymentMethod === 'online' ? 'Перейти до оплати' : 'Підтвердити замовлення'}
           </Button>
         </aside>
       </form>

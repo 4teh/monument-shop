@@ -19,5 +19,7 @@ services:
         sync: false # asked on creation
       - key: Seed__DemoCatalog
         value: "true"
+      - key: Payments__Provider # demo: orders become paid, but no money is charged
+        value: Fake
       - key: VITE_DEMO # Render passes variables to Docker as build arguments
         value: "true"

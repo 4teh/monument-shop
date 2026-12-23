@@ -18,6 +18,7 @@ export default defineConfig({
         MongoDb__DatabaseName: 'MonumentE2E',
         Admin__Password: 'e2e-password',
         Seed__DemoCatalog: 'true',
+        Payments__Provider: 'Fake',
       },
     },
     {

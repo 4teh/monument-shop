@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { markMessageAsRead } from '@/services/api/messages.api';
 import { useMessages, useMessageStatistics } from '@/services/queries';
 import type { ContactMessage } from '@/types/models';
+import { formatDateTime } from '@/utils/format';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 import { AdminHeader } from './AdminHeader';
 import { EmptyState } from './EmptyState';
@@ -12,8 +13,6 @@ import { Kpi, KpiBar } from './Kpi';
 import { MessageDetails } from './MessageDetails';
 import { Pagination } from './Pagination';
 import { QueryStatus } from './QueryStatus';
-
-const formatDateTime = (iso: string) => new Date(iso).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' });
 
 export const AdminMessages = () => {
   const [page, setPage] = useState(1);

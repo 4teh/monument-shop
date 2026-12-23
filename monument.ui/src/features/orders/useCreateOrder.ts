@@ -9,7 +9,7 @@ import type { CreateOrderRequest, OrderTracking } from '@/types/models';
 const createKey = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
 
 /** Sending the same order again, for example after a timeout, does not create a second one. */
-export const useCreateOrder = (onSuccess: (order: OrderTracking) => void) => {
+export const useCreateOrder = (onSuccess: (order: OrderTracking) => void | Promise<void>) => {
   const last = useRef({ body: '', key: '' });
 
   return useMutation({
