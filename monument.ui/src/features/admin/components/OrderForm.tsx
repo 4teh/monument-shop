@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Input } from '@/components/shared/Input';
-import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_LABELS } from '@/features/orders/orderLabels';
+import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STAGE_LABELS, STAGES, STATUS_LABELS } from '@/features/orders/orderLabels';
 import { PaymentBadge } from '@/features/payments/PaymentBadge';
 import { PAYMENT_STATUS_LABELS } from '@/features/payments/paymentLabels';
 import { updateOrder } from '@/services/api/orders.api';
-import type { Order, OrderStatus, OrderUpdate } from '@/types/models';
+import type { Order, OrderStatus, OrderUpdate, ProductionStage } from '@/types/models';
 import { formatDateTime, formatPrice, phoneHref } from '@/utils/format';
 import { getFieldErrors } from '@/utils/apiError';
 import { useAdminMutation } from '../hooks/useAdminMutation';
@@ -24,6 +24,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
   const [form, setForm] = useState<OrderUpdate>({
     status: order.status,
     completionDate: order.completionDate,
+    stage: order.stages.at(-1)?.stage,
     notes: order.notes,
   });
   const { mutate: save, error, isPending } = useAdminMutation(() => updateOrder(order.id, form), {
@@ -92,6 +93,10 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
         <div className="space-y-5">
           <Input as="select" label="Статус замовлення" disabled={isClosed(order.status)} value={form.status} onChange={e => setForm({ ...form, status: e.target.value as OrderStatus })}>
             {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+          </Input>
+          <Input as="select" label="Етап виготовлення" value={form.stage ?? ''} onChange={e => setForm({ ...form, stage: (e.target.value || undefined) as ProductionStage | undefined })}>
+            <option value="">Ще не почато</option>
+            {STAGES.map(stage => <option key={stage} value={stage}>{STAGE_LABELS[stage]}</option>)}
           </Input>
           <DateField
             label="Дедлайн (клієнт бачить як дату готовності)"

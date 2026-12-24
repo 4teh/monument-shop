@@ -119,12 +119,17 @@ public class OrderService(
     /// <summary>A completed or cancelled order is closed: its status is final, the notes and the deadline are not.</summary>
     public async Task<OrderResponse?> UpdateAsync(Guid id, UpdateOrderRequest request)
     {
+        // The days of the stages passed before are kept. Two employees saving at the same moment is unlikely,
+        // and the later save would only move a day.
+        var passed = await db.Orders.Find(o => o.Id == id).Project(o => o.Stages).FirstOrDefaultAsync() ?? [];
+
         // The rule is a part of the filter, so two employees cannot get around it at the same time.
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
             o => o.Id == id && (o.Status == request.Status || Order.OpenStatuses.Contains(o.Status)),
             Builders<Order>.Update
                 .Set(o => o.Status, request.Status!.Value)
                 .Set(o => o.CompletionDate, request.CompletionDate)
+                .Set(o => o.Stages, StageMark.UpTo(request.Stage, passed, DateTime.UtcNow))
                 .Set(o => o.Notes, request.Notes),
             new() { ReturnDocument = ReturnDocument.After });
 

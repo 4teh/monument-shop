@@ -114,6 +114,14 @@ export interface PaymentAttempt {
   completedAt?: string;
 }
 
+export type ProductionStage = 'sketchApproved' | 'stoneReady' | 'engraved' | 'ready' | 'installed';
+
+/** A stage already passed and the day it was reached. */
+export interface StageMark {
+  stage: ProductionStage;
+  at: string;
+}
+
 export interface OrderMessage {
   id: string;
   author: 'customer' | 'staff';
@@ -130,6 +138,8 @@ export interface CustomerOrder extends OrderTracking {
   paymentMethod?: PaymentMethod;
   /** The expected date, only while the order is open. */
   completionDate?: string;
+  /** Empty for a cancelled order. */
+  stages: StageMark[];
   messages: OrderMessage[];
   /** The workshop answered, and the answer has not been on the customer's screen yet. */
   hasUnreadReply: boolean;
@@ -149,6 +159,7 @@ export interface Order extends OrderTracking {
   payments: PaymentAttempt[];
   messages: OrderMessage[];
   hasUnreadMessage: boolean;
+  stages: StageMark[];
   /** The date the order has to be ready by. */
   completionDate?: string;
   notes?: string;
@@ -160,7 +171,10 @@ export interface OrderQuery extends PageQuery {
   search?: string;
 }
 
-export type OrderUpdate = Pick<Order, 'status' | 'completionDate' | 'notes'>;
+export type OrderUpdate = Pick<Order, 'status' | 'completionDate' | 'notes'> & {
+  /** The last stage reached, none while the work has not started. */
+  stage?: ProductionStage;
+};
 
 export interface OrderStatistics {
   totalOrders: number;

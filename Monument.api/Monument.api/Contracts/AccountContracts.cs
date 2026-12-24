@@ -28,6 +28,7 @@ public record CustomerOrder(
     PaymentMethod? PaymentMethod,
     PaymentStatus? PaymentStatus,
     DateTime? CompletionDate,
+    List<StageResponse> Stages,
     List<OrderMessageResponse> Messages,
     bool HasUnreadReply)
 {
@@ -35,6 +36,7 @@ public record CustomerOrder(
         order.Id, order.Number, order.Date, order.Status, ItemsOf(order), order.TotalPrice, order.CustomerComment,
         order.DeliveryType, order.DeliveryAddress, order.PaymentMethod, order.PaymentStatus,
         Order.OpenStatuses.Contains(order.Status) ? order.CompletionDate : null,
+        order.Status == OrderStatus.Cancelled ? [] : order.Stages.ConvertAll(StageResponse.From),
         order.Messages.ConvertAll(OrderMessageResponse.From), order.HasUnreadReply);
 
     // Orders created before the cart existed have no item list.

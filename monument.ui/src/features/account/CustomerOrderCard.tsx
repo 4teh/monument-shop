@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Badge } from '@/components/shared/Badge';
 import { MessageThread } from '@/features/orders/MessageThread';
+import { OrderProgress } from './OrderProgress';
 import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
 import { PayButton } from '@/features/payments/PayButton';
 import { getShownPayment, needsRefund, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_VARIANTS } from '@/features/payments/paymentLabels';
@@ -52,6 +53,13 @@ export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phon
           <Badge variant={STATUS_VARIANTS[order.status]}>{TRACKING_LABELS[order.status]}</Badge>
         </div>
       </div>
+
+      {order.status !== 'cancelled' && (
+        <div className={sectionClass}>
+          <h3 className="mb-3 font-bold text-slate-900">Хід виготовлення</h3>
+          <OrderProgress order={order} />
+        </div>
+      )}
 
       <div className={`${sectionClass} text-sm`}>
         <ul className="space-y-2">

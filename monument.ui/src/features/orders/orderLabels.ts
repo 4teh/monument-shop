@@ -1,4 +1,4 @@
-import type { DeliveryType, OrderStatus, PaymentMethod } from '@/types/models';
+import type { DeliveryType, OrderStatus, PaymentMethod, ProductionStage } from '@/types/models';
 
 export const DELIVERY_LABELS: Record<DeliveryType, string> = {
   pickup: 'Самовивіз із майстерні',
@@ -37,3 +37,14 @@ export const STATUS_VARIANTS = {
   completed: 'green',
   cancelled: 'red',
 } as const satisfies Record<OrderStatus, string>;
+
+/** The steps of making a monument, in order. */
+export const STAGE_LABELS: Record<ProductionStage, string> = {
+  sketchApproved: 'Ескіз погоджено',
+  stoneReady: 'Камінь підготовлено',
+  engraved: 'Гравіювання виконано',
+  ready: "Пам'ятник готовий",
+  installed: 'Встановлено',
+};
+
+export const STAGES = Object.keys(STAGE_LABELS) as ProductionStage[];
