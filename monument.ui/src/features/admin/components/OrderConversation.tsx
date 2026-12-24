@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { MessageThread } from '@/features/orders/MessageThread';
-import { markOrderMessagesAsRead, sendOrderReply } from '@/services/api/orders.api';
+import { getOrderFile, markOrderMessagesAsRead, sendOrderFiles, sendOrderReply } from '@/services/api/orders.api';
 import { useOrder } from '@/services/queries';
-import type { Order } from '@/types/models';
+import type { MessageDraft, Order } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 
 /** Reads the order itself: the one in the open form does not get new messages. */
@@ -13,7 +13,7 @@ export const OrderConversation = ({ order }: { order: Order }) => {
     invalidates: ['orders'],
     errorMessage: 'Не вдалося позначити повідомлення прочитаним',
   });
-  const { mutate: reply, isPending } = useAdminMutation((text: string) => sendOrderReply(order.id, text), {
+  const { mutate: reply, isPending } = useAdminMutation((draft: MessageDraft) => (draft.files.length > 0 ? sendOrderFiles(order.id, draft) : sendOrderReply(order.id, draft.text)), {
     invalidates: ['orders'],
     errorMessage: 'Не вдалося надіслати відповідь',
   });
@@ -32,7 +32,8 @@ export const OrderConversation = ({ order }: { order: Order }) => {
         emptyText="Клієнт ще нічого не писав. Ваше повідомлення він побачить у своєму кабінеті."
         placeholder="Відповідь клієнтові"
         isSending={isPending}
-        onSend={(text, onSent) => reply(text, { onSuccess: onSent })}
+        onSend={(draft, onSent) => reply(draft, { onSuccess: onSent })}
+        loadFile={fileId => getOrderFile(order.id, fileId)}
       />
     </section>
   );

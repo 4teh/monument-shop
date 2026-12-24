@@ -46,6 +46,20 @@ public class AccountController(AccountService accounts, OrderMessageService orde
     public async Task<IActionResult> MarkRepliesAsRead(Guid id, MarkMessagesReadRequest request) =>
         await orders.MarkReplyAsReadAsync(id, User.GetPhone(), request.Count!.Value) ? NoContent() : NotFound();
 
+    [HttpPost("orders/{id:guid}/files")]
+    [EnableRateLimiting(RateLimits.PublicForms)]
+    [RequestSizeLimit(OrderMessageService.MaxFilesPerMessage * ImageService.MaxFileSize)]
+    public async Task<ActionResult<CustomerOrder>> AddFiles(Guid id, [FromForm] OrderFilesRequest request) =>
+        await orders.AddFromCustomerAsync(id, User.GetPhone(), request.Text, request.Files.ToImageFiles()) is { } order ? order : NotFound();
+
+    [HttpGet("orders/{id:guid}/files/{fileId:guid}")]
+    public async Task<IActionResult> GetFile(Guid id, Guid fileId, CancellationToken cancellationToken) =>
+        await orders.FindCustomerFileAsync(id, User.GetPhone(), fileId, cancellationToken) is { } file ? this.PrivateFile(file) : NotFound();
+
+    [HttpPost("orders/{id:guid}/messages/{messageId:guid}/approval")]
+    public async Task<ActionResult<CustomerOrder>> Approve(Guid id, Guid messageId) =>
+        await orders.ApproveAsync(id, User.GetPhone(), messageId) is { } order ? order : NotFound();
+
     [HttpPost("orders/{id:guid}/messages")]
     [EnableRateLimiting(RateLimits.PublicForms)]
     public async Task<ActionResult<CustomerOrder>> AddMessage(Guid id, OrderMessageRequest request) =>

@@ -39,7 +39,7 @@ it('sends a wish and shows the answer of the workshop', async () => {
   const send = vi.spyOn(accountApi, 'sendCustomerMessage').mockResolvedValue();
   const user = await renderPage(<Account />);
   await user.type(screen.getByLabelText('Повідомлення'), 'Висоту 110 см');
-  getOrders.mockResolvedValue([{ ...order, messages: [{ id: 'm1', author: 'staff', text: 'Зробимо', createdAt: '2030-01-02T00:00:00Z' }] }]);
+  getOrders.mockResolvedValue([{ ...order, messages: [{ id: 'm1', author: 'staff', text: 'Зробимо', files: [], asksApproval: false, createdAt: '2030-01-02T00:00:00Z' }] }]);
   await user.click(screen.getByRole('button', { name: 'Надіслати' }));
 
   expect(await screen.findByText('Зробимо')).toBeTruthy();
@@ -58,7 +58,7 @@ it('asks to sign in again when the session has expired', async () => {
 
 it('marks a new answer of the workshop and shows the expected date', async () => {
   saveCustomerSession({ token: 't', phone: '0501112233' });
-  const answered = { ...order, completionDate: '2031-03-15T00:00:00Z', messages: [{ id: 'm1', author: 'staff' as const, text: 'Зробимо', createdAt: '2030-01-02T00:00:00Z' }] };
+  const answered = { ...order, completionDate: '2031-03-15T00:00:00Z', messages: [{ id: 'm1', author: 'staff' as const, text: 'Зробимо', files: [], asksApproval: false, createdAt: '2030-01-02T00:00:00Z' }] };
   getOrders.mockResolvedValueOnce([{ ...answered, hasUnreadReply: true }]).mockResolvedValue([answered]);
   const markAsRead = vi.spyOn(accountApi, 'markRepliesAsRead').mockResolvedValue();
   await renderPage(<Account />);
@@ -96,4 +96,24 @@ it('shows the stages passed with their days and installation only when it was or
   expect(progress.getByText('Ескіз погоджено').parentElement!.textContent).toContain('05.01.2030');
   expect(progress.getByText('Камінь підготовлено').parentElement!.textContent).not.toMatch(/\d{2}\.\d{2}/);
   expect(progress.queryByText('Встановлено')).toBeNull();
+});
+
+it('shows the sketch of the workshop, approves it and sends a photo', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  const sketch = { id: 'm1', author: 'staff' as const, text: 'Ескіз', files: [{ id: 'f1', fileName: 'sketch.png' }], asksApproval: true, createdAt: '2030-01-02T00:00:00Z' };
+  getOrders.mockResolvedValue([{ ...order, messages: [sketch] }]);
+  const getFile = vi.spyOn(accountApi, 'getCustomerFile').mockResolvedValue(new Blob(['png']));
+  const approve = vi.spyOn(accountApi, 'approveSketch').mockResolvedValue();
+  const sendFiles = vi.spyOn(accountApi, 'sendCustomerFiles').mockResolvedValue();
+  const user = await renderPage(<Account />);
+
+  expect(await screen.findByRole('img', { name: 'sketch.png' })).toBeTruthy();
+  expect(getFile).toHaveBeenCalledWith('o1', 'f1');
+  await user.click(screen.getByRole('button', { name: 'Погоджую ескіз' }));
+  await waitFor(() => expect(approve).toHaveBeenCalledWith('o1', 'm1'));
+
+  const photo = new File(['jpg'], 'portrait.jpg', { type: 'image/jpeg' });
+  await user.upload(screen.getByLabelText('Додати фото'), photo);
+  await user.click(screen.getByRole('button', { name: 'Надіслати' }));
+  await waitFor(() => expect(sendFiles).toHaveBeenCalledWith('o1', { text: '', files: [photo], asksApproval: false }));
 });

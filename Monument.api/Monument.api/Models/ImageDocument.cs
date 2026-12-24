@@ -9,6 +9,9 @@ public class ImageDocument
     public string Category { get; set; } = "other";
     public long Size { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Set for a file of an order's conversation: only its customer and the staff may open it.</summary>
+    public Guid? OrderId { get; set; }
 }
 
 public enum ImageCategory
@@ -17,5 +20,6 @@ public enum ImageCategory
     Materials,
     Categories,
     Gallery,
-    Other
+    Other,
+    Orders
 }

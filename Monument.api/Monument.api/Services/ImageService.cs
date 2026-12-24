@@ -15,8 +15,40 @@ public class ImageService(MongoContext db)
 
     private const string UrlPrefix = "/api/images/";
 
+    /// <summary>Only images of the site: files of orders are not public.</summary>
     public Task<ImageDocument?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Images.Find(i => i.Id == id).FirstOrDefaultAsync(cancellationToken)!;
+        db.Images.Find(i => i.Id == id && i.OrderId == null).FirstOrDefaultAsync(cancellationToken)!;
+
+    public Task<ImageDocument?> FindOrderFileAsync(Guid orderId, Guid id, CancellationToken cancellationToken) =>
+        db.Images.Find(i => i.Id == id && i.OrderId == orderId).FirstOrDefaultAsync(cancellationToken)!;
+
+    public Task<long> CountOrderFilesAsync(Guid orderId) => db.Images.CountDocumentsAsync(i => i.OrderId == orderId);
+
+    /// <returns>The files saved, or the reason the first bad file was refused: then nothing is saved.</returns>
+    public async Task<(List<MessageFile> Files, string? Error)> SaveOrderFilesAsync(Guid orderId, IEnumerable<ImageFile> files)
+    {
+        var images = new List<ImageDocument>();
+        foreach (var file in files)
+        {
+            var (image, error) = await ReadAsync(file, ImageCategory.Orders);
+            if (image == null)
+                return ([], $"{file.Name}: {error}");
+
+            image.OrderId = orderId;
+            images.Add(image);
+        }
+
+        await db.Images.InsertManyAsync(images);
+        return (images.ConvertAll(i => new MessageFile { Id = i.Id, FileName = i.FileName }), null);
+    }
+
+    public Task DeleteOrderFilesAsync(Guid orderId, IEnumerable<Guid>? ids = null)
+    {
+        var filter = Builders<ImageDocument>.Filter.Where(i => i.OrderId == orderId);
+        if (ids != null)
+            filter &= Builders<ImageDocument>.Filter.In(i => i.Id, ids);
+        return db.Images.DeleteManyAsync(filter);
+    }
 
     public async Task<ImageUploadResult> SaveAsync(IEnumerable<ImageFile> files, ImageCategory category)
     {
@@ -58,7 +90,8 @@ public class ImageService(MongoContext db)
     public async Task<long> DeleteAbandonedAsync(DateTime uploadedBefore, CancellationToken cancellationToken)
     {
         // Before the links are read: an image attached in between is then in the links.
-        var old = await db.Images.Find(i => i.CreatedAt < uploadedBefore).Project(i => i.Id).ToListAsync(cancellationToken);
+        // Files of orders belong to their conversation, not to the catalog.
+        var old = await db.Images.Find(i => i.CreatedAt < uploadedBefore && i.OrderId == null).Project(i => i.Id).ToListAsync(cancellationToken);
         if (old.Count == 0)
             return 0;
 

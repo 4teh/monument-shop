@@ -14,6 +14,7 @@ namespace Monument.Api.Services;
 public class OrderService(
     MongoContext db,
     PaymentService payments,
+    ImageService images,
     IHubContext<DataSyncHub, IDataSyncClient> hub,
     ILogger<OrderService> logger)
 {
@@ -155,6 +156,7 @@ public class OrderService(
             return false;
         }
 
+        await images.DeleteOrderFilesAsync(id);
         logger.LogInformation("Order {Id} deleted", id);
         await hub.Clients.Group(DataSyncHub.Staff).OrdersChanged();
         return true;

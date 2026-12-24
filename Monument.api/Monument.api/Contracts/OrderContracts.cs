@@ -118,12 +118,32 @@ public record StageResponse(ProductionStage Stage, DateTime At)
     public static StageResponse From(StageMark mark) => new(mark.Stage, mark.At);
 }
 
-public record OrderMessageResponse(Guid Id, MessageAuthor Author, string Text, DateTime CreatedAt)
+public record OrderMessageResponse(
+    Guid Id, MessageAuthor Author, string Text, List<MessageFileResponse> Files, bool AsksApproval, DateTime? ApprovedAt, DateTime CreatedAt)
 {
-    public static OrderMessageResponse From(OrderMessage message) => new(message.Id, message.Author, message.Text, message.CreatedAt);
+    public static OrderMessageResponse From(OrderMessage message) => new(
+        message.Id, message.Author, message.Text, message.Files.ConvertAll(MessageFileResponse.From),
+        message.AsksApproval, message.ApprovedAt, message.CreatedAt);
+}
+
+public record MessageFileResponse(Guid Id, string FileName)
+{
+    public static MessageFileResponse From(MessageFile file) => new(file.Id, file.FileName);
 }
 
 public record OrderMessageRequest([Required, StringLength(2000)] string Text);
+
+/// <summary>A message with pictures, sent as a form. The text may be empty.</summary>
+public class OrderFilesRequest
+{
+    public List<IFormFile> Files { get; set; } = [];
+
+    [StringLength(2000)]
+    public string? Text { get; set; }
+
+    /// <summary>Only from the staff: the customer is asked to approve the sketch.</summary>
+    public bool AsksApproval { get; set; }
+}
 
 /// <summary>The count tells which messages were on the screen: one that came in the meantime stays unread.</summary>
 public record MarkMessagesReadRequest([Required, Range(0, int.MaxValue)] int? Count);

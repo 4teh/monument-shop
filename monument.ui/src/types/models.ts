@@ -122,11 +122,27 @@ export interface StageMark {
   at: string;
 }
 
+export interface MessageFile {
+  id: string;
+  fileName: string;
+}
+
 export interface OrderMessage {
   id: string;
   author: 'customer' | 'staff';
   text: string;
+  files: MessageFile[];
+  /** The workshop sent a sketch and waits for the customer to approve it. */
+  asksApproval: boolean;
+  approvedAt?: string;
   createdAt: string;
+}
+
+/** What the form of a conversation sends. */
+export interface MessageDraft {
+  text: string;
+  files: File[];
+  asksApproval: boolean;
 }
 
 /** An order as its customer sees it in the account. */

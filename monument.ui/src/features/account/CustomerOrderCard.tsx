@@ -6,9 +6,9 @@ import { OrderProgress } from './OrderProgress';
 import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
 import { PayButton } from '@/features/payments/PayButton';
 import { getShownPayment, needsRefund, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_VARIANTS } from '@/features/payments/paymentLabels';
-import { markRepliesAsRead, sendCustomerMessage } from '@/services/api/account.api';
+import { approveSketch, getCustomerFile, markRepliesAsRead, sendCustomerFiles, sendCustomerMessage } from '@/services/api/account.api';
 import { invalidate } from '@/services/queries';
-import type { CustomerOrder } from '@/types/models';
+import type { CustomerOrder, MessageDraft } from '@/types/models';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatDate, formatDay, formatPrice } from '@/utils/format';
 
@@ -16,7 +16,11 @@ const sectionClass = 'border-t border-slate-100 pt-5';
 
 export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phone: string }) => {
   const { mutate: send, error, isPending } = useMutation({
-    mutationFn: (text: string) => sendCustomerMessage(order.id, text),
+    mutationFn: (draft: MessageDraft) => (draft.files.length > 0 ? sendCustomerFiles(order.id, draft) : sendCustomerMessage(order.id, draft.text)),
+    onSuccess: () => invalidate('account'),
+  });
+  const approval = useMutation({
+    mutationFn: (messageId: string) => approveSketch(order.id, messageId),
     onSuccess: () => invalidate('account'),
   });
   const { mutate: markAsRead } = useMutation({
@@ -91,8 +95,10 @@ export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phon
           emptyText="Напишіть майстрові, що змінити або врахувати. Відповідь з'явиться тут."
           placeholder="Наприклад: зробіть висоту 110 см"
           isSending={isPending}
-          error={error ? getApiErrorMessage(error, 'Не вдалося надіслати. Спробуйте ще раз.') : undefined}
-          onSend={(text, onSent) => send(text, { onSuccess: onSent })}
+          error={error ? getApiErrorMessage(error, 'Не вдалося надіслати. Спробуйте ще раз.') : approval.error ? getApiErrorMessage(approval.error, 'Не вдалося погодити ескіз. Спробуйте ще раз.') : undefined}
+          onSend={(draft, onSent) => send(draft, { onSuccess: onSent })}
+          loadFile={fileId => getCustomerFile(order.id, fileId)}
+          onApprove={messageId => approval.mutate(messageId)}
         />
       </div>
     </article>
