@@ -12,7 +12,7 @@ namespace Monument.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class OrdersController(OrderService orders, OrderMessageService messages) : ControllerBase
+public class OrdersController(OrderService orders, OrderMessageService messages, ImageService images) : ControllerBase
 {
     [HttpGet]
     public Task<PagedResponse<OrderResponse>> GetPage([FromQuery] OrderQuery query, CancellationToken cancellationToken) =>
@@ -43,6 +43,15 @@ public class OrdersController(OrderService orders, OrderMessageService messages)
     [HttpPost("{id:guid}/messages")]
     public async Task<ActionResult<OrderResponse>> AddMessage(Guid id, OrderMessageRequest request) =>
         await messages.AddFromStaffAsync(id, request.Text) is { } order ? order : NotFound();
+
+    [HttpPost("{id:guid}/files")]
+    [RequestSizeLimit(OrderMessageService.MaxFilesPerMessage * ImageService.MaxFileSize)]
+    public async Task<ActionResult<OrderResponse>> AddFiles(Guid id, [FromForm] OrderFilesRequest request) =>
+        await messages.AddFromStaffAsync(id, request.Text, request.Files.ToImageFiles(), request.AsksApproval) is { } order ? order : NotFound();
+
+    [HttpGet("{id:guid}/files/{fileId:guid}")]
+    public async Task<IActionResult> GetFile(Guid id, Guid fileId, CancellationToken cancellationToken) =>
+        await images.FindOrderFileAsync(id, fileId, cancellationToken) is { } file ? this.PrivateFile(file) : NotFound();
 
     [HttpPatch("{id:guid}/messages/read")]
     public async Task<IActionResult> MarkMessagesAsRead(Guid id, MarkMessagesReadRequest request)

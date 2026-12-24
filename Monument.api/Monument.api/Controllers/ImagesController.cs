@@ -29,6 +29,9 @@ public class ImagesController(ImageService images) : ControllerBase
     [RequestSizeLimit(MaxFiles * ImageService.MaxFileSize)]
     public async Task<ActionResult<ImageUploadResult>> Upload(List<IFormFile> files, [FromQuery] ImageCategory category = ImageCategory.Other)
     {
+        if (category == ImageCategory.Orders)
+            return Problem("Файли замовлень додаються в листуванні", statusCode: StatusCodes.Status400BadRequest);
+
         if (files.Count is 0 or > MaxFiles)
             return Problem($"Додайте від 1 до {MaxFiles} зображень", statusCode: StatusCodes.Status400BadRequest);
 

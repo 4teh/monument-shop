@@ -77,6 +77,10 @@ public class MongoContext
 
         await Products.Indexes.CreateOneAsync(new CreateIndexModel<Product>(
             Builders<Product>.IndexKeys.Ascending(p => p.CategoryId)));
+
+        // Sparse: images of the catalog have no order.
+        await Images.Indexes.CreateOneAsync(new CreateIndexModel<ImageDocument>(
+            Builders<ImageDocument>.IndexKeys.Ascending(i => i.OrderId), new CreateIndexOptions { Sparse = true }));
         await Orders.Indexes.CreateOneAsync(new CreateIndexModel<Order>(
             Builders<Order>.IndexKeys.Descending(o => o.Date)));
         await ContactMessages.Indexes.CreateOneAsync(new CreateIndexModel<ContactMessage>(
