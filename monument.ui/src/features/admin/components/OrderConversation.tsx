@@ -5,6 +5,12 @@ import { useOrder } from '@/services/queries';
 import type { MessageDraft, Order } from '@/types/models';
 import { useAdminMutation } from '../hooks/useAdminMutation';
 
+const STAFF_SUGGESTIONS = [
+  'Ескіз надішлемо найближчим часом.',
+  'Пам\'ятник готовий, чекаємо вас у майстерні.',
+  'Зателефонуємо вам, щоб уточнити деталі.',
+];
+
 /** Reads the order itself: the one in the open form does not get new messages. */
 export const OrderConversation = ({ order }: { order: Order }) => {
   const { data } = useOrder(order.id);
@@ -34,6 +40,7 @@ export const OrderConversation = ({ order }: { order: Order }) => {
         isSending={isPending}
         onSend={(draft, onSent) => reply(draft, { onSuccess: onSent })}
         loadFile={fileId => getOrderFile(order.id, fileId)}
+        suggestions={STAFF_SUGGESTIONS}
       />
     </section>
   );
