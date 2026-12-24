@@ -27,6 +27,13 @@ public class AccountController(AccountService accounts, OrderMessageService orde
     [EnableRateLimiting(RateLimits.Passwords)]
     public Task<CustomerLoginResponse> Login(CustomerLoginRequest request) => accounts.LoginAsync(request.Phone, request.Code);
 
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        await accounts.LogoutAsync(User.GetPhone());
+        return NoContent();
+    }
+
     [HttpGet("orders")]
     public Task<List<CustomerOrder>> GetOrders(CancellationToken cancellationToken) =>
         orders.GetOrdersAsync(User.GetPhone(), cancellationToken);

@@ -37,6 +37,7 @@ public class MongoContext
     public IMongoCollection<User> Users => _database.GetCollection<User>("Users");
     public IMongoCollection<ContactMessage> ContactMessages => _database.GetCollection<ContactMessage>("ContactMessages");
     public IMongoCollection<PhoneCode> PhoneCodes => _database.GetCollection<PhoneCode>("PhoneCodes");
+    public IMongoCollection<CustomerAccount> CustomerAccounts => _database.GetCollection<CustomerAccount>("CustomerAccounts");
     public IMongoCollection<ImageDocument> Images => _database.GetCollection<ImageDocument>("Images");
 
     public Task PingAsync(CancellationToken cancellationToken) =>

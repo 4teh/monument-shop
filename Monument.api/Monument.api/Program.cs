@@ -59,7 +59,10 @@ services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Co
     options.Events = new JwtBearerEvents { OnMessageReceived = ReadHubToken, OnTokenValidated = RejectEndedSessionAsync };
 });
 services.AddOptions<JwtBearerOptions>(AccountController.CustomerScheme).Configure<JwtTokenService>((options, tokens) =>
-    options.TokenValidationParameters = tokens.CustomerValidation);
+{
+    options.TokenValidationParameters = tokens.CustomerValidation;
+    options.Events = new JwtBearerEvents { OnTokenValidated = RejectEndedCustomerSessionAsync };
+});
 services.AddAuthorization();
 
 services.AddRateLimits();
@@ -142,6 +145,14 @@ static Task ReadHubToken(MessageReceivedContext context)
 }
 
 // A token stays valid until it expires, so a disabled user or a changed password has to be checked on every request.
+static async Task RejectEndedCustomerSessionAsync(TokenValidatedContext context)
+{
+    var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountService>();
+    var customer = context.Principal!;
+    if (!await accounts.IsSessionActiveAsync(customer.GetPhone(), customer.GetTokenVersion()))
+        context.Fail("The customer signed out");
+}
+
 static async Task RejectEndedSessionAsync(TokenValidatedContext context)
 {
     var users = context.HttpContext.RequestServices.GetRequiredService<UserService>();

@@ -5,6 +5,7 @@ import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { AccountLogin } from '@/features/account/AccountLogin';
 import { CustomerOrderCard } from '@/features/account/CustomerOrderCard';
+import { logoutCustomer } from '@/services/api/account.api';
 import { clearCustomerSession, saveCustomerSession, useCustomerSession } from '@/services/customerSession';
 import { queryClient, useCustomerOrders } from '@/services/queries';
 import { isUnauthorized } from '@/utils/apiError';
@@ -36,9 +37,15 @@ export const Account = () => {
   const initial = useLocation().state as { phone?: string } | null;
   const session = useCustomerSession();
 
-  const signOut = () => {
+  const forget = () => {
     clearCustomerSession();
     queryClient.removeQueries({ queryKey: ['account'] });
+  };
+
+  // The token must still be there for the request. A failed request does not keep the customer signed in.
+  const signOut = async () => {
+    await logoutCustomer().catch(() => undefined);
+    forget();
   };
 
   return (
@@ -50,7 +57,7 @@ export const Account = () => {
             <p>Замовлення на номер {session.phone}</p>
             <Button variant="secondary" size="sm" onClick={signOut}>Вийти</Button>
           </div>
-          <Orders phone={session.phone} onSignOut={signOut} />
+          <Orders phone={session.phone} onSignOut={forget} />
         </>
       ) : (
         <>

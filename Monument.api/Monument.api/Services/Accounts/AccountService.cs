@@ -21,7 +21,10 @@ public class AccountService(MongoContext db, JwtTokenService tokens, IOptions<Jw
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ResendDelay = TimeSpan.FromMinutes(1);
 
-    /// <summary>The answer is the same for a phone without orders: it must not tell who is a customer.</summary>
+    /// <summary>
+    /// The answer is the same for a phone without orders: it must not tell who is a customer.
+    /// Such a phone gets no message, so nobody can spend money on messages to strangers.
+    /// </summary>
     public async Task<PhoneCodeResponse> SendCodeAsync(string phone, CancellationToken cancellationToken)
     {
         if (sms == null)
@@ -56,7 +59,8 @@ public class AccountService(MongoContext db, JwtTokenService tokens, IOptions<Jw
                 : "Код щойно надіслано. Новий можна отримати за хвилину");
         }
 
-        await sms.SendAsync(key, $"Граніт-Сервіс: код для входу {code}", cancellationToken);
+        if (await db.Orders.Find(o => o.CustomerPhoneKey == key).AnyAsync(cancellationToken))
+            await sms.SendAsync(key, $"Граніт-Сервіс: код для входу {code}", cancellationToken);
         return new PhoneCodeResponse(DemoCode: sms is FakeSmsGateway ? code : null);
     }
 
@@ -84,8 +88,19 @@ public class AccountService(MongoContext db, JwtTokenService tokens, IOptions<Jw
         if (used.ModifiedCount == 0)
             throw new BusinessRuleException("Код уже не діє. Отримайте новий");
 
-        return new CustomerLoginResponse(tokens.GenerateCustomerToken(key));
+        var account = await db.CustomerAccounts.FindOneAndUpdateAsync<CustomerAccount>(
+            a => a.Phone == key,
+            Builders<CustomerAccount>.Update.SetOnInsert(a => a.TokenVersion, 0),
+            new() { IsUpsert = true, ReturnDocument = ReturnDocument.After });
+        return new CustomerLoginResponse(tokens.GenerateCustomerToken(account));
     }
+
+    /// <summary>Ends the sessions of the phone on every device.</summary>
+    public Task LogoutAsync(string phone) =>
+        db.CustomerAccounts.UpdateOneAsync(a => a.Phone == phone, Builders<CustomerAccount>.Update.Inc(a => a.TokenVersion, 1));
+
+    public Task<bool> IsSessionActiveAsync(string phone, int? tokenVersion) =>
+        db.CustomerAccounts.Find(a => a.Phone == phone && a.TokenVersion == tokenVersion).AnyAsync();
 
     // Keyed: a plain hash of six digits is guessed at once.
     private string Hash(string phone, string code) => Convert.ToHexString(
