@@ -117,3 +117,44 @@ it('shows the sketch of the workshop, approves it and sends a photo', async () =
   await user.click(screen.getByRole('button', { name: 'Надіслати' }));
   await waitFor(() => expect(sendFiles).toHaveBeenCalledWith('o1', { text: '', files: [photo], asksApproval: false }));
 });
+
+it('shows open orders first, folds a finished one and writes the phone in one way', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  getOrders.mockResolvedValue([{ ...order, id: 'o2', number: 'GS-OLD', status: 'completed' }, order]);
+  const user = await renderPage(<Account />);
+
+  const cards = await screen.findAllByRole('article');
+  expect(cards.map(card => card.getAttribute('aria-label'))).toEqual(['Замовлення GS-1234567', 'Замовлення GS-OLD']);
+  expect(within(cards[1]).queryByText('Побажання й правки')).toBeNull();
+  await user.click(within(cards[1]).getByRole('button', { name: 'Деталі' }));
+  expect(within(cards[1]).getByText('Побажання й правки')).toBeTruthy();
+  expect(screen.getByText('Замовлення на номер +380 50 111 22 33')).toBeTruthy();
+});
+
+it('puts a ready beginning into the message', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  const user = await renderPage(<Account />);
+
+  await user.click(await screen.findByRole('button', { name: 'Прошу скасувати замовлення' }));
+
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Повідомлення').value).toBe('Прошу скасувати замовлення');
+});
+
+it('lets a new code be asked for only after a minute', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const send = vi.spyOn(accountApi, 'sendPhoneCode').mockResolvedValue('123456');
+    const user = await renderPage(<Account />);
+    await user.type(screen.getByLabelText('Номер телефону'), '0501112233');
+    await user.click(screen.getByRole('button', { name: 'Отримати код' }));
+
+    expect((await screen.findByRole('button', { name: /Новий код через 0:/ })).hasAttribute('disabled')).toBe(true);
+    await vi.advanceTimersByTimeAsync(61_000);
+    await user.click(await screen.findByRole('button', { name: 'Надіслати код ще раз' }));
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText('Код із SMS')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});

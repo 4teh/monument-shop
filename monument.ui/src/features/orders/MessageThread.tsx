@@ -19,6 +19,8 @@ interface MessageThreadProps {
   loadFile: (fileId: string) => Promise<Blob>;
   /** Given to the customer: approves a sketch of the workshop. */
   onApprove?: (messageId: string) => void;
+  /** Ready beginnings of a message; a tap puts one into the field. */
+  suggestions?: string[];
 }
 
 const AUTHORS: Record<OrderMessage['author'], string> = { customer: 'Клієнт', staff: 'Майстерня' };
@@ -59,7 +61,7 @@ const Approval = ({ message, viewer, onApprove }: { message: OrderMessage; viewe
 };
 
 /** The conversation about an order, the same for the customer and the staff. */
-export const MessageThread = ({ messages, viewer, emptyText, placeholder, isSending, error, onSend, loadFile, onApprove }: MessageThreadProps) => {
+export const MessageThread = ({ messages, viewer, emptyText, placeholder, isSending, error, onSend, loadFile, onApprove, suggestions = [] }: MessageThreadProps) => {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [asksApproval, setAsksApproval] = useState(false);
@@ -93,6 +95,15 @@ export const MessageThread = ({ messages, viewer, emptyText, placeholder, isSend
       )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
+        {suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map(suggestion => (
+              <button key={suggestion} type="button" className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-700 hover:border-gold" onClick={() => setText(suggestion)}>
+                {suggestion.replace(/[:\s]+$/, '')}
+              </button>
+            ))}
+          </div>
+        )}
         <Input as="textarea" label="Повідомлення" required={files.length === 0} maxLength={2000} placeholder={placeholder} className="h-20 resize-y" error={error} value={text} onChange={e => setText(e.target.value)} />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="cursor-pointer rounded-lg border border-dashed border-slate-300 px-3 py-2 text-slate-700 hover:border-gold">

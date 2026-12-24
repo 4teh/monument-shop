@@ -5,10 +5,12 @@ import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { AccountLogin } from '@/features/account/AccountLogin';
 import { CustomerOrderCard } from '@/features/account/CustomerOrderCard';
+import { isClosed } from '@/features/orders/orderLabels';
 import { logoutCustomer } from '@/services/api/account.api';
 import { clearCustomerSession, saveCustomerSession, useCustomerSession } from '@/services/customerSession';
 import { queryClient, useCustomerOrders } from '@/services/queries';
 import { isUnauthorized } from '@/utils/apiError';
+import { formatPhone } from '@/utils/format';
 import { usePageTitle } from '@/utils/usePageTitle';
 
 const Orders = ({ phone, onSignOut }: { phone: string; onSignOut: () => void }) => {
@@ -29,7 +31,9 @@ const Orders = ({ phone, onSignOut }: { phone: string; onSignOut: () => void }) 
     return <PageMessage title="Замовлень поки немає" text="На цей номер ще нічого не замовляли. Якщо ви вказали інший телефон, вийдіть і увійдіть з ним."><ButtonLink to="/" variant="gold">До каталогу</ButtonLink></PageMessage>;
   }
 
-  return <div className="space-y-6">{orders.map(order => <CustomerOrderCard key={order.id} order={order} phone={phone} />)}</div>;
+  // Open orders first; the sort keeps the newest first within each group.
+  const sorted = orders.toSorted((a, b) => Number(isClosed(a.status)) - Number(isClosed(b.status)));
+  return <div className="space-y-6">{sorted.map(order => <CustomerOrderCard key={order.id} order={order} phone={phone} />)}</div>;
 };
 
 export const Account = () => {
@@ -54,7 +58,7 @@ export const Account = () => {
       {session ? (
         <>
           <div className="mb-8 flex flex-wrap items-center justify-between gap-3 text-slate-500">
-            <p>Замовлення на номер {session.phone}</p>
+            <p>Замовлення на номер {formatPhone(session.phone)}</p>
             <Button variant="secondary" size="sm" onClick={signOut}>Вийти</Button>
           </div>
           <Orders phone={session.phone} onSignOut={forget} />
