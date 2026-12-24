@@ -56,6 +56,9 @@ public class Order
     [BsonRepresentation(BsonType.String)]
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
+    /// <summary>The stages already passed, in order, each with the day it was reached.</summary>
+    public List<StageMark> Stages { get; set; } = [];
+
     /// <summary>The date the order has to be ready by.</summary>
     public DateTime? CompletionDate { get; set; }
     public string? Notes { get; set; }
@@ -91,6 +94,35 @@ public enum PaymentMethod
     Cash,
     BankTransfer,
     Online
+}
+
+/// <summary>The steps of making a monument, in order.</summary>
+public enum ProductionStage
+{
+    SketchApproved,
+    StoneReady,
+    Engraved,
+    Ready,
+    Installed
+}
+
+public class StageMark
+{
+    [BsonRepresentation(BsonType.String)]
+    public ProductionStage Stage { get; set; }
+    public DateTime At { get; set; }
+
+    /// <summary>
+    /// The stages up to the reached one, keeping the days of those passed before.
+    /// Null means the work has not started; moving back forgets the later stages.
+    /// </summary>
+    public static List<StageMark> UpTo(ProductionStage? reached, List<StageMark> passed, DateTime now) =>
+        reached is not { } last
+            ? []
+            : Enum.GetValues<ProductionStage>()
+                .Where(stage => stage <= last)
+                .Select(stage => passed.Find(m => m.Stage == stage) ?? new StageMark { Stage = stage, At = now })
+                .ToList();
 }
 
 public enum OrderStatus

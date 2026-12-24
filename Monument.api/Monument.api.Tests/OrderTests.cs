@@ -184,6 +184,32 @@ public class OrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Stages_keep_their_days_and_moving_back_forgets_the_later_ones()
+    {
+        var product = await api.CreateProductAsync();
+        var order = await CreateOrderAsync(new CreateOrderItem { ProductId = product.Id, Quantity = 1 });
+
+        var engraved = await SetStageAsync(order.Id, ProductionStage.Engraved);
+        var ready = await SetStageAsync(order.Id, ProductionStage.Ready);
+        var back = await SetStageAsync(order.Id, ProductionStage.StoneReady);
+        var none = await SetStageAsync(order.Id, null);
+
+        Assert.Equal([ProductionStage.SketchApproved, ProductionStage.StoneReady, ProductionStage.Engraved], engraved.Stages.Select(s => s.Stage));
+        Assert.Equal(engraved.Stages, ready.Stages.Take(3));
+        Assert.Equal(ProductionStage.Ready, ready.Stages.Last().Stage);
+        Assert.Equal(engraved.Stages.Take(2), back.Stages);
+        Assert.Empty(none.Stages);
+    }
+
+    private async Task<OrderResponse> SetStageAsync(Guid id, ProductionStage? stage)
+    {
+        var response = await api.Admin.PutAsJsonAsync($"/api/orders/{id}",
+            new UpdateOrderRequest { Status = OrderStatus.InProgress, Stage = stage }, ApiFixture.Json, Cancellation);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<OrderResponse>(ApiFixture.Json, Cancellation))!;
+    }
+
+    [Fact]
     public async Task Update_without_a_status_does_not_reset_the_order()
     {
         var product = await api.CreateProductAsync();

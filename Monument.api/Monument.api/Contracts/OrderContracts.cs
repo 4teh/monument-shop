@@ -48,6 +48,9 @@ public class UpdateOrderRequest
 
     public DateTime? CompletionDate { get; set; }
 
+    /// <summary>The last stage reached, null when the work has not started.</summary>
+    public ProductionStage? Stage { get; set; }
+
     [StringLength(2000)]
     public string? Notes { get; set; }
 }
@@ -98,6 +101,7 @@ public record OrderResponse(
     List<OrderMessageResponse> Messages,
     bool HasUnreadMessage,
     DateTime? CompletionDate,
+    List<StageResponse> Stages,
     string? Notes)
 {
     public static OrderResponse From(Order order) => new(
@@ -106,7 +110,12 @@ public record OrderResponse(
         order.CustomerEmail, order.CustomerComment, order.DeliveryType, order.DeliveryAddress, order.PaymentMethod,
         order.PaymentStatus, order.Payments.ConvertAll(PaymentAttempt.From),
         order.Messages.ConvertAll(OrderMessageResponse.From), order.HasUnreadMessage,
-        order.CompletionDate, order.Notes);
+        order.CompletionDate, order.Stages.ConvertAll(StageResponse.From), order.Notes);
+}
+
+public record StageResponse(ProductionStage Stage, DateTime At)
+{
+    public static StageResponse From(StageMark mark) => new(mark.Stage, mark.At);
 }
 
 public record OrderMessageResponse(Guid Id, MessageAuthor Author, string Text, DateTime CreatedAt)

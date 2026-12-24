@@ -255,6 +255,20 @@ public class AccountTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Customer_sees_the_stages_unless_the_order_is_cancelled()
+    {
+        await CreateOrderAsync("0671000021");
+        var customer = await api.LoginCustomerAsync("0671000021");
+        var id = (await GetOrdersAsync(customer)).Single().Id;
+
+        await UpdateAsync(id, new UpdateOrderRequest { Status = OrderStatus.InProgress, Stage = ProductionStage.StoneReady });
+        Assert.Equal([ProductionStage.SketchApproved, ProductionStage.StoneReady], (await GetOrdersAsync(customer)).Single().Stages.Select(s => s.Stage));
+
+        await UpdateAsync(id, new UpdateOrderRequest { Status = OrderStatus.Cancelled, Stage = ProductionStage.StoneReady });
+        Assert.Empty((await GetOrdersAsync(customer)).Single().Stages);
+    }
+
+    [Fact]
     public async Task Only_customers_get_a_message_and_the_answer_does_not_tell_who_they_are()
     {
         await CreateOrderAsync("0671000018");
@@ -322,8 +336,11 @@ public class AccountTests(ApiFixture api)
     private static async Task MarkReplyAsReadAsync(HttpClient customer, Guid id, int count) =>
         (await customer.PatchAsJsonAsync($"/api/account/orders/{id}/messages/read", new MarkMessagesReadRequest(count), Cancellation)).EnsureSuccessStatusCode();
 
-    private async Task UpdateStatusAsync(Guid id, OrderStatus status, DateTime completionDate) =>
-        (await api.Admin.PutAsJsonAsync($"/api/orders/{id}", new UpdateOrderRequest { Status = status, CompletionDate = completionDate }, ApiFixture.Json, Cancellation)).EnsureSuccessStatusCode();
+    private Task UpdateStatusAsync(Guid id, OrderStatus status, DateTime completionDate) =>
+        UpdateAsync(id, new UpdateOrderRequest { Status = status, CompletionDate = completionDate });
+
+    private async Task UpdateAsync(Guid id, UpdateOrderRequest request) =>
+        (await api.Admin.PutAsJsonAsync($"/api/orders/{id}", request, ApiFixture.Json, Cancellation)).EnsureSuccessStatusCode();
 
     private async Task<string> SendCodeAsync(string phone)
     {

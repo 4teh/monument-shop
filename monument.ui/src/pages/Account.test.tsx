@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as accountApi from '@/services/api/account.api';
@@ -9,7 +9,7 @@ import type { CustomerOrder } from '@/types/models';
 import { Account } from './Account';
 
 const order: CustomerOrder = {
-  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', totalPrice: 1000, messages: [], hasUnreadReply: false,
+  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', totalPrice: 1000, messages: [], stages: [], hasUnreadReply: false,
   items: [{ productId: 'p1', productName: 'Стела', price: 1000, quantity: 1 }],
 };
 const getOrders = vi.spyOn(accountApi, 'getCustomerOrders');
@@ -85,4 +85,15 @@ it('counts new answers in the header until the customer signs out', async () => 
   expect(logout).toHaveBeenCalled();
   expect(getCustomerSession()).toBeNull();
   expect(getUnread).not.toHaveBeenCalled();
+});
+
+it('shows the stages passed with their days and installation only when it was ordered', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  getOrders.mockResolvedValue([{ ...order, deliveryType: 'pickup', stages: [{ stage: 'sketchApproved', at: '2030-01-05T10:00:00Z' }] }]);
+  await renderPage(<Account />);
+
+  const progress = within(await screen.findByRole('list', { name: 'Хід виготовлення' }));
+  expect(progress.getByText('Ескіз погоджено').parentElement!.textContent).toContain('05.01.2030');
+  expect(progress.getByText('Камінь підготовлено').parentElement!.textContent).not.toMatch(/\d{2}\.\d{2}/);
+  expect(progress.queryByText('Встановлено')).toBeNull();
 });
