@@ -74,6 +74,7 @@ it('marks a new answer of the workshop and shows the expected date', async () =>
 it('counts new answers in the header until the customer signs out', async () => {
   saveCustomerSession({ token: 't', phone: '0501112233' });
   const getUnread = vi.spyOn(accountApi, 'getUnreadReplies').mockResolvedValue(2);
+  const logout = vi.spyOn(accountApi, 'logoutCustomer').mockRejectedValue(new Error('offline'));
   const user = await renderPage(<><AccountLink /><Account /></>);
 
   expect(await screen.findByRole('link', { name: 'Мій кабінет, нових відповідей майстра: 2' })).toBeTruthy();
@@ -81,5 +82,7 @@ it('counts new answers in the header until the customer signs out', async () => 
   await user.click(screen.getByRole('button', { name: 'Вийти' }));
 
   expect(await screen.findByRole('link', { name: 'Мій кабінет' })).toBeTruthy();
+  expect(logout).toHaveBeenCalled();
+  expect(getCustomerSession()).toBeNull();
   expect(getUnread).not.toHaveBeenCalled();
 });

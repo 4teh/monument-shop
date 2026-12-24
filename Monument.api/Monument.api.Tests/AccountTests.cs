@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
 using Monument.Api.Contracts;
 using Monument.Api.Data;
 using Monument.Api.Models;
+using Monument.Api.Services.Accounts;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -252,6 +254,42 @@ public class AccountTests(ApiFixture api)
         Assert.Null((await GetOrdersAsync(customer)).Single().CompletionDate);
     }
 
+    [Fact]
+    public async Task Only_customers_get_a_message_and_the_answer_does_not_tell_who_they_are()
+    {
+        await CreateOrderAsync("0671000018");
+        var gateway = new RecordingSmsGateway();
+        await using var host = api.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<ISmsGateway>(gateway)));
+        var visitor = host.CreateClient();
+
+        var customer = await visitor.PostAsJsonAsync("/api/account/codes", new PhoneCodeRequest("0671000018"), Cancellation);
+        var stranger = await visitor.PostAsJsonAsync("/api/account/codes", new PhoneCodeRequest("0671000019"), Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, customer.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, stranger.StatusCode);
+        Assert.Equal(await customer.Content.ReadAsStringAsync(Cancellation), await stranger.Content.ReadAsStringAsync(Cancellation));
+        Assert.Equal(["380671000018"], gateway.Phones);
+    }
+
+    [Fact]
+    public async Task Signing_out_ends_every_session_of_the_phone()
+    {
+        await CreateOrderAsync("0671000020");
+        var first = await api.LoginCustomerAsync("0671000020");
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            // The limit of one code a minute would stop a second sign in.
+            await scope.ServiceProvider.GetRequiredService<MongoContext>().PhoneCodes.DeleteOneAsync(c => c.Phone == "380671000020", Cancellation);
+        }
+        var second = await api.LoginCustomerAsync("0671000020");
+
+        (await first.PostAsync("/api/account/logout", null, Cancellation)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/account/orders", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await second.GetAsync("/api/account/orders", Cancellation)).StatusCode);
+    }
+
     private async Task CreateOrderAsync(string phone)
     {
         var product = await api.CreateProductAsync();
@@ -309,5 +347,21 @@ public class AccountTests(ApiFixture api)
         await using var scope = api.Services.CreateAsyncScope();
         var key = PhoneNumber.Normalize(phone);
         await scope.ServiceProvider.GetRequiredService<MongoContext>().PhoneCodes.UpdateOneAsync(c => c.Phone == key, update, cancellationToken: Cancellation);
+    }
+}
+
+internal sealed class RecordingSmsGateway : ISmsGateway
+{
+    private readonly List<string> _phones = [];
+
+    public IReadOnlyList<string> Phones
+    {
+        get { lock (_phones) return [.. _phones]; }
+    }
+
+    public Task SendAsync(string phone, string text, CancellationToken cancellationToken)
+    {
+        lock (_phones) _phones.Add(phone);
+        return Task.CompletedTask;
     }
 }

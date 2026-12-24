@@ -29,8 +29,9 @@ public class JwtTokenService(IOptions<JwtSettings> options)
         new Claim(ClaimTypes.Role, user.Role.ToString()),
         new Claim(ClaimsPrincipalExtensions.TokenVersionClaim, user.TokenVersion.ToString()));
 
-    public string GenerateCustomerToken(string phone) =>
-        CreateToken(CustomerAudience, CustomerSession, new Claim(ClaimTypes.MobilePhone, phone));
+    public string GenerateCustomerToken(CustomerAccount account) => CreateToken(CustomerAudience, CustomerSession,
+        new Claim(ClaimTypes.MobilePhone, account.Phone),
+        new Claim(ClaimsPrincipalExtensions.TokenVersionClaim, account.TokenVersion.ToString()));
 
     private TokenValidationParameters ValidationFor(string audience) => new()
     {
