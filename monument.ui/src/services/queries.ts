@@ -1,6 +1,6 @@
 import { keepPreviousData, QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { OrderQuery, PageQuery, ProductQuery } from '@/types/models';
-import { getCustomerOrders } from './api/account.api';
+import { getCustomerOrders, getUnreadReplies } from './api/account.api';
 import { getCategories } from './api/categories.api';
 import { getMaterials } from './api/materials.api';
 import { getMessages, getMessageStatistics } from './api/messages.api';
@@ -60,6 +60,15 @@ export const useCustomerOrders = (phone: string) => useQuery({
   refetchInterval: 15_000,
   retry: (failures, error) => failures < 1 && !isUnauthorized(error),
 });
+/** The counter in the header. Without a session there is nothing to ask. */
+export const useUnreadReplies = (phone: string | undefined) => useQuery({
+  queryKey: ['account', 'unread', phone],
+  queryFn: getUnreadReplies,
+  enabled: phone !== undefined,
+  refetchInterval: 60_000,
+  retry: false,
+});
+
 
 /** The customer waits for the result here too. */
 export const usePayment = (id: string) => useQuery({

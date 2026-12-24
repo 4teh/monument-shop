@@ -31,6 +31,14 @@ public class AccountController(AccountService accounts, OrderMessageService orde
     public Task<List<CustomerOrder>> GetOrders(CancellationToken cancellationToken) =>
         orders.GetOrdersAsync(User.GetPhone(), cancellationToken);
 
+    [HttpGet("orders/unread")]
+    public Task<UnreadReplies> GetUnread(CancellationToken cancellationToken) =>
+        orders.CountUnreadRepliesAsync(User.GetPhone(), cancellationToken);
+
+    [HttpPatch("orders/{id:guid}/messages/read")]
+    public async Task<IActionResult> MarkRepliesAsRead(Guid id, MarkMessagesReadRequest request) =>
+        await orders.MarkReplyAsReadAsync(id, User.GetPhone(), request.Count!.Value) ? NoContent() : NotFound();
+
     [HttpPost("orders/{id:guid}/messages")]
     [EnableRateLimiting(RateLimits.PublicForms)]
     public async Task<ActionResult<CustomerOrder>> AddMessage(Guid id, OrderMessageRequest request) =>

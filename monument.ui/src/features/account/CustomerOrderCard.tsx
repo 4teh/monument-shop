@@ -1,14 +1,15 @@
+import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Badge } from '@/components/shared/Badge';
 import { MessageThread } from '@/features/orders/MessageThread';
 import { DELIVERY_LABELS, isClosed, PAYMENT_LABELS, STATUS_VARIANTS, TRACKING_LABELS } from '@/features/orders/orderLabels';
 import { PayButton } from '@/features/payments/PayButton';
 import { getShownPayment, needsRefund, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_VARIANTS } from '@/features/payments/paymentLabels';
-import { sendCustomerMessage } from '@/services/api/account.api';
+import { markRepliesAsRead, sendCustomerMessage } from '@/services/api/account.api';
 import { invalidate } from '@/services/queries';
 import type { CustomerOrder } from '@/types/models';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { formatDate, formatPrice } from '@/utils/format';
+import { formatDate, formatDay, formatPrice } from '@/utils/format';
 
 const sectionClass = 'border-t border-slate-100 pt-5';
 
@@ -17,6 +18,20 @@ export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phon
     mutationFn: (text: string) => sendCustomerMessage(order.id, text),
     onSuccess: () => invalidate('account'),
   });
+  const { mutate: markAsRead } = useMutation({
+    mutationFn: (count: number) => markRepliesAsRead(order.id, count),
+    onSuccess: () => invalidate('account'),
+  });
+
+  // The server forgets the answer as soon as it is on the screen, the card keeps the mark until the customer leaves.
+  const [hasNewReply, setHasNewReply] = useState(order.hasUnreadReply);
+  if (order.hasUnreadReply && !hasNewReply) setHasNewReply(true);
+
+  const count = order.messages.length;
+  useEffect(() => {
+    if (order.hasUnreadReply) markAsRead(count);
+  }, [order.hasUnreadReply, count, markAsRead]);
+
   const payment = getShownPayment(order);
   const details = [
     order.deliveryType && DELIVERY_LABELS[order.deliveryType],
@@ -30,8 +45,12 @@ export const CustomerOrderCard = ({ order, phone }: { order: CustomerOrder; phon
         <div>
           <h2 className="font-mono font-bold text-slate-900">{order.number || 'Замовлення'}</h2>
           <p className="text-sm text-slate-500">від {formatDate(order.date)}</p>
+          {order.completionDate && <p className="text-sm text-slate-600">Орієнтовна готовність: {formatDay(order.completionDate)}</p>}
         </div>
-        <Badge variant={STATUS_VARIANTS[order.status]}>{TRACKING_LABELS[order.status]}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {hasNewReply && <Badge variant="orange">Нова відповідь майстра</Badge>}
+          <Badge variant={STATUS_VARIANTS[order.status]}>{TRACKING_LABELS[order.status]}</Badge>
+        </div>
       </div>
 
       <div className={`${sectionClass} text-sm`}>

@@ -6,4 +6,6 @@ export const sendPhoneCode = async (phone: string) => (await customerClient.post
 export const loginCustomer = async (phone: string, code: string) => (await customerClient.post<{ token: string }>('/account/login', { phone, code })).data.token;
 
 export const getCustomerOrders = async () => (await customerClient.get<CustomerOrder[]>('/account/orders')).data;
+export const getUnreadReplies = async () => (await customerClient.get<{ count: number }>('/account/orders/unread')).data.count;
+export const markRepliesAsRead = async (orderId: string, count: number) => { await customerClient.patch(`/account/orders/${orderId}/messages/read`, { count }); };
 export const sendCustomerMessage = async (orderId: string, text: string) => { await customerClient.post(`/account/orders/${orderId}/messages`, { text }); };

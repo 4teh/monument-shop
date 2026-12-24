@@ -196,6 +196,62 @@ public class AccountTests(ApiFixture api)
         Assert.Single(await GetOrdersAsync(await api.LoginCustomerAsync("0671000014")));
     }
 
+    [Fact]
+    public async Task Customer_sees_a_new_answer_until_it_was_on_the_screen()
+    {
+        await CreateOrderAsync("0671000015");
+        var customer = await api.LoginCustomerAsync("0671000015");
+        var id = (await GetOrdersAsync(customer)).Single().Id;
+        await SendMessageAsync(customer, $"/api/account/orders/{id}/messages", "Зробіть висоту 110 см");
+        Assert.False((await GetOrdersAsync(customer)).Single().HasUnreadReply);
+
+        await SendMessageAsync(api.Admin, $"/api/orders/{id}/messages", "Зробимо");
+        await SendMessageAsync(api.Admin, $"/api/orders/{id}/messages", "Ескіз надішлемо завтра");
+        Assert.True((await GetOrdersAsync(customer)).Single().HasUnreadReply);
+        Assert.Equal(1, (await GetUnreadAsync(customer)).Count);
+
+        // The second answer came after the page was loaded.
+        await MarkReplyAsReadAsync(customer, id, count: 2);
+        Assert.Equal(1, (await GetUnreadAsync(customer)).Count);
+
+        await MarkReplyAsReadAsync(customer, id, count: 3);
+        Assert.False((await GetOrdersAsync(customer)).Single().HasUnreadReply);
+        Assert.Equal(0, (await GetUnreadAsync(customer)).Count);
+        // The wish of the customer is still new for the staff.
+        Assert.True((await GetStaffOrderAsync(id)).HasUnreadMessage);
+    }
+
+    [Fact]
+    public async Task Customer_cannot_mark_answers_in_the_order_of_another_phone()
+    {
+        await CreateOrderAsync("0671000016");
+        var owner = await api.LoginCustomerAsync("0671000016");
+        var id = (await GetOrdersAsync(owner)).Single().Id;
+        await SendMessageAsync(api.Admin, $"/api/orders/{id}/messages", "Зробимо");
+        var stranger = await api.LoginCustomerAsync("+48 671 000 016");
+
+        var response = await stranger.PatchAsJsonAsync($"/api/account/orders/{id}/messages/read", new MarkMessagesReadRequest(1), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, (await GetUnreadAsync(stranger)).Count);
+        Assert.Equal(1, (await GetUnreadAsync(owner)).Count);
+    }
+
+    [Fact]
+    public async Task Customer_sees_the_expected_date_only_while_the_order_is_open()
+    {
+        await CreateOrderAsync("0671000017");
+        var customer = await api.LoginCustomerAsync("0671000017");
+        var id = (await GetOrdersAsync(customer)).Single().Id;
+        var date = new DateTime(2027, 3, 15, 0, 0, 0, DateTimeKind.Utc);
+
+        await UpdateStatusAsync(id, OrderStatus.InProgress, date);
+        Assert.Equal(date, (await GetOrdersAsync(customer)).Single().CompletionDate);
+
+        await UpdateStatusAsync(id, OrderStatus.Completed, date);
+        Assert.Null((await GetOrdersAsync(customer)).Single().CompletionDate);
+    }
+
     private async Task CreateOrderAsync(string phone)
     {
         var product = await api.CreateProductAsync();
@@ -221,6 +277,15 @@ public class AccountTests(ApiFixture api)
 
     private async Task MarkAsReadAsync(Guid id, int count) =>
         (await api.Admin.PatchAsJsonAsync($"/api/orders/{id}/messages/read", new MarkMessagesReadRequest(count), Cancellation)).EnsureSuccessStatusCode();
+
+    private static async Task<UnreadReplies> GetUnreadAsync(HttpClient customer) =>
+        (await customer.GetFromJsonAsync<UnreadReplies>("/api/account/orders/unread", ApiFixture.Json, Cancellation))!;
+
+    private static async Task MarkReplyAsReadAsync(HttpClient customer, Guid id, int count) =>
+        (await customer.PatchAsJsonAsync($"/api/account/orders/{id}/messages/read", new MarkMessagesReadRequest(count), Cancellation)).EnsureSuccessStatusCode();
+
+    private async Task UpdateStatusAsync(Guid id, OrderStatus status, DateTime completionDate) =>
+        (await api.Admin.PutAsJsonAsync($"/api/orders/{id}", new UpdateOrderRequest { Status = status, CompletionDate = completionDate }, ApiFixture.Json, Cancellation)).EnsureSuccessStatusCode();
 
     private async Task<string> SendCodeAsync(string phone)
     {

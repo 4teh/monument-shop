@@ -94,7 +94,7 @@ export const OrderForm = ({ order, onClose }: { order: Order; onClose: () => voi
             {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
           </Input>
           <DateField
-            label="Дедлайн (дата виготовлення)"
+            label="Дедлайн (клієнт бачить як дату готовності)"
             value={form.completionDate?.slice(0, 10) ?? ''}
             onChange={day => setForm({ ...form, completionDate: day ? `${day}T00:00:00Z` : undefined })}
           />
