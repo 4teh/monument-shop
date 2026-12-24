@@ -117,7 +117,7 @@ public record OrderMessageResponse(Guid Id, MessageAuthor Author, string Text, D
 public record OrderMessageRequest([Required, StringLength(2000)] string Text);
 
 /// <summary>The count tells which messages were on the screen: one that came in the meantime stays unread.</summary>
-public record MarkMessagesReadRequest([Required] int? Count);
+public record MarkMessagesReadRequest([Required, Range(0, int.MaxValue)] int? Count);
 
 public record OrderStatistics(
     int TotalOrders,

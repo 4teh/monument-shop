@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { PageMessage } from '@/components/shared/PageMessage';
 import { Spinner } from '@/components/shared/Spinner';
 import { AccountLogin } from '@/features/account/AccountLogin';
 import { CustomerOrderCard } from '@/features/account/CustomerOrderCard';
-import { clearCustomerSession, getCustomerSession, saveCustomerSession, type CustomerSession } from '@/services/customerSession';
+import { clearCustomerSession, saveCustomerSession, useCustomerSession } from '@/services/customerSession';
 import { queryClient, useCustomerOrders } from '@/services/queries';
 import { isUnauthorized } from '@/utils/apiError';
 import { usePageTitle } from '@/utils/usePageTitle';
@@ -34,17 +34,11 @@ const Orders = ({ phone, onSignOut }: { phone: string; onSignOut: () => void }) 
 export const Account = () => {
   usePageTitle('Мій кабінет');
   const initial = useLocation().state as { phone?: string } | null;
-  const [session, setSession] = useState(getCustomerSession);
-
-  const signIn = (session: CustomerSession) => {
-    saveCustomerSession(session);
-    setSession(session);
-  };
+  const session = useCustomerSession();
 
   const signOut = () => {
     clearCustomerSession();
     queryClient.removeQueries({ queryKey: ['account'] });
-    setSession(null);
   };
 
   return (
@@ -61,7 +55,7 @@ export const Account = () => {
       ) : (
         <>
           <p className="mb-8 text-slate-500">Тут видно ваші замовлення, їхній статус і оплату, а майстрові можна написати побажання. Увійдіть за телефоном, який ви вказали в замовленні.</p>
-          <AccountLogin initialPhone={initial?.phone ?? ''} onLogin={signIn} />
+          <AccountLogin initialPhone={initial?.phone ?? ''} onLogin={saveCustomerSession} />
         </>
       )}
     </section>

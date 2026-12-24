@@ -32,6 +32,20 @@ public class OrderMessageService(MongoContext db, IHubContext<DataSyncHub, IData
     public async Task<OrderResponse?> AddFromStaffAsync(Guid orderId, string text) =>
         await AddAsync(o => o.Id == orderId, MessageAuthor.Staff, text) is { } order ? OrderResponse.From(order) : null;
 
+    /// <summary>For the counter in the header of the site.</summary>
+    public async Task<UnreadReplies> CountUnreadRepliesAsync(string phoneKey, CancellationToken cancellationToken) =>
+        new((int)await db.Orders.CountDocumentsAsync(o => o.CustomerPhoneKey == phoneKey && o.HasUnreadReply, cancellationToken: cancellationToken));
+
+    /// <returns>False when there is no such order of the phone.</returns>
+    public async Task<bool> MarkReplyAsReadAsync(Guid orderId, string phoneKey, int count)
+    {
+        var filter = Builders<Order>.Filter.Where(o => o.Id == orderId && o.CustomerPhoneKey == phoneKey);
+        await db.Orders.UpdateOneAsync(
+            filter & Builders<Order>.Filter.Where(o => o.HasUnreadReply) & Builders<Order>.Filter.Size(o => o.Messages, count),
+            Builders<Order>.Update.Set(o => o.HasUnreadReply, false));
+        return await db.Orders.Find(filter).AnyAsync();
+    }
+
     public async Task MarkAsReadAsync(Guid orderId, int count)
     {
         var result = await db.Orders.UpdateOneAsync(
@@ -44,8 +58,9 @@ public class OrderMessageService(MongoContext db, IHubContext<DataSyncHub, IData
     private async Task<Order?> AddAsync(Expression<Func<Order, bool>> filter, MessageAuthor author, string text)
     {
         var update = Builders<Order>.Update.Push(o => o.Messages, new OrderMessage { Author = author, Text = text.Trim() });
-        if (author == MessageAuthor.Customer)
-            update = update.Set(o => o.HasUnreadMessage, true);
+        update = author == MessageAuthor.Customer
+            ? update.Set(o => o.HasUnreadMessage, true)
+            : update.Set(o => o.HasUnreadReply, true);
 
         var order = await db.Orders.FindOneAndUpdateAsync<Order>(
             Builders<Order>.Filter.Where(filter) & Builders<Order>.Filter.SizeLt(o => o.Messages, MaxMessages),

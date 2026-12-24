@@ -1,14 +1,15 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { beforeEach, expect, it, vi } from 'vitest';
 import * as accountApi from '@/services/api/account.api';
 import { getCustomerSession, saveCustomerSession } from '@/services/customerSession';
+import { AccountLink } from '@/layouts/Header';
 import { apiError, renderPage } from '@/test/utils';
 import type { CustomerOrder } from '@/types/models';
 import { Account } from './Account';
 
 const order: CustomerOrder = {
-  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', totalPrice: 1000, messages: [],
+  id: 'o1', number: 'GS-1234567', date: '2030-01-01T00:00:00Z', status: 'inProgress', totalPrice: 1000, messages: [], hasUnreadReply: false,
   items: [{ productId: 'p1', productName: 'Стела', price: 1000, quantity: 1 }],
 };
 const getOrders = vi.spyOn(accountApi, 'getCustomerOrders');
@@ -53,4 +54,32 @@ it('asks to sign in again when the session has expired', async () => {
 
   expect(await screen.findByRole('button', { name: 'Отримати код' }, { timeout: 3000 })).toBeTruthy();
   expect(getCustomerSession()).toBeNull();
+});
+
+it('marks a new answer of the workshop and shows the expected date', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  const answered = { ...order, completionDate: '2031-03-15T00:00:00Z', messages: [{ id: 'm1', author: 'staff' as const, text: 'Зробимо', createdAt: '2030-01-02T00:00:00Z' }] };
+  getOrders.mockResolvedValueOnce([{ ...answered, hasUnreadReply: true }]).mockResolvedValue([answered]);
+  const markAsRead = vi.spyOn(accountApi, 'markRepliesAsRead').mockResolvedValue();
+  await renderPage(<Account />);
+
+  expect(await screen.findByText('Нова відповідь майстра')).toBeTruthy();
+  expect(screen.getByText('Орієнтовна готовність: 15.03.2031')).toBeTruthy();
+  await waitFor(() => expect(markAsRead).toHaveBeenCalledWith('o1', 1));
+  // The answer was read, but the mark stays while the customer is on the page.
+  await waitFor(() => expect(getOrders).toHaveBeenCalledTimes(2));
+  expect(screen.getByText('Нова відповідь майстра')).toBeTruthy();
+});
+
+it('counts new answers in the header until the customer signs out', async () => {
+  saveCustomerSession({ token: 't', phone: '0501112233' });
+  const getUnread = vi.spyOn(accountApi, 'getUnreadReplies').mockResolvedValue(2);
+  const user = await renderPage(<><AccountLink /><Account /></>);
+
+  expect(await screen.findByRole('link', { name: 'Мій кабінет, нових відповідей майстра: 2' })).toBeTruthy();
+  getUnread.mockClear();
+  await user.click(screen.getByRole('button', { name: 'Вийти' }));
+
+  expect(await screen.findByRole('link', { name: 'Мій кабінет' })).toBeTruthy();
+  expect(getUnread).not.toHaveBeenCalled();
 });

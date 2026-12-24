@@ -4,7 +4,8 @@ import { Button } from '@/components/shared/Button';
 import { CartIcon, ClockIcon, LockIcon, MapPinIcon, MenuIcon, MonumentIcon, PhoneIcon, UserIcon } from '@/components/shared/icons';
 import { useCart } from '@/context/CartContext';
 import { CallbackModal } from '@/features/callback/CallbackModal';
-import { useSettings } from '@/services/queries';
+import { useCustomerSession } from '@/services/customerSession';
+import { useSettings, useUnreadReplies } from '@/services/queries';
 import { phoneHref } from '@/utils/format';
 import { GraniteTexture } from './GraniteTexture';
 import { MobileMenu } from './MobileMenu';
@@ -15,6 +16,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 const iconLinkClass = 'relative flex flex-col items-center p-2 transition-colors hover:text-gold';
 const captionClass = 'hidden lg:block mt-0.5 text-[11px] leading-none';
+const counterClass = 'absolute -top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-ink text-[11px] font-bold flex items-center justify-center';
 
 const CartLink = () => {
   const { count } = useCart();
@@ -23,18 +25,25 @@ const CartLink = () => {
       <CartIcon className="w-6 h-6" />
       <span aria-hidden="true" className={captionClass}>Кошик</span>
       {count > 0 && (
-        <span className="absolute -top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-ink text-[11px] font-bold flex items-center justify-center">{count}</span>
+        <span className={counterClass}>{count}</span>
       )}
     </Link>
   );
 };
 
-const AccountLink = () => (
-  <NavLink to={ACCOUNT_LINK.to} aria-label={ACCOUNT_LINK.label} title={ACCOUNT_LINK.label} className={({ isActive }) => `${iconLinkClass} ${isActive ? 'text-gold' : 'text-ivory'}`}>
-    <UserIcon className="w-6 h-6" />
-    <span aria-hidden="true" className={captionClass}>Кабінет</span>
-  </NavLink>
-);
+export const AccountLink = () => {
+  const session = useCustomerSession();
+  const count = useUnreadReplies(session?.phone).data ?? 0;
+  const label = count > 0 ? `${ACCOUNT_LINK.label}, нових відповідей майстра: ${count}` : ACCOUNT_LINK.label;
+
+  return (
+    <NavLink to={ACCOUNT_LINK.to} aria-label={label} title={label} className={({ isActive }) => `${iconLinkClass} ${isActive ? 'text-gold' : 'text-ivory'}`}>
+      <UserIcon className="w-6 h-6" />
+      <span aria-hidden="true" className={captionClass}>Кабінет</span>
+      {count > 0 && <span aria-hidden="true" className={counterClass}>{count}</span>}
+    </NavLink>
+  );
+};
 
 export const Header = () => {
   const { data: settings } = useSettings();

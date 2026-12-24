@@ -128,7 +128,11 @@ export interface CustomerOrder extends OrderTracking {
   deliveryType?: DeliveryType;
   deliveryAddress?: string;
   paymentMethod?: PaymentMethod;
+  /** The expected date, only while the order is open. */
+  completionDate?: string;
   messages: OrderMessage[];
+  /** The workshop answered, and the answer has not been on the customer's screen yet. */
+  hasUnreadReply: boolean;
 }
 
 export interface Order extends OrderTracking {

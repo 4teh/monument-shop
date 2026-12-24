@@ -48,6 +48,9 @@ public class Order
     /// <summary>The customer wrote something the staff has not opened yet.</summary>
     public bool HasUnreadMessage { get; set; }
 
+    /// <summary>The staff answered something the customer has not seen in the account yet.</summary>
+    public bool HasUnreadReply { get; set; }
+
     public DateTime Date { get; set; } = DateTime.UtcNow;
 
     [BsonRepresentation(BsonType.String)]
